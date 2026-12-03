@@ -313,7 +313,7 @@ Entries are grouped by area. Within each area they are alphabetical.
 - **Bricken, T., et al. (2023). *Towards Monosemanticity: Decomposing Language Models With Dictionary Learning*.** Anthropic.
   - Use: proposed sparse autoencoders on his hidden states.
   - Where: `round2.md`.
-- **BabyLM Challenge findings (2024).** arXiv:2504.08165.
+- **Hu, M. Y., et al. (2024). Findings of the Second BabyLM Challenge.** CoNLL 2024, arXiv:2412.05149.
   - Findings: GPT-BERT, a hybrid of causal and masked language modelling, won both tracks. Curriculum learning was largely unsuccessful.
   - Where: `round2.md`.
 - **Gurnee, W., & Tegmark, M. (2023). Language models represent space and time.** arXiv:2310.02207.
