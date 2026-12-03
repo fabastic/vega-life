@@ -23,6 +23,7 @@ from vegalife.character import Character    # noqa: E402
 from vegalife.people import Circle          # noqa: E402
 from vegalife.world import Person           # noqa: E402
 from vegalife.ace import odds_ratio         # noqa: E402
+from vegalife.genome import twin_correlations   # noqa: E402
 
 OUT = ROOT / "runs" / "_population"
 
@@ -59,6 +60,12 @@ TARGETS = {
     "young_least_happy": (-0.4, -0.02, "good-mood share in the 20s minus the 50s", "since about 2018 the young are "
                           "the least happy age group; the old midlife low has faded (Blanchflower, Bryson & Xu 2024, "
                           "NBER w32337)"),
+    "twin_mz_big_five": (0.35, 0.55, "correlation of identical twins, openness", "MZ about 0.45, DZ about 0.2 for "
+                         "the Big Five (Jang, Livesley & Vernon 1996)"),
+    "twin_dz_big_five": (0.10, 0.30, "correlation of non-identical twins, openness", "Jang, Livesley & Vernon 1996"),
+    "twin_mz_height": (0.75, 0.92, "correlation of identical twins, height", "height about 80% heritable "
+                       "(Silventoinen et al. 2003)"),
+    "twin_dz_height": (0.35, 0.50, "correlation of non-identical twins, height", "Silventoinen et al. 2003"),
     "death_stroke": (0.04, 0.08, "share of deaths", "about 5% (CDC 2022)"),
 }
 
@@ -129,6 +136,9 @@ def summarise(rows: list) -> dict:
         b = sum(r["stress"].get(dec, [0, 0])[1] for r in rows)
         return a / max(1, b)
 
+    def twins(trait):
+        return twin_correlations(trait, 3000, 7)
+
     def goodat(dec):
         a = sum(r["byage"].get(dec, [0, 0])[0] for r in rows)
         return a / max(1, sum(r["byage"].get(dec, [0, 0])[1] for r in rows))
@@ -152,6 +162,8 @@ def summarise(rows: list) -> dict:
                                         share(rows, "depressed", lambda r: r["ace"] == 0)[0]),
         "young_least_happy": goodat(20) - goodat(50),
         "phq9_10plus": sum(r["phq"][0] for r in rows) / max(1, sum(r["phq"][1] for r in rows)),
+        "twin_mz_big_five": twins("openness")[0], "twin_dz_big_five": twins("openness")[1],
+        "twin_mz_height": twins("height")[0], "twin_dz_height": twins("height")[1],
         "death_cancer": cause("cancer", "leukaemia", "lymphoma", "tumour", "melanoma"),
         "death_heart": cause("heart"),
         "death_dementia": cause("dementia", "alzheimer"),
