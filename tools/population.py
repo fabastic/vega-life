@@ -34,6 +34,8 @@ TARGETS = {
     "ever_married": (0.72, 0.88, "share of lives reaching 45", "about 80% have married by 45 (Pew from Census, 2014; "
                      "Census 2025)"),
     "ever_affair": (0.12, 0.22, "share of partnered lives", "20% of married men, 13% of women (GSS)"),
+    "ever_affair_men": (0.14, 0.26, "share of partnered men", "20% of married men (GSS)"),
+    "ever_affair_women": (0.08, 0.18, "share of partnered women", "13% of married women (GSS)"),
     "separated_from_partner": (0.35, 0.55, "share of partnered lives", "40-45% of first marriages end, cohabiting "
                                "unions more often (CDC NSFG)"),
     "emigrated": (0.02, 0.05, "share of lives", "about 3.6% of people live outside their birth country (UN DESA 2024)"),
@@ -115,6 +117,7 @@ def one(seed: int, max_years: int = 105) -> dict:
         "emigrated": bool(p.economy.emigrated), "dyslexia": bool(getattr(p.mind, "dyslexia", False)),
         "myopic40": myopic40, "old": old, "frail": frail, "home": home,
         "stress": {k: v for k, v in stress.items()},
+        "male": F["sex"] >= 0.5,
         "ace": p.ace.score if p.years >= 18 else None, "depressed": bool(p.mind.had.get("depression")), "phq": phq, "byage": dict(byage),
     }
 
@@ -149,6 +152,8 @@ def rates(rows: list, tw: dict) -> tuple:
         "good_mood_months": sum(r["good"] for r in rows) / max(1, sum(r["adult"] for r in rows)),
         "ever_married": share(rows, "married", lambda r: r["years"] >= 45)[0],
         "ever_affair": share(rows, "affair", lambda r: r["partnered"])[0],
+        "ever_affair_men": share(rows, "affair", lambda r: r["partnered"] and r.get("male"))[0],
+        "ever_affair_women": share(rows, "affair", lambda r: r["partnered"] and not r.get("male"))[0],
         "separated_from_partner": share(rows, "ex", lambda r: r["partnered"])[0],
         "emigrated": share(rows, "emigrated")[0],
         "dyslexia": share(rows, "dyslexia")[0],
