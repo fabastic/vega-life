@@ -133,8 +133,10 @@ def test_small_setbacks_are_adapted_to_within_months():
     p, F, ch = _person(12, 30)
     base = p.s["mood_baseline"]
     p.s["mood_baseline"] = base + 0.2                      # life just got worse than what he is used to
+    gap = p.s["mood_baseline"] - p.wellbeing()             # how far below his baseline life now is
+    assert gap > 0.1
     ch.step(p, F)
-    assert p.s["mood_baseline"] < base + 0.2 - 0.2 / 9
+    assert p.s["mood_baseline"] < base + 0.2 - gap / 9     # a setback closes at least 1/9 of the gap a month
 
 
 def test_occupation_record_and_care_by_money():
