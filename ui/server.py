@@ -226,7 +226,8 @@ def launch(d: Path, device: str = "", resume: bool = False) -> None:
 
 # ---------------------------------------------------------------------------- tools: experiments and the population check
 def any_life_running() -> bool:
-    return any(d.is_dir() and (d / "pid").exists() and proc.alive(d) for d in RUNS.iterdir()) if RUNS.exists() else False
+    from vegalife.arena import running_lives                  # arena arms live under runs/_arena
+    return any(proc.alive(d) for d in running_lives(RUNS))
 
 
 def start_experiment(body: dict) -> dict:
@@ -276,6 +277,68 @@ def experiments() -> list:
         out.append(x | {"running": True, "last": tail[0] if tail else "starting"})
     reps = sorted(RUNS.glob("*-report.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:20]
     return out + [json.loads(p.read_text(encoding="utf-8")) for p in reps]
+
+
+# ---------------------------------------------------------------------------- the arena (vegalife/arena.py)
+def arena_catalogue() -> dict:
+    from vegalife import arena
+    return {"experiments": arena.CATALOGUE, "factors": sorted(fx.ALL), "states": sorted(arena.state_keys()),
+            "ablations": list(arena.ABLATIONS), "steps": list(arena.STEP_KINDS), "measures": arena.MEASURES,
+            "lives": [d.name for d in sorted(RUNS.iterdir()) if d.is_dir() and (d / "resume.pt").exists()
+                      and not d.name.startswith("_")] if RUNS.exists() else []}
+
+
+def start_arena(body: dict) -> dict:
+    """An experiment from the catalogue (by key) or written in the page, run headless in its own process."""
+    from vegalife import arena
+    exp = arena.load(body["key"]) if body.get("key") in arena.BY_KEY else arena.load(json.dumps(body["experiment"]))
+    for k in ("months", "start_age"):
+        if body.get(k) not in (None, ""):
+            exp[k] = max(0, min(1200, float(body[k]))) if k == "start_age" else max(1, min(1200, int(body[k])))
+    errs = arena.validate(exp)
+    mode = body.get("mode", "population")
+    if mode not in exp["modes"]:
+        errs.append(f"this experiment runs in {' or '.join(exp['modes'])} mode")
+    if errs:
+        raise ValueError("; ".join(errs))
+    d = arena.OUT / exp["key"]
+    if (d / f"running-{mode}").exists() and time.time() - (d / f"running-{mode}").stat().st_mtime < 6 * 3600:
+        raise ValueError(f"{exp['key']} is already running in {mode} mode")
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "experiment.json").write_text(json.dumps(exp, indent=1), encoding="utf-8")
+    args = [sys.executable, "-m", "vegalife.arena", "run", str(d / "experiment.json"), "--mode", mode,
+            "--n", str(max(2, min(500, int(body.get("n", 24)))))]
+    device = ""
+    if mode == "mind":
+        live = [m.parent.name for m in arena.OUT.glob("*/running-mind") if time.time() - m.stat().st_mtime < 6 * 3600]
+        if live:
+            raise ValueError(f"a trained-mind experiment is already running ({', '.join(live)}); one at a time")
+        src = run_dir(body.get("run", ""))
+        if not (src / "resume.pt").exists():
+            raise ValueError(f"{src.name} has no checkpoint to fork from")
+        device = "cpu" if any_life_running() or body.get("device") == "cpu" else ""
+        args += ["--from", str(src)] + (["--device", device] if device else [])
+    (d / f"running-{mode}").write_text(str(time.time()), encoding="utf-8")
+    (d / f"report-{mode}.json").unlink(missing_ok=True)
+    spawn_detached(args + ["--done", str(d / f"running-{mode}")], d / f"{mode}.log", False, dict(os.environ))
+    return {"ok": True, "key": exp["key"], "mode": mode, "device": device or ("cuda" if mode == "mind" else "cpu")}
+
+
+def arena_runs() -> list:
+    from vegalife import arena
+    out = []
+    if not arena.OUT.exists():
+        return out
+    for d in sorted(arena.OUT.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+        for mode in ("population", "mind"):
+            rep_f, run_f, log = d / f"report-{mode}.json", d / f"running-{mode}", d / f"{mode}.log"
+            if rep_f.exists():
+                out.append({"key": d.name, "mode": mode, "done": True, "report": json.loads(rep_f.read_text(encoding="utf-8"))})
+            elif log.exists():                              # running, or it stopped without a report: say why
+                tail = log.read_text(encoding="utf-8", errors="replace").strip().splitlines()[-3:]
+                out.append({"key": d.name, "mode": mode, "done": False, "failed": not run_f.exists(),
+                            "last": " / ".join(tail)[:400] if tail else "starting"})
+    return out
 
 
 POP = RUNS / "_population"
@@ -462,6 +525,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, experiments())
             if u.path == "/api/population":
                 return self.send(200, population())
+            if u.path == "/arena":
+                return self.send(200, (ROOT / "ui" / "arena.html").read_bytes(), "text/html; charset=utf-8")
+            if u.path == "/api/arena/catalogue":
+                return self.send(200, arena_catalogue())
+            if u.path == "/api/arena/runs":
+                return self.send(200, arena_runs())
             if u.path == "/life":
                 return self.send(200, (ROOT / "ui" / "life.html").read_bytes(), "text/html; charset=utf-8")
             if u.path == "/api/timeline":
@@ -564,6 +633,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, start_experiment(body))
             if u.path == "/api/population":
                 return self.send(200, start_population(body))
+            if u.path == "/api/arena/run":
+                return self.send(200, start_arena(body))
             d = run_dir(body.get("run", ""))
             if u.path == "/api/start":
                 if d.exists():
