@@ -435,14 +435,35 @@ $('runSel').onchange=()=>{if($('runSel').value){select($('runSel').value);tab('l
 function select(r){RUN=r;$('runSel').value=r;clearInterval(timer);poll();timer=setInterval(poll,2000)}
 
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
-function chart(cv,series,opts={}){const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,w,h);
+// Charts: noisy series get a smoothed line over a faint raw one (a debiased moving average, as W&B smooths runs), and
+// hovering any chart puts an age cursor on every chart with each series' value at that age (as OWID's grapher does).
+const CHARTS=new Set();let HOVER_AGE=null;
+function smooth(d,a=0.6){let m=0,out=[];d.forEach((p,i)=>{m=a*m+(1-a)*p[1];out.push([p[0],m/(1-Math.pow(a,i+1))])});return out}
+function nearestPt(d,x){let b=d[0];for(const p of d)if(Math.abs(p[0]-x)<Math.abs(b[0]-x))b=p;return b}
+function chart(cv,series,opts={}){cv._st={series,opts};CHARTS.add(cv);
+  if(!cv._h){cv._h=1;const move=e=>{const st=cv._st,r=cv.getBoundingClientRect();if(!st||!st.x1)return;
+      const a=st.x0+(e.clientX-r.left-st.L)/(r.width-st.L-4)*(st.x1-st.x0);HOVER_AGE=a>=st.x0&&a<=st.x1?a:null;redrawCharts()};
+    cv.addEventListener('pointermove',move);cv.addEventListener('pointerdown',move);cv.addEventListener('pointerleave',()=>{HOVER_AGE=null;redrawCharts()})}
+  drawChart(cv)}
+function redrawCharts(){for(const c of CHARTS){if(c.isConnected&&c.clientWidth)drawChart(c)}}
+function drawChart(cv){const {series,opts}=cv._st,dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;if(!w)return;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,w,h);
   const pts=series.flatMap(s=>s.data);if(!pts.length)return;let x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0]));if(x1===x0)x1=x0+1;
   let y0=opts.y0??Math.min(...pts.map(p=>p[1])),y1=opts.y1??Math.max(...pts.map(p=>p[1]));if(y1===y0)y1=y0+1;
-  const L=34,X=x=>L+(x-x0)/(x1-x0)*(w-L-4),Y=y=>6+(1-(y-y0)/(y1-y0))*(h-24);
+  const L=34,X=x=>L+(x-x0)/(x1-x0)*(w-L-4),Y=y=>6+(1-(y-y0)/(y1-y0))*(h-24);Object.assign(cv._st,{x0,x1,L});
   g.strokeStyle=css('--line');g.lineWidth=1;g.setLineDash([2,4]);for(let i=0;i<=4;i++){const y=6+i/4*(h-24);g.beginPath();g.moveTo(L,y);g.lineTo(w,y);g.stroke()}g.setLineDash([]);
   g.fillStyle=css('--muted');g.font='10px '+css('--mono');g.fillText(y1.toFixed(2),0,10);g.fillText(y0.toFixed(2),0,h-18);g.fillText(x0.toFixed(1)+'y',L,h-4);g.fillText(x1.toFixed(1)+'y',w-36,h-4);
-  for(const s of series){if(!s.data.length)continue;g.strokeStyle=s.color;g.lineWidth=1.6;g.shadowColor=s.color;g.shadowBlur=css('color-scheme')==='light'?0:6;g.beginPath();s.data.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.stroke();g.shadowBlur=0;
-    const last=s.data[s.data.length-1];g.fillStyle=s.color;g.beginPath();g.arc(X(last[0]),Y(last[1]),2.6,0,7);g.fill()}}
+  const path=d=>{g.beginPath();d.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1])));g.stroke()};
+  for(const s of series){if(!s.data.length)continue;const noisy=s.data.length>30,line=noisy?smooth(s.data):s.data;g.strokeStyle=s.color;
+    if(noisy){g.globalAlpha=.22;g.lineWidth=1;path(s.data);g.globalAlpha=1}
+    g.lineWidth=1.6;g.shadowColor=s.color;g.shadowBlur=css('color-scheme')==='light'?0:6;path(line);g.shadowBlur=0;
+    const last=line[line.length-1];g.fillStyle=s.color;g.beginPath();g.arc(X(last[0]),Y(last[1]),2.6,0,7);g.fill()}
+  if(HOVER_AGE!=null&&HOVER_AGE>=x0&&HOVER_AGE<=x1){const hx=X(HOVER_AGE);g.strokeStyle=css('--line2');g.lineWidth=1;g.beginPath();g.moveTo(hx,4);g.lineTo(hx,h-20);g.stroke();
+    const rows=series.filter(s=>s.data.length).map(s=>[s,nearestPt(s.data,HOVER_AGE)]);g.font='10.5px '+css('--mono');
+    const txt=[HOVER_AGE.toFixed(1)+'y',...rows.map(([s,p])=>(s.name?s.name+' ':'')+(+p[1]).toFixed(3))],tw=Math.max(...txt.map(t=>g.measureText(t).width))+12,
+      bx=hx+tw+8>w?hx-tw-6:hx+6,bh=txt.length*14+6;
+    g.fillStyle=css('--panel-solid');g.globalAlpha=.92;g.fillRect(bx,6,tw,bh);g.globalAlpha=1;g.strokeStyle=css('--line2');g.strokeRect(bx+.5,6.5,tw-1,bh-1);
+    txt.forEach((t,i)=>{g.fillStyle=i?rows[i-1][0].color:css('--muted');g.fillText(t,bx+6,20+i*14)});
+    rows.forEach(([s,p])=>{g.fillStyle=s.color;g.beginPath();g.arc(X(p[0]),Y(p[1]),3,0,7);g.fill()})}}
 
 // ---------------------------------------------------------------- his network, drawn from its real shape
 // One column per layer (sampled when there are many), neurons per column from its width, signals running through it.
@@ -720,8 +741,8 @@ async function poll(){if(!RUN)return;let L;try{L=await api('/api/live?run='+enco
   $('now').innerHTML=[['age',`${Math.floor(L.age_months/12)}y ${L.age_months%12}m`],['stage',L.stage_label],['wellbeing',L.wellbeing.toFixed(3)],['parameters',(m.params/1e6).toFixed(m.params<1e8?2:0)+'M'],['shape',`${m.layers} × ${m.d}, ${m.heads} heads`],['alive',L.alive?'yes':'died: '+L.cause_of_death]].map(([k,v])=>`<div><b>${esc(v)}</b><span>${k}</span></div>`).join('');
   $('growthBar').innerHTML=L.schedule.map(s=>`<div class="${m.params>=s.params?'done':''} ${s.within_cap?'':'cap'}" title="age ${s.age}: ${(s.params/1e6).toFixed(1)}M">${s.age}y</div>`).join('');
   $('growthNote').textContent=`growth milestones by age: lit = reached; faded = beyond the ${L.profile} cap of ${(L.cap/1e6).toFixed(0)}M · ${L.optimizer||''}`;
-  chart($('cLoss'),[{data:L.curves.lm_loss,color:css('--acc')},{data:L.curves.eval_loss,color:css('--warn')}]);
-  chart($('cRew'),[{data:L.curves.reward,color:css('--acc')},{data:L.curves.wellbeing,color:css('--good')},{data:L.curves.informative||[],color:css('--acc2')}],{y0:-1,y1:1});
+  chart($('cLoss'),[{data:L.curves.lm_loss,color:css('--acc'),name:'loss'},{data:L.curves.eval_loss,color:css('--warn'),name:'held-out'}]);
+  chart($('cRew'),[{data:L.curves.reward,color:css('--acc'),name:'reward'},{data:L.curves.wellbeing,color:css('--good'),name:'wellbeing'},{data:L.curves.informative||[],color:css('--acc2'),name:'informative'}],{y0:-1,y1:1});
   const nw=L.now;if(nw)$('nowLive').innerHTML=`<p class="now-line">${esc(nw.line)}</p><table>
     <tr><td class="muted">when</td><td>${esc(nw.when)}</td></tr><tr><td class="muted">where</td><td>${esc(nw.place)}, ${esc(nw.doing)}</td></tr>
     <tr><td class="muted">with</td><td>${esc(nw.with.join(', ')||'nobody')}</td></tr><tr><td class="muted">feels</td><td>${esc([nw.body,...nw.feelings].filter(Boolean).join(', '))}</td></tr>
@@ -757,7 +778,7 @@ function innerLifeUpdate(L){
         ${(b.support||[]).length?`<div><span class="pos">for</span> ${b.support.map(evRow).join('; ')}</div>`:''}${(b.contra||[]).length?`<div><span class="neg">against</span> ${b.contra.map(evRow).join('; ')}</div>`:''}</div></details>`}).join('')}
   const O=L.others;if(O){const reg=Object.entries(O.regard||{});$('othersLive').innerHTML=`<div class="stat"><div><b>${pct(O.pass_rate||0)}</b><span>reads others right</span></div><div><b>${O.right??0}/${O.tasks??0}</b><span>tasks</span></div>${O.view_of_him!=null?`<div><b>${(+O.view_of_him).toFixed(2)}</b><span>how he thinks others see him</span></div>`:''}</div>`+
     (reg.length?`<div style="margin-top:10px">${reg.map(([n,v])=>meterRow(n,v,(+v).toFixed(2),v<.4?'var(--bad)':'var(--good)')).join('')}</div><div class="legend">regard: what each person thinks of him (0 he hurts people, 1 he is kind); lowest first</div>`:'')}
-  const tc=(L.curves||{}).theory_of_mind;if(tc&&tc.length)chart($('cTom'),[{data:tc,color:css('--acc')}],{y0:0,y1:1});
+  const tc=(L.curves||{}).theory_of_mind;if(tc&&tc.length)chart($('cTom'),[{data:tc,color:css('--acc'),name:'pass'}],{y0:0,y1:1});
   const U=L.unconscious;if(U){const tg=Object.entries(U.tags||{}),un=U.unresolved||[];$('unconLive').innerHTML=(U.off?'<p class="muted">switched off (ablated)</p>':'')+
     (tg.length?`<div style="display:flex;flex-wrap:wrap;gap:6px">${tg.map(([k,v])=>`<span class="pill ${v<0?'bad':''}" title="implicit tag ${v}">${esc(k.replace(/_/g,' '))} ${v>0?'+':''}${(+v).toFixed(2)}</span>`).join('')}</div><div class="legend">implicit tags: pulls on his choices he cannot put into words</div>`:'<p class="muted">no implicit tags yet</p>')+
     (un.length?`<table style="margin-top:8px"><tr><th>unresolved</th><th>since</th><th class="lab">weight</th></tr>${un.map(o=>`<tr><td>${esc(o.text)}</td><td class="mono">${o.since_years}y</td><td class="mono lab">${o.weight}</td></tr>`).join('')}</table>`:'')+
