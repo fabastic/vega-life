@@ -438,6 +438,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if u.path == "/":
                 return self.send(200, (ROOT / "ui" / "index.html").read_bytes(), "text/html; charset=utf-8")
+            if u.path in ("/classic", "/classic/"):                    # the first interface, kept as it was
+                return self.send(200, (ROOT / "ui" / "classic" / "index.html").read_bytes(), "text/html; charset=utf-8")
+            if u.path == "/classic/life":
+                return self.send(200, (ROOT / "ui" / "classic" / "life.html").read_bytes(), "text/html; charset=utf-8")
+            if u.path == "/vega.css":
+                return self.send(200, (ROOT / "ui" / "vega.css").read_bytes(), "text/css; charset=utf-8")
             if u.path == "/brain":
                 return self.send(200, (ROOT / "ui" / "brain.html").read_bytes(), "text/html; charset=utf-8")
             if u.path == "/cortex":
