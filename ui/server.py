@@ -30,8 +30,12 @@ from vegalife.trainer import DEFAULTS       # noqa: E402
 from vegalife import story                  # noqa: E402
 
 RUNS = ROOT / "runs"
-NAME = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+NAME = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 SERVER_VERSION = 20                # the page compares this with its own and warns if the server is older
+MAX_BODY = 1 << 20                 # largest POST body accepted, in bytes
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+       "connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
+WIN_RESERVED = re.compile(r"(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\..*)?", re.IGNORECASE)
 _cache = {"at": 0.0, "procs": {}}
 TRAINER_CMD = re.compile(r"runs[\\/]+([A-Za-z0-9_-]+)[\"']?\s*$")
 
@@ -67,10 +71,19 @@ def preview(body: dict) -> dict:
     return {"seed": seed, "phrase": phrase, "factors": F.to_json(), "family": people, "friends": friends}
 
 
+def valid_name(name) -> bool:
+    """Safe as one path segment: no separators, no "..", not "." itself, not a Windows device name."""
+    return (isinstance(name, str) and NAME.fullmatch(name) is not None and ".." not in name
+            and name.strip(".") != "" and WIN_RESERVED.fullmatch(name) is None)
+
+
 def run_dir(name: str) -> Path:
-    if not NAME.match(name or ""):
-        raise ValueError("run names use letters, digits, - and _ only")
-    return RUNS / name
+    if not valid_name(name):
+        raise ValueError("run names use letters, digits, - _ and . only (up to 64 characters, no '..')")
+    d = RUNS / name
+    if d.resolve().parent != RUNS.resolve():
+        raise ValueError("a run name must stay inside the runs folder")
+    return d
 
 
 def trainer_procs(max_age: float = 30.0) -> dict:
@@ -222,8 +235,8 @@ def start_experiment(body: dict) -> dict:
     if not (src / "resume.pt").exists():
         raise ValueError(f"{src.name} has no checkpoint to fork from")
     name = str(body.get("name", "")).strip() or f"{src.name}-whatif-{time.strftime('%m%d%H%M')}"
-    if not NAME.match(name):
-        raise ValueError("experiment names use letters, digits, - and _ only")
+    if not valid_name(name):
+        raise ValueError("experiment names use letters, digits, - _ and . only (up to 64 characters, no '..')")
     if (RUNS / f"{name}-running.json").exists() or (RUNS / f"{name}-report.json").exists():
         raise ValueError(f"an experiment called {name} already exists")
     months = max(1, min(240, int(body.get("months", 12))))
@@ -364,9 +377,49 @@ def run_info(p: Path) -> dict:
     return info
 
 
+class RequestTooLarge(ValueError):
+    pass
+
+
+def refusal(headers, port: int, post: bool) -> str:
+    """Why a request is refused, or "" if it may go on. The Host check stops DNS rebinding (another site's domain
+    pointed at 127.0.0.1); the Origin and Referer checks stop a page from another site POSTing from the browser."""
+    if headers.get("Host") not in (f"localhost:{port}", f"127.0.0.1:{port}"):
+        return "bad Host header"
+    if post:
+        for h in ("Origin", "Referer"):
+            v = headers.get(h)
+            if v is not None and not any(v == o or v.startswith(o + "/")
+                                         for o in (f"http://localhost:{port}", f"http://127.0.0.1:{port}")):
+                return "cross-site request"
+    return ""
+
+
+def read_json(headers, rfile) -> dict:
+    try:
+        n = int(headers.get("Content-Length") or 0)
+    except ValueError:
+        raise ValueError("bad Content-Length")
+    if n < 0:
+        raise ValueError("bad Content-Length")
+    if n > MAX_BODY:
+        raise RequestTooLarge(f"request body is larger than {MAX_BODY} bytes")
+    body = json.loads(rfile.read(n) or b"{}")
+    if not isinstance(body, dict):
+        raise ValueError("the request body must be a JSON object")
+    return body
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
+
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", CSP)
+        super().end_headers()
 
     def send(self, code: int, body, ctype="application/json"):
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
@@ -378,6 +431,8 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        if refusal(self.headers, self.server.server_address[1], post=False):
+            return self.send(403, {"error": "refused: this server answers only its own pages"})
         u = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
         try:
@@ -488,9 +543,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404, {"error": "not found"})
 
     def do_POST(self):
+        if refusal(self.headers, self.server.server_address[1], post=True):
+            return self.send(403, {"error": "refused: this server answers only its own pages"})
         u = urlparse(self.path)
         try:
-            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            body = read_json(self.headers, self.rfile)
             if u.path == "/api/preview":                    # before he exists: no run yet
                 return self.send(200, preview(body))
             if u.path == "/api/experiment":
@@ -558,6 +615,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not d.exists():
                     raise ValueError(f"no run called {d.name}")
                 return self.send(200, {"ok": True, "message": stop_run(d.name)})
+        except RequestTooLarge as e:
+            return self.send(413, {"error": str(e)})
         except (ValueError, KeyError, OSError) as e:
             return self.send(400, {"error": str(e)})
         self.send(404, {"error": "not found"})
@@ -565,5 +624,8 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+    host = os.environ.get("VEGA_HOST") or "127.0.0.1"          # 0.0.0.0 only when set on purpose
     print(f"Vega life UI on http://127.0.0.1:{port}", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    if host != "127.0.0.1":
+        print(f"listening on {host}; requests whose Host or Origin is not this computer's are refused", flush=True)
+    ThreadingHTTPServer((host, port), Handler).serve_forever()
