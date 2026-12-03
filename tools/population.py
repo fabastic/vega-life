@@ -124,7 +124,8 @@ def share(rows, key, where=lambda r: True):
     return sum(bool(r[key]) for r in pool) / max(1, len(pool)), len(pool)
 
 
-def summarise(rows: list) -> dict:
+def rates(rows: list, tw: dict) -> tuple:
+    """Every target rate from one set of lives (tw: the twin correlations, which do not depend on the lives)."""
     dead = [r for r in rows if not r["alive"]]
     causes = collections.Counter(r["cause"] for r in dead)
 
@@ -137,7 +138,7 @@ def summarise(rows: list) -> dict:
         return a / max(1, b)
 
     def twins(trait):
-        return twin_correlations(trait, 3000, 7)
+        return tw[trait]
 
     def goodat(dec):
         a = sum(r["byage"].get(dec, [0, 0])[0] for r in rows)
@@ -169,11 +170,34 @@ def summarise(rows: list) -> dict:
         "death_dementia": cause("dementia", "alzheimer"),
         "death_stroke": cause("stroke"),
     }
+    return got, causes, dead, stress
+
+
+BOOT = 200          # bootstrap resamples of the lives, for a 95% interval on every rate
+
+
+def summarise(rows: list, boot: int = BOOT) -> dict:
+    """Each rate with a 95% bootstrap interval over the lives (resampled with replacement). A rate passes when its
+    interval overlaps the target range; "unsure" means the point is outside but the interval still reaches in, so
+    more lives are needed to tell (after the replicate intervals of OpenM++ and of Tysinger 2020's FAM validation)."""
+    import random
+    tw = {t: twin_correlations(t, 3000, 7) for t in ("openness", "height")}
+    got, causes, dead, stress = rates(rows, tw)
+    r = random.Random(1)
+    draws = {k: [] for k in TARGETS}
+    for _ in range(boot):
+        g = rates([rows[r.randrange(len(rows))] for _ in rows], tw)[0]
+        for k in TARGETS:
+            draws[k].append(g[k])
     lines = []
     for k, (lo, hi, unit, src) in TARGETS.items():
         v = got[k]
-        lines.append({"name": k, "value": round(v, 3), "lo": lo, "hi": hi, "unit": unit, "source": src,
-                      "ok": lo <= v <= hi})
+        d = sorted(draws[k])
+        a, b = (d[int(0.025 * len(d))], d[int(0.975 * len(d)) - 1]) if d else (v, v)
+        inside, overlap = lo <= v <= hi, a <= hi and b >= lo
+        lines.append({"name": k, "value": round(v, 3), "ci": [round(a, 3), round(b, 3)], "lo": lo, "hi": hi,
+                      "unit": unit, "source": src, "ok": inside, "status": "pass" if inside and a >= lo and b <= hi
+                      else "pass, near the edge" if inside else "unsure" if overlap else "fail"})
     return {"lives": len(rows), "when": time.strftime("%Y-%m-%d %H:%M"), "lines": lines,
             "causes": {c: round(n / max(1, len(dead)), 3) for c, n in causes.most_common(15)},
             "money_stress_by_decade": {d: round(stress(d), 3) for d in range(20, 100, 10)}}
@@ -181,12 +205,16 @@ def summarise(rows: list) -> dict:
 
 def markdown(rep: dict) -> str:
     ok = sum(x["ok"] for x in rep["lines"])
+    firm = sum(x.get("status") == "pass" for x in rep["lines"])
     out = [f"# Population check: {rep['lives']} lives ({rep['when']})", "",
-           f"{ok} of {len(rep['lines'])} rates are inside their target range.", "",
-           "| Rate | Simulated | Target | Source |", "|---|---|---|---|"]
+           f"{ok} of {len(rep['lines'])} rates are inside their target range; {firm} stay inside across their whole "
+           "95% interval.", "",
+           "| Rate | Simulated (95% interval) | Target | Status | Source |", "|---|---|---|---|---|"]
     for x in rep["lines"]:
         mark = "" if x["ok"] else " ✗"
-        out.append(f"| {x['name'].replace('_', ' ')} | {x['value']}{mark} | {x['lo']}–{x['hi']} {x['unit']} | {x['source']} |")
+        ci = x.get("ci", [x["value"], x["value"]])
+        out.append(f"| {x['name'].replace('_', ' ')} | {x['value']}{mark} ({ci[0]}–{ci[1]}) | {x['lo']}–{x['hi']} "
+                   f"{x['unit']} | {x.get('status', '')} | {x['source']} |")
     out += ["", "Top causes of death: " + ", ".join(f"{c} {v:.0%}" for c, v in rep["causes"].items())]
     return "\n".join(out) + "\n"
 
