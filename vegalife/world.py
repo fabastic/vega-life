@@ -39,6 +39,8 @@ from .unconscious import Unconscious
 from .drives import Drives
 from .ace import Ace
 from .timeline import Timeline
+from .genome import Genome
+from . import traits
 
 GROUPS = {
     "body": ["health", "inflammation", "microbiome", "autoimmune_risk", "methylation_risk", "telomere", "cardio",
@@ -173,6 +175,11 @@ class Person:
             self.unconscious = Unconscious(seed)                       # what shapes him unknown to him (1.3)
         if not hasattr(self, "drives"):
             self.drives = Drives(seed)                                 # needs, urges, wants (1.5)
+        if not hasattr(self, "genome"):
+            self.genome = Genome(F, seed)                              # his genes (round 4 step 1)
+            if self.age == 0:                                          # a new life: his genes set his height and faith
+                self.hormones.target_height = traits.height_cm(self.genome, self.hormones.male) + 3 * (F["ses"] - 0.5)
+                self.hardships.faith = clip(self.hardships.faith + traits.faith_push(self))
         if not hasattr(self, "timeline"):
             self.timeline = Timeline(F)                                # the world's dated events (round 3 C3)
         if not hasattr(self, "ace"):
@@ -426,7 +433,8 @@ class Person:
             s["community_support"] = clip(s["community_support"] - 0.003 * F["parasocial_companions"])
             s["loneliness"] = toward(s["loneliness"], 0.8 * (1 - s["community_support"]) * (1 - 0.3 * s["children"])
                                      * (1 - 0.08 * self.n_siblings), 0.03)
-            s["felt_loneliness"] = clip(s["loneliness"] * (1 - 0.65 * F["parasocial_companions"]))
+            s["felt_loneliness"] = clip(s["loneliness"] * (1 - 0.65 * F["parasocial_companions"])
+                                        * traits.loneliness_mult(self))                 # proneness (traits.py)
             # Unaffordable housing keeps him at his parents'.
             if s["housing"] < 0.5 and r.random() < 0.01 * (1 - F["housing_unaffordable"]) * (0.3 + s["income"]):
                 s["housing"] = 1.0
