@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vega Arena</title>
+<script>try{const t=localStorage.getItem('vega-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/vega.css">
+<style>
+/* the arena as a journal's methods-and-results section: the catalogue as an index, the chosen experiment as the
+   article, results as figures with captions */
+main{display:grid;gap:0 56px;grid-template-columns:280px minmax(0,1fr);padding-top:36px}
+.wide{grid-column:1/-1}
+main > aside.card{border-top:0;padding-top:0}
+#list{max-height:calc(100vh - 170px);overflow:auto}
+#list button{display:flex;width:100%;text-align:left;justify-content:space-between;gap:10px;align-items:baseline;
+ background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;font:15px/1.35 var(--serif);padding:9px 0;color:var(--ink)}
+#list button small{font:400 12px var(--mono);color:var(--faint);white-space:nowrap}
+#list button:hover{color:var(--sand)}
+#list button.on{color:var(--sand);box-shadow:inset 2px 0 0 var(--acc);padding-left:10px}
+#list h3{font:500 13px var(--sans);color:var(--muted);margin:22px 0 6px}
+#q{width:100%;margin-bottom:8px}
+#detail h1{font:300 clamp(34px,4.4vw,56px)/1.02 var(--serif);letter-spacing:-.02em;margin:0 0 10px}
+.src{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+.sum{max-width:64ch;font:400 18px/1.6 var(--serif);margin:0 0 20px}
+.arms{display:grid;gap:0 32px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));margin-bottom:18px}
+.arm{border-top:1px solid var(--line);padding:12px 0}
+.arm b{font:italic 400 18px var(--serif);color:var(--sand)}
+.arm ol{margin:6px 0 0;padding:0;list-style:none;font-size:13.5px;line-height:1.55;color:var(--muted)}
+.arm li{display:grid;grid-template-columns:40px 1fr;gap:0 8px}.arm li span{font:400 12px var(--mono);color:var(--faint);padding-top:2px}
+.arm li em{font-style:normal;color:var(--ink)}
+.arm li:not(:has(span)){display:block}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:end;padding-top:16px;border-top:1px solid var(--line)}
+.ctl label,.adder label{display:grid;gap:6px;font:400 12.5px var(--sans);color:var(--muted)}
+.ctl input{width:96px}
+#msg{min-height:18px;font-size:13px}
+#msg.bad{color:var(--bad)}
+textarea#json{width:100%;min-height:320px;font:13px/1.55 var(--mono);resize:vertical;tab-size:1}
+.adder{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0}
+.adder input{width:76px}.adder input.w{width:220px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font:500 12px var(--sans);color:var(--muted);text-align:right;padding:8px 10px;border-bottom:1px solid var(--line2);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td .d{display:block;font:400 12px var(--mono)}
+.sig{color:var(--sand)}.nil{color:var(--faint)}.neg{color:var(--bad)}
+.tbl{overflow-x:auto}
+.runs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.runs button{font:13px var(--sans)}
+.runs button.on{border-color:var(--acc);color:var(--sand)}
+.probe{margin:12px 0}.probe b{font:500 13px var(--sans);color:var(--muted)}
+.bars{display:grid;grid-template-columns:minmax(120px,240px) 1fr 34px;gap:4px 12px;align-items:center;font-size:13px;margin-top:6px}
+.bars i{display:block;height:4px;border-radius:2px;background:var(--acc2)}
+/* the one-line verdict above each result, set like a pull quote */
+.verdict{font:300 24px/1.35 var(--serif);margin:4px 0 8px;max-width:48ch}
+.verdict b{color:var(--sand);font-weight:400}.verdict.null b{color:var(--warn)}
+.forest{display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));margin:18px 0 8px}
+.forest h3{font:400 19px var(--serif);margin:0 0 6px}
+.forest svg{width:100%;height:auto;display:block}
+.forest text{font:12.5px var(--sans);fill:var(--muted)}.forest .tick{font:11px var(--mono);fill:var(--faint)}.forest .out{font:500 11.5px var(--mono);fill:var(--sand)}
+.forest .ax{stroke:var(--line2)}.forest .zero{stroke:var(--muted);stroke-dasharray:2 3}
+.forest .ci{stroke:var(--faint);stroke-width:2}.forest .ci.s{stroke:var(--acc)}
+.forest .pt{fill:var(--faint)}.forest .pt.s{fill:var(--acc)}
+.forest .row:hover text{fill:var(--ink)}
+.ref{columns:3 180px;font:12px/1.7 var(--mono);color:var(--muted);max-height:220px;overflow:auto}
+details summary{cursor:pointer;color:var(--muted);font:13px var(--sans);margin:10px 0}
+@media (max-width:960px){main{grid-template-columns:minmax(0,1fr)}#list{max-height:38vh}main > aside.card{padding-bottom:20px}}
+</style>
+</head>
+<body>
+<header class="head">
+  <a class="wordmark" href="/">Vega</a>
+  <div class="folio"><span>Arena · experiments on lives</span></div>
+  <nav class="nav" aria-label="Pages"><button id="toLives">Lives</button><button id="toLife">Story</button><button class="on">Arena</button><a href="/classic">Classic</a>
+    <button class="icon" id="theme" title="Light or dark page" aria-label="Light or dark page"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor" stroke="none"/></svg></button></nav>
+</header>
+<main>
+  <aside class="card">
+    <input id="q" placeholder="Find an experiment" aria-label="Find an experiment">
+    <div id="list"></div>
+  </aside>
+
+  <section class="card">
+    <div id="detail"><p class="empty">Loading the catalogue.</p></div>
+    <div class="ctl">
+      <label>Mode<nav class="seg" id="modeSeg"><button data-m="population" class="on">Simulated lives</button><button data-m="mind">Trained mind</button></nav></label>
+      <label id="nWrap">Lives per arm<input id="n" type="number" min="2" max="500" value="24"></label>
+      <label id="startWrap">Start age (years)<input id="start" type="number" min="0" max="100" step="0.5"></label>
+      <label>Months<input id="months" type="number" min="1" max="1200"></label>
+      <label id="lifeWrap" hidden>Trained life<select id="life"></select></label>
+      <label id="devWrap" hidden>Device<select id="device"><option value="">GPU if free</option><option value="cpu">CPU</option></select></label>
+      <button class="primary" id="go">Run</button>
+      <button id="edit" title="Copy this experiment into the editor below to change anything">Edit a copy</button>
+    </div>
+    <p id="msg" class="muted"></p>
+  </section>
+
+  <section class="card wide">
+    <h2>Results</h2>
+    <div class="runs" id="runs"></div>
+    <div id="result"><p class="empty">No experiment has run yet. Pick one and press Run.</p></div>
+  </section>
+
+  <section class="card wide" id="builder">
+    <h2>Write your own</h2>
+    <p class="muted" style="max-width:80ch;margin:0 0 6px">Any experiment is arms of timed steps. Start from a copy of
+    one above, or from scratch, then edit the JSON or add steps. A step's <span class="mono">at</span> is months after
+    the start; <span class="mono">every</span> and <span class="mono">until</span> repeat it. Probes put a situation to the
+    trained mind; each choice moves his state, and that simulated outcome is the reward.</p>
+    <div class="adder">
+      <label>Arm<input id="aArm" class="w" style="width:130px" value="arm_1"></label>
+      <label>At<input id="aAt" type="number" min="0" value="0"></label>
+      <label>Every<input id="aEvery" type="number" min="0" value="0"></label>
+      <label>Until<input id="aUntil" type="number" min="0" value="0"></label>
+      <label>Kind<select id="aKind"></select></label>
+      <label id="aKeyL">Key<select id="aKey"></select></label>
+      <label id="aValL">Value<input id="aVal" value="0.5"></label>
+      <label id="aTextL" hidden>Text<input id="aText" class="w"></label>
+      <button id="aAdd">Add step</button>
+    </div>
+    <textarea id="json" spellcheck="false" aria-label="Experiment JSON"></textarea>
+    <div class="ctl" style="border:0;padding-top:8px">
+      <button class="primary" id="goCustom">Run this</button><button id="check">Check</button><button id="blank">Start blank</button>
+      <span id="cmsg" class="muted" style="font-size:12px"></span>
+    </div>
+    <details><summary>Factors, states and ablations you can use</summary><div class="ref" id="ref"></div></details>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(p,b){const r=await fetch(p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{});
+ const j=await r.json().catch(()=>({error:r.statusText}));if(!r.ok||j.error)throw new Error(j.error||r.statusText);return j}
+$('toLives').onclick=()=>location.href='/';$('toLife').onclick=()=>location.href='/life';
+$('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('vega-theme',t)}catch(e){}};
+let CAT=null,CUR=null,MODE='population',RES=[],SEL=null;
+
+function stepText(s){const d=s.do,rep=s.every?` every ${s.every} mo to ${s.until}`:'';let t='';
+ if(d==='factor')t=`${s.key} = ${s.value}`;else if(d==='state')t='set '+Object.entries(s.set).map(([k,v])=>`${k} ${v}`).join(', ');
+ else if(d==='restore')t='restore '+s.keys.join(', ');else if(d==='remove')t=`${s.who} dies suddenly`;
+ else if(d==='friend')t=`new friend ${s.friend?.name||''}`;else if(d==='isolate')t='every friend cut off';else if(d==='reunite')t='friends come back';else if(d==='letter')t=`${s.from}: “${s.text}”`;
+ else if(d==='probe')t=`probe ${s.name}: ${s.situation}`;
+ return `<li><span>m${s.at}</span><div><em>${esc(t)}</em>${esc(rep)}</div></li>`}
+function showList(){const q=$('q').value.toLowerCase();const xs=CAT.experiments.filter(x=>(x.title+' '+x.key+' '+x.source+' '+x.summary).toLowerCase().includes(q));
+ const g={both:[],mind:[],population:[]};xs.forEach(x=>g[x.modes.length>1?'both':x.modes[0]].push(x));
+ const lab={both:'Either way',mind:'Needs the trained mind',population:'Simulated lives only'};
+ $('list').innerHTML=Object.entries(g).filter(([,v])=>v.length).map(([k,v])=>`<h3>${lab[k]}</h3>`+v.map(x=>
+  `<button data-k="${x.key}" class="${CUR&&CUR.key===x.key?'on':''}">${esc(x.title)}<small>${esc(x.year)}</small></button>`).join('')).join('')||'<p class="empty">Nothing matches.</p>';
+ document.querySelectorAll('#list [data-k]').forEach(b=>b.onclick=()=>pick(b.dataset.k))}
+function pick(k){CUR=CAT.experiments.find(x=>x.key===k);if(!CUR.modes.includes(MODE))setMode(CUR.modes[0]);
+ $('detail').innerHTML=`<h1>${esc(CUR.title)}</h1><p class="src">${esc(CUR.source)} · <span class="pill ${CUR.fidelity==='approximated'?'warn':'live'}">${esc(CUR.fidelity)}</span></p>
+ <p class="sum">${esc(CUR.summary)}</p><div class="arms">${CUR.arms.map(a=>`<div class="arm"><b>${esc(a.name)}</b>${a.ablate.length?` <small class="muted">without ${esc(a.ablate.join(', '))}</small>`:''}<ol>${a.steps.map(stepText).join('')||'<li><em>nothing changes</em></li>'}</ol></div>`).join('')}</div>`;
+ $('months').value=CUR.months;$('start').value=CUR.start_age;showList();modeAvail();$('msg').textContent=''}
+function modeAvail(){document.querySelectorAll('#modeSeg button').forEach(b=>{b.disabled=!!CUR&&!CUR.modes.includes(b.dataset.m);b.title=b.disabled?'This experiment can only run the other way':''})}
+function setMode(m){MODE=m;document.querySelectorAll('#modeSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));
+ $('nWrap').hidden=$('startWrap').hidden=m!=='population';$('lifeWrap').hidden=$('devWrap').hidden=m!=='mind'}
+document.querySelectorAll('#modeSeg button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+async function launch(body,msg){msg.className='muted';msg.textContent='starting...';
+ try{const r=await api('/api/arena/run',body);SEL=r.key+r.mode;msg.textContent=`running ${r.key} (${r.mode==='mind'?'trained mind on '+r.device:'simulated lives'}). Results appear below when it finishes.`;poll()}
+ catch(e){msg.className='bad';msg.textContent=e.message}}
+function common(){const b={mode:MODE,months:$('months').value,n:$('n').value};if(MODE==='population')b.start_age=$('start').value;else{b.run=$('life').value;b.device=$('device').value}return b}
+$('go').onclick=()=>{if(!CUR)return;if(MODE==='mind'&&!$('life').value){$('msg').className='bad';$('msg').textContent='No trained life has a checkpoint to fork from.';return}launch({...common(),key:CUR.key},$('msg'))};
+$('edit').onclick=()=>{if(!CUR)return;const x=JSON.parse(JSON.stringify(CUR));x.key=CUR.key+'_custom';x.title=CUR.title+' (custom)';x.fidelity='custom';
+ $('json').value=JSON.stringify(x,null,1);$('builder').scrollIntoView({behavior:'smooth'})};
+$('blank').onclick=()=>{$('json').value=JSON.stringify({key:'my_experiment',title:'My experiment',summary:'',months:12,start_age:30,
+ arms:[{name:'control',steps:[],ablate:[]},{name:'arm_1',steps:[],ablate:[]}]},null,1)};
+function readJson(){try{return JSON.parse($('json').value)}catch(e){throw new Error('The JSON does not parse: '+e.message)}}
+$('check').onclick=()=>{try{const x=readJson();const bad=[];const F=new Set(CAT.factors),S=new Set(CAT.states);
+ for(const a of x.arms||[])for(const s of a.steps||[]){if(s.do==='factor'&&!F.has(s.key))bad.push(`${a.name}: unknown factor ${s.key}`);
+  if(s.do==='state')for(const k in s.set)if(!S.has(k))bad.push(`${a.name}: unknown state ${k}`)}
+ $('cmsg').textContent=bad.length?bad.join('; '):'Looks right. The server checks it again when it runs.'}catch(e){$('cmsg').textContent=e.message}};
+$('goCustom').onclick=()=>{try{launch({...common(),experiment:readJson()},$('cmsg'))}catch(e){$('cmsg').textContent=e.message}};
+function kindUI(){const k=$('aKind').value;$('aKeyL').hidden=!['factor','state','restore'].includes(k);
+ $('aValL').hidden=!['factor','state','letter'].includes(k);$('aTextL').hidden=!['letter','remove','probe','friend'].includes(k);
+ $('aText').placeholder={letter:'From: what they say',remove:'mother, father, partner or a name',probe:'situation | choice: state+0.1 | choice: state-0.1',friend:'their name'}[k]||'';
+ const keys=k==='state'?CAT.states:CAT.factors;$('aKey').innerHTML=keys.map(x=>`<option>${x}</option>`).join('')}
+$('aKind').onchange=kindUI;
+$('aAdd').onclick=()=>{try{const x=$('json').value.trim()?readJson():{key:'my_experiment',title:'My experiment',months:12,start_age:30,arms:[]};
+ const k=$('aKind').value,s={at:+$('aAt').value||0,do:k},v=$('aVal').value,t=$('aText').value.trim();
+ if(+$('aEvery').value>0){s.every=+$('aEvery').value;s.until=+$('aUntil').value||+$('months').value||12}
+ if(k==='factor'){s.key=$('aKey').value;s.value=+v}else if(k==='state')s.set={[$('aKey').value]:+v};else if(k==='restore')s.keys=[$('aKey').value];
+ else if(k==='remove')s.who=t;else if(k==='friend')s.friend={name:t};
+ else if(k==='letter'){const i=t.indexOf(':');s.from=i>0?t.slice(0,i).trim():'Someone';s.text=i>0?t.slice(i+1).trim():t;s.valence=+v}
+ else if(k==='probe'){const [sit,...cs]=t.split('|').map(z=>z.trim());s.name='probe_'+Date.now()%1e5;s.situation=sit;
+  s.choices=cs.map(c=>{const [tx,ef='']=c.split(':');const d={};ef.trim().split(/\s+/).filter(Boolean).forEach(e=>{const m=e.match(/^(\w+)([+-][\d.]+)$/);if(m)d[m[1]]=+m[2]});return{text:tx.trim(),deltas:d}});
+  if(s.choices.length<2)throw new Error('A probe needs at least two choices, separated by |')}
+ const name=$('aArm').value.trim()||'arm_1';let arm=x.arms.find(a=>a.name===name);if(!arm){arm={name,steps:[],ablate:[]};x.arms.push(arm)}
+ arm.steps.push(s);$('json').value=JSON.stringify(x,null,1);$('cmsg').textContent=`added to ${name}`}catch(e){$('cmsg').textContent=e.message}};
+
+function fmt(v,dp=3){return v==null||v!==v?'–':(+v).toFixed(dp)}
+// plain meanings of the measures (every state runs 0 to 1); wording written for this page
+const GLOSS={wellbeing:'overall wellbeing score the simulation computes from his state',mood:'how good he feels this month',
+ anxiety:'how anxious he is',felt_loneliness:'loneliness as he feels it (less when a companion app fills the gap)',
+ attachment:'how secure his bonds to his people feel',resilience:'how well he bounces back',nihilism:'sense that nothing matters',
+ grief:'weight of loss',cortisol:'stress hormone level',identity_crisis:'how unsure he is who he is',autonomy:'how much control he has over his life',
+ health:'physical health',aggression:'readiness to lash out',grudge:'resentment he holds',sleep:'how well he sleeps',
+ language:'language skill',academic:'school performance',school_belonging:'how much he feels he belongs at school',cognition:'thinking ability',
+ problem_solving:'problem-solving skill',peer_support:'support from people his age',peer_risk:'pull of risky peers',peer_isolation:'left out by peers',
+ cardio:'heart and lung fitness',inflammation:'chronic inflammation'};
+const label=m=>m.replace(/_/g,' ');
+const sigOf=v=>v&&v.diff!=null&&(v.ci95[0]>0||v.ci95[1]<0);
+function forest(row,ms,b){const rows=ms.map(m=>[m,row.measures[m]['vs_'+b]]).filter(([,v])=>v&&v.d!=null&&v.diff);
+ if(!rows.length)return '<p class="muted" style="font-size:12px">No measure varied enough across lives to put on a common scale.</p>';
+ const W=Math.max(300,Math.min(640,($('result').clientWidth||560)-(innerWidth>1100?($('result').clientWidth/2|0):0))),L=Math.min(150,W*.34),R=W-46,H=rows.length*20+30,lim=2.5,x=d=>L+(Math.max(-lim,Math.min(lim,d))+lim)/(2*lim)*(R-L);
+ let g=`<line class="ax" x1="${L}" x2="${R}" y1="${H-22}" y2="${H-22}"/><line class="zero" x1="${x(0)}" x2="${x(0)}" y1="4" y2="${H-22}"/>`;
+ for(const t of [-2,-1,0,1,2])g+=`<text class="tick" x="${x(t)}" y="${H-8}" text-anchor="middle">${t>0?'+':''}${t}</text>`;
+ rows.forEach(([m,v],i)=>{const y=14+i*20,k=v.d/v.diff,s=sigOf(v)?' s':'';
+  g+=`<g class="row"><title>${esc(label(m))}: ${esc(GLOSS[m]||'')}. Difference ${v.diff>0?'+':''}${fmt(v.diff)}, 95% CI ${v.ci95.join(' to ')}, d ${fmt(v.d,2)}</title>
+  <text x="${L-10}" y="${y+4}" text-anchor="end">${esc(label(m))}</text>
+  <line class="ci${s}" x1="${x(v.ci95[0]*k)}" x2="${x(v.ci95[1]*k)}" y1="${y}" y2="${y}"/><circle class="pt${s}" cx="${x(v.d)}" cy="${y}" r="4"/>${Math.abs(v.d)>lim?`<text class="out" x="${v.d>0?R+6:L+8}" y="${y+4}"${v.d>0?'':' text-anchor="start"'}>${v.d>0?'+':''}${fmt(v.d,1)}</text>`:''}</g>`});
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Effect sizes">${g}</svg>`}
+function headline(a,row,ms,b,X){const arm=X.arms.find(z=>z.name===a)||{steps:[]},set=new Set(arm.steps.filter(z=>z.do==='state').flatMap(z=>Object.keys(z.set)));
+ const sig=ms.filter(m=>!set.has(m)).map(m=>[m,row.measures[m]['vs_'+b]]).filter(([,v])=>sigOf(v)&&Math.abs(v.diff)>=0.01);
+ if(!sig.length)return `<p class="verdict null"><b>${esc(a)}</b> changed nothing the simulation tracks: no measure moved by 0.01 or more with a 95% interval clear of zero. The arm's changes may not reach these measures in simulated lives.</p>`;
+ sig.sort((p,q)=>Math.abs(q[1].d??0)-Math.abs(p[1].d??0));const [m,v]=sig[0];
+ return `<p class="verdict"><b>${esc(a)}</b>: ${esc(label(m))} ${v.diff<0?'fell':'rose'} by ${fmt(Math.abs(v.diff))}${v.d!=null?` (d ${fmt(v.d,2)})`:''}, the largest of ${sig.length} clear change${sig.length>1?'s':''} against ${esc(b)}${set.size?`, not counting what the arm sets directly (${esc([...set].map(label).join(', '))})`:''}.</p>`}
+function showResult(r){if(!r){$('result').innerHTML='<p class="empty">No experiment has run yet. Pick one and press Run.</p>';return}
+ if(!r.done){$('result').innerHTML=`<p class="${r.failed?'neg':'muted'}">${r.failed?'Stopped without a report':'Running'}: ${esc(r.last)}</p>`;return}
+ const R=r.report,X=R.experiment;let h=`<p class="muted" style="margin:0 0 10px">${esc(X.title)} · ${R.mode==='population'?`${R.lives} paired simulated lives from age ${X.start_age}`:`trained mind ${esc(R.from)}, forked at ${R.fork_age}`} · ${X.months} months · ${esc(R.finished||'')} · ${R.elapsed_s}s</p>`;
+ if(R.mode==='population'){const b=R.baseline,ms=X.measures;
+  const others=Object.entries(R.arms).filter(([a])=>a!==b);
+  h+=others.map(([a,row])=>headline(a,row,ms,b,X)).join('');
+  h+=`<div class="forest">${others.map(([a,row])=>`<div><h3>${esc(a)} vs ${esc(b)}, effect size d</h3>${forest(row,ms,b)}</div>`).join('')}</div>`;
+  h+=`<details><summary>All numbers</summary><div class="tbl"><table><tr><th>arm</th><th>died</th>${ms.map(m=>`<th title="${esc(GLOSS[m]||'')}">${esc(label(m))}</th>`).join('')}</tr>`+
+  Object.entries(R.arms).map(([a,row])=>`<tr><td>${esc(a)}</td><td>${fmt(row.died,2)}</td>`+ms.map(m=>{const x=row.measures[m],v=x['vs_'+b];
+   const cls=!v||v.diff==null?'':(v.ci95[0]>0||v.ci95[1]<0?'sig':'nil');
+   return `<td>${fmt(x.mean)}${v&&v.diff!=null?`<span class="d ${cls}" title="95% CI ${v.ci95.join(' to ')}">${v.diff>0?'+':''}${fmt(v.diff)}${v.d!=null?` · d ${fmt(v.d,2)}`:''}</span>`:''}</td>`}).join('')+'</tr>').join('')+
+  `</table></div></details><p class="muted" style="font-size:12px">Dots: d, the difference from ${esc(b)} over the control arm's spread across lives; lines: 95% interval; highlighted when it clears zero. Hover a row for its meaning. In the table, second line: the paired difference from ${esc(b)}, highlighted when its 95% interval excludes zero, with d (the difference over the control arm's spread across lives). ${esc(R.note)}.${Object.entries(R.arms).filter(([,r])=>r.removal_missed).map(([a,r])=>` In ${esc(a)}, the person to remove was absent in ${r.removal_missed} of ${R.lives} lives.`).join('')}</p>`}
+ else{h+=(R.warnings||[]).map(w=>`<p class="neg" style="font-size:12px">${esc(w)}</p>`).join('')+`<p class="muted" style="font-size:12px;margin:0 0 6px">One run per arm from the same saved month, so these are single outcomes, not statistics.</p>`;h+=`<div class="tbl"><table><tr><th>arm</th><th>wellbeing</th><th>mood</th><th>anxiety</th><th>guilt</th><th>self-knowledge</th><th>alive</th></tr>`+
+  Object.entries(R.arms).map(([a,x])=>x.error?`<tr><td>${esc(a)}</td><td colspan="6" class="neg" style="text-align:left">${esc(x.error)}</td></tr>`:
+   `<tr><td>${esc(a)}</td><td>${fmt(x.wellbeing)}</td><td>${fmt(x.mood)}</td><td>${fmt(x.anxiety)}</td><td>${fmt(x.guilt)}</td><td>${fmt(x.self_knowledge)}</td><td>${x.alive?'yes':esc(x.cause_of_death||'no')}</td></tr>`).join('')+'</table></div>';
+  for(const [a,x] of Object.entries(R.arms)){if(!x.probes||!Object.keys(x.probes).length)continue;h+=`<h2 style="margin-top:16px">${esc(a)}: what he chose</h2>`;
+   for(const [p,c] of Object.entries(x.probes)){const tot=Object.values(c).reduce((s,n)=>s+n,0);
+    h+=`<div class="probe"><b>${esc(p)}</b><div class="bars">${Object.entries(c).sort((u,v)=>v[1]-u[1]).map(([t,n])=>`<span>${esc(t)}</span><i style="width:${100*n/tot}%"></i><span class="mono">${n}</span>`).join('')}</div></div>`}
+   if(x.probe_sequence&&x.probe_sequence.length)h+=`<details><summary>In order</summary><div class="ref" style="columns:1">${x.probe_sequence.map(([g,n,c])=>`${fmt(g,2)} · ${esc(n)} · ${esc(c)}`).join('<br>')}</div></details>`;
+   if(x.inner_voice)h+=`<p class="muted" style="font-size:12px">Inner voice: ${esc(x.inner_voice)}</p>`}}
+ $('result').innerHTML=h}
+async function poll(){try{RES=await api('/api/arena/runs')}catch(e){return}
+ $('runs').innerHTML=RES.map((r,i)=>`<button data-i="${i}" class="${SEL===r.key+r.mode?'on':''}">${esc(r.key)} <small class="muted">${r.mode==='mind'?'mind':'lives'}${r.done?'':r.failed?' · failed':' · running'}</small></button>`).join('');
+ document.querySelectorAll('#runs [data-i]').forEach(b=>b.onclick=()=>{const r=RES[+b.dataset.i];SEL=r.key+r.mode;poll()});
+ const cur=RES.find(r=>r.key+r.mode===SEL)||RES[0];if(cur&&!SEL)SEL=cur.key+cur.mode;showResult(cur);
+ if(RES.some(r=>!r.done&&!r.failed))setTimeout(poll,4000)}
+(async()=>{try{CAT=await api('/api/arena/catalogue')}catch(e){$('detail').innerHTML=`<p class="neg">Could not load the catalogue: ${esc(e.message)}. Restart the UI server to pick up the arena.</p>`;return}
+ $('life').innerHTML=CAT.lives.map(l=>`<option>${esc(l)}</option>`).join('')||'<option value="">(no life with a checkpoint)</option>';
+ $('aKind').innerHTML=CAT.steps.map(s=>`<option>${s}</option>`).join('');kindUI();
+ $('ref').innerHTML='<b>factors</b><br>'+CAT.factors.join('<br>')+'<br><br><b>states</b><br>'+CAT.states.join('<br>')+'<br><br><b>ablations</b><br>'+CAT.ablations.join('<br>');
+ $('q').oninput=showList;setMode('population');pick(CAT.experiments[0].key);$('blank').click();poll()})();
+</script>
+</body>
+</html>
