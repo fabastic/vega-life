@@ -5,137 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vega Life</title>
 <script>try{const t=localStorage.getItem('vega-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<link rel="stylesheet" href="/theme.css">
-<script src="/fx.js" defer></script>
-<style>
-.topbar,#banner,main{position:relative;z-index:1}
-main{padding:18px;max-width:1440px;margin:0 auto}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
-.grid+.grid,.card+.grid,.grid+.card{margin-top:14px}
-.wide{grid-column:span 2}
-.stat{display:flex;gap:10px 22px;flex-wrap:wrap}
-.stat div b{display:block;font:600 17px/1.3 var(--mono);color:var(--ink)}
-#now div:nth-child(2) b{font:600 14px/1.6 var(--sans)}
-.stat div span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
-.stat label{font-size:12px;color:var(--muted)}
-.bars .row{display:grid;grid-template-columns:136px 1fr 44px;gap:10px;align-items:center;font-size:12px;margin:4px 0}
-.bars .row span:last-child{font-family:var(--mono);color:var(--muted);text-align:right}
-.bars .t{height:6px;background:var(--bar);border-radius:6px;overflow:hidden}
-.bars .t i{display:block;height:100%;background:var(--grad);border-radius:6px;box-shadow:0 0 8px color-mix(in srgb,var(--acc) 50%,transparent)}
-pre{white-space:pre-wrap;word-break:break-word;background:var(--bg2);border:1px solid var(--line);padding:10px;border-radius:9px;margin:0;font:12px/1.5 var(--mono);max-height:230px;overflow:auto;color:var(--ink)}
-.item{border-top:1px solid var(--line);padding:10px 0}.item:first-child{border-top:0;padding-top:0}
-.phone{width:min(260px,100%);margin:6px auto 0;border:1px solid var(--line2);border-radius:26px;padding:14px 10px 18px;background:var(--panel-solid,var(--panel))}
-.phone .scr{height:300px;overflow-y:auto;border-radius:14px;background:var(--bg);padding:6px}
-.phone .post{border:1px solid var(--line);border-radius:10px;padding:7px 9px;margin-bottom:6px;font-size:12.5px;line-height:1.35}
-.phone .post small{display:flex;justify-content:space-between;color:var(--muted);font:500 10px var(--mono);margin-bottom:3px;text-transform:uppercase;letter-spacing:.06em}
-.phone .post.bait{border-color:color-mix(in srgb,var(--bad) 45%,transparent)}
-.phone .notch{width:70px;height:6px;border-radius:3px;background:var(--line2);margin:0 auto 9px}
-.bond-pat{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em}
-.tag{display:inline-block;font:500 11px var(--mono);padding:1px 7px;border-radius:3px;border:1px solid var(--line2);color:var(--muted);margin-right:6px}
-.resp{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.resp span{font:12px var(--mono);padding:2px 7px;border-radius:6px;background:var(--bar);border:1px solid var(--line)}
-.resp span.lived{border-color:var(--acc);box-shadow:var(--glow)}
-.pos{color:var(--good)}.neg{color:var(--bad)}
-canvas.chart{width:100%;height:160px;display:block}
-.legend{font-size:11px;color:var(--muted);margin-top:6px}
-.key{display:inline-flex;align-items:center;gap:5px;margin-right:12px}.key i{width:14px;height:3px;border-radius:2px;display:inline-block}
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-td,th{padding:6px 8px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
-th{font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);border-top:0}
-tr:hover td{background:color-mix(in srgb,var(--acc) 4%,transparent)}
-.factor{display:grid;grid-template-columns:minmax(170px,1.1fr) 1.6fr 220px 170px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-.stepper{display:inline-flex;align-items:center;gap:8px}.stepper button{width:30px;height:28px;padding:0;font-size:15px}.stepper b{font:600 16px var(--mono);min-width:22px;text-align:center}
-.choices{display:inline-flex;flex-wrap:wrap;gap:4px}.choices button{padding:4px 8px;font-size:10.5px}.choices button.on{background:var(--acc);color:#03070d;border-color:var(--acc)}
-.factor .fv{font-size:12px;line-height:1.3}
-.factor .fv{font:12px var(--mono);color:var(--muted)}.factor.moved .fv{color:var(--acc)}.factor.moved b::after{content:" · moved";font:500 10px var(--mono);color:var(--acc);letter-spacing:.06em}
-.factor .rs{width:26px;height:24px;font-size:13px;visibility:hidden}.factor.moved .rs{visibility:visible}
-.famrow{display:grid;grid-template-columns:120px 110px 92px 92px 92px 92px 30px;gap:8px;align-items:end;margin:6px 0;font-size:12px;color:var(--muted)}
-.famrow input,.famrow select{width:100%}.famrow.dead input[data-f="name"]{text-decoration:line-through}
-@media (max-width:700px){.famrow{grid-template-columns:1fr 1fr}}
-.factor small{color:var(--muted)}
-.log div{font-size:12.5px;padding:5px 0;border-top:1px solid var(--line);display:flex;gap:8px;align-items:baseline}
-.log .age{font:11px var(--mono);color:var(--muted);min-width:64px}
-.log .x{font:600 10.5px var(--mono);color:var(--acc);border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-radius:3px;padding:0 6px;margin-left:auto}
-.growth{display:flex;gap:3px;margin-top:10px}
-.growth div{flex:1;height:22px;border-radius:5px;background:var(--bar);border:1px solid var(--line);font:10px var(--mono);display:flex;align-items:center;justify-content:center;color:var(--muted)}
-.growth div.done{background:var(--grad);color:var(--bg);border-color:transparent;box-shadow:0 0 10px color-mix(in srgb,var(--acc) 35%,transparent)}
-.growth div.cap{opacity:.3}
-#netWrap{position:relative;margin:4px -4px 0}
-#netViz{width:100%;height:190px;display:block}
-.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px}
-.now-line{font-size:15.5px;line-height:1.45;margin:0 0 10px;padding-left:12px;border-left:2px solid var(--acc)}
-.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-/* two ways to read the same life: plain words (simple) or every number (lab) */
-body[data-view="simple"] .lab{display:none!important}
-body[data-view="lab"] .simple{display:none!important}
-.brainWrap{display:grid;grid-template-columns:1fr;gap:10px}
-#brainLegend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
-#brainSvg{width:min(100%,520px);height:auto;overflow:visible;margin:0 auto;display:block}
-#brainSvg .reg{fill:var(--c);fill-opacity:calc(.10 + var(--v,0)*.78);transition:fill-opacity .8s;cursor:help}
-#brainSvg .reg:hover{fill-opacity:.9}
-#brainSvg .bo{stroke:url(#irid);stroke-width:2;fill:none;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--acc2) 40%,transparent));pointer-events:none}
-#brainSvg .gyri{stroke-dasharray:3 9;animation:flow 7s linear infinite;opacity:.8}
-@media (prefers-reduced-motion:reduce){#brainSvg .gyri,#ring .gyri{animation:none}}
-/* hover a part: a crosshair, a dotted leader and a coordinate readout, like a lab instrument */
-#readout{pointer-events:none;opacity:0;transition:opacity .15s}#readout.on{opacity:1}
-#roRing{fill:none;stroke:var(--ink);stroke-width:1}#roDot{fill:var(--ink)}
-#roLine{fill:none;stroke:var(--ink);stroke-width:1;stroke-dasharray:1.5 3}
-#roName{font:600 10px var(--mono);letter-spacing:.14em;fill:var(--ink);text-transform:uppercase}
-#roXY{font:9px var(--mono);fill:var(--muted);letter-spacing:.06em}
-#brainLegend .lg.hot{color:var(--ink)}#brainLegend .lg.hot i{box-shadow:0 0 0 2px var(--panel-solid),0 0 0 3px var(--c)}
-#brainLegend .lg{display:grid;grid-template-columns:10px 1fr 34px;gap:8px;align-items:center;font-size:12.5px;margin:7px 0}
-#brainLegend .lg i{width:10px;height:10px;border-radius:2px;background:var(--c)}
-#brainLegend .lg small{display:block;color:var(--muted);font-size:11px;line-height:1.2}
-#brainLegend .lg span{font:11px var(--mono);color:var(--muted);text-align:right}
-.meter{display:grid;grid-template-columns:96px 1fr 84px;gap:10px;align-items:center;font-size:13px;margin:7px 0}
-.meter .t{height:7px;background:var(--bar);border-radius:4px;overflow:hidden}.meter .t i{display:block;height:100%;background:var(--grad);border-radius:4px;transition:width .6s}
-.meter em{font-style:normal;font:11px var(--mono);color:var(--muted);text-align:right}
-#story p{margin:0 0 10px;font-size:14.5px;line-height:1.55}
-.choice{padding:8px 0;border-top:1px solid var(--line);font-size:13.5px}.choice:first-child{border-top:0;padding-top:0}
-.choice b{font-weight:600}.choice .age{font:11px var(--mono);color:var(--muted);margin-right:8px}
-
-/* his people, chemistry, work */
-.ppl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}.ppl:first-child{border-top:0}
-.ppl small{color:var(--muted);font-size:11.5px}.ppl.gone{opacity:.55}.ppl .st{font:11px var(--mono);color:var(--muted);text-align:right}
-.chem .row{display:grid;grid-template-columns:92px 1fr 34px;gap:8px;align-items:center;font-size:12.5px;margin:5px 0}
-.chem .t{height:7px;background:var(--bar);border-radius:4px;overflow:hidden}.chem .t i{display:block;height:100%;border-radius:4px;transition:width .6s}
-.chem small{grid-column:1/-1;color:var(--muted);font-size:11px;margin-top:-3px}
-/* talking to him */
-#chatLog{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;padding:4px 2px 10px}
-.msg{max-width:78%;padding:9px 12px;border-radius:12px;font-size:14px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
-.msg.you{align-self:flex-end;background:color-mix(in srgb,var(--acc) 18%,var(--panel-solid));border:1px solid color-mix(in srgb,var(--acc) 40%,transparent);border-bottom-right-radius:3px}
-.msg.him{align-self:flex-start;background:var(--bg2);border:1px solid var(--line2);border-bottom-left-radius:3px}
-.msg.him.wait{color:var(--muted);font-style:italic}
-.msg .meta{display:block;margin-top:6px;font:10.5px var(--mono);color:var(--muted);letter-spacing:.03em}
-.msg .meta a{color:var(--acc2)}
-.chatbar{display:flex;gap:8px;margin-top:6px}.chatbar input{flex:1;font-size:14px;padding:8px 10px}
-@keyframes flow{to{stroke-dashoffset:-48}}
-.card:has(> div > table),.card:has(> table){overflow-x:auto}.growth div{min-width:0;overflow:hidden}
-details.blf summary{list-style:none;cursor:pointer}details.blf summary::-webkit-details-marker{display:none}.blfd{font-size:12px;margin:-2px 0 8px 106px}@media (max-width:700px){.blfd{margin-left:0}}
-#banner{background:color-mix(in srgb,var(--bad) 85%,#000);color:#fff;padding:9px 18px;font-size:13px}
-.empty{padding:28px;text-align:center;color:var(--muted)}
-@media (max-width:900px){.hero{grid-template-columns:1fr}.wide{grid-column:auto}}
-@media (max-width:700px){main{padding:12px 16px}.factor{grid-template-columns:1fr}.bars .row{grid-template-columns:110px 1fr 40px}.topbar{padding:10px 16px}}
-
-/* training area */
-#setup{max-width:1080px;margin:0 auto}
-.setup-head h1{font:600 26px/1.2 var(--sans);margin:6px 0 2px;letter-spacing:-.01em}.setup-head p{margin:0 0 16px}
-.runs table td{vertical-align:middle;padding:10px 8px}.runs .pill{white-space:normal;text-align:left}
-.runs tr.on td{background:color-mix(in srgb,var(--good) 6%,transparent)}
-details.help{margin-top:10px;font-size:12.5px;color:var(--muted)}details.help summary{cursor:pointer;width:fit-content}details.help p{margin:6px 0 0;line-height:1.55}
-.birth{margin-top:14px;border-color:var(--line2)}
-.birth label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
-.birth-row,.birth-lab{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.birth-lab{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.birth .grow{flex:1;min-width:200px}.birth input,.birth select{font-size:14px;padding:8px 10px}.birth-lab input[type=number]{width:90px}
-.seedbox{display:flex;gap:6px}.seedbox input{flex:1;min-width:0}.seedbox .icon{height:auto}
-button.big{padding:10px 22px;font-size:13px}
-.birth-msg{margin:6px 0 0;min-height:1.2em;font-size:12px}.birth .note{margin:10px 0 0;font-size:12.5px}
-h3.sect{font:600 15px var(--sans);margin:28px 0 10px}h3.sect span{font-weight:400;font-size:12px;margin-left:6px}
-#factorCards .card{margin-bottom:10px!important}
-.factor:first-of-type{border-top:0}
-@media (max-width:900px){.factor{grid-template-columns:1fr 1fr}.factor>small{grid-column:1/-1;order:3}}
-@media (max-width:560px){.birth-row>*{flex:1 1 100%}}
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/vega.css">
+<meta name="description" content="Vega: a small language model raised through a simulated human life.">
 </head>
 <body>
 <!-- the human brain, side view, facing left: shapes shared by the intro and the live view -->
@@ -151,81 +23,82 @@ h3.sect{font:600 15px var(--sans);margin:28px 0 10px}h3.sect span{font-weight:40
       <path d="M268,214 C290,208 320,210 340,220"/><path d="M266,228 C290,222 320,226 336,236"/><path d="M272,242 C292,238 312,240 326,248"/></g>
     <path d="M130,178 C170,162 215,152 262,170" stroke-width="1.4"/><path d="M190,42 C185,80 200,110 192,150" stroke-width="1.2"/></g></symbol>
 </defs></svg>
-<header class="topbar">
-  <a class="brand" href="/" title="Vega Life">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><g stroke="currentColor" stroke-opacity=".45" stroke-width="1.2"><path d="M6 9L16 16L6 23M16 16L26 9M16 16L26 23M6 9L26 9M6 23L26 23"/></g>
-      <circle cx="16" cy="16" r="4" fill="var(--acc)"/><circle cx="6" cy="9" r="2.4" fill="var(--acc2)"/><circle cx="6" cy="23" r="2.4" fill="var(--acc2)"/><circle cx="26" cy="9" r="2.4" fill="var(--acc)"/><circle cx="26" cy="23" r="2.4" fill="var(--acc)"/></svg>
-    <span><b>VEGA</b><small>a mind that grows up</small></span>
-  </a>
-  <nav class="seg"><button id="tabSetup" class="on">Lives</button><button id="tabLive">Live</button><button id="tabBrain">Brain map</button></nav>
-  <select id="runSel" title="Which life"></select>
-  <span id="status" class="muted mono" style="font-size:12px"></span>
-  <span class="spacer"></span>
-  <nav class="seg" id="viewSeg" title="Simple explains things in plain words; Lab shows every number"><button id="vSimple" class="on">Simple</button><button id="vLab">Lab</button></nav>
-  <button class="icon" id="theme" title="Light or dark">◐</button>
+<header class="head">
+  <a class="wordmark" href="/" title="Vega: every life is an issue">Vega</a>
+  <div class="folio"><span id="folioPage">Contents</span><select id="runSel" title="Which life"></select><span id="status"></span></div>
+  <nav class="nav" aria-label="Pages">
+    <button id="tabSetup" class="on">Lives</button><button id="tabLive">This life</button><button id="tabBrain">Brain map</button>
+    <a href="/classic" title="The first interface, kept as it was">Classic</a>
+    <span class="seg" id="viewSeg" title="Simple explains things in plain words; Lab shows every number"><button id="vSimple" class="on">Simple</button><button id="vLab">Lab</button></span>
+    <button class="icon" id="theme" title="Light or dark page" aria-label="Light or dark page"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor" stroke="none"/></svg></button>
+  </nav>
 </header>
 <div id="banner" hidden></div>
 <main>
 <section id="setup">
-  <div class="setup-head">
-    <div><h1>Lives</h1><p class="muted">Each life is one network raised from birth. Train one at a time on an 8 GB GPU.</p></div>
+  <div class="mast">
+    <div><h1>Lives, <i>raised</i></h1>
+      <p class="dek">Each issue is one small language model, born into a seeded human life and trained by living it, month by month.</p></div>
+    <div class="meta" id="mastMeta"><div><b id="mmLives">–</b>lives on this computer</div><div><b id="mmYears">–</b>years lived between them</div><div><b id="mmNow">–</b>training now · one at a time on an 8 GB GPU</div></div>
   </div>
-  <div class="card runs">
-    <h2>Your lives</h2>
-    <div id="runsTable"><span class="muted">loading</span></div>
-    <details class="help"><summary>What Resume, Stop and Kill do</summary><p><b>Resume</b> carries a life on from its last checkpoint (taken every 6 months and when stopped), after a crash, a driver reset or a restart. <b>Stop</b> finishes the current step, saves, and ends. <b>Kill</b> ends the process at once; the last checkpoint stays, the current month is lost. While a life trains the laptop is kept from sleeping, but closing the lid or restarting still ends it.</p></details>
-  </div>
-  <div class="card birth">
-    <h2>New life</h2>
-    <div class="birth-row">
-      <label>Name<input id="runName" value="vega-1"></label>
-      <label class="grow">Seed: a number or any words<span class="seedbox"><input id="seed" value="1" title="the same seed always makes the same life"><button type="button" class="icon" id="dice" title="a new seed">⚄</button></span></label>
-      <button class="primary big" id="start">Give birth</button>
-    </div>
-    <p class="birth-msg"><span id="seedNum" class="muted mono"></span> <span id="startMsg" class="muted"></span></p>
-    <div class="lab birth-lab">
+  <div id="runsTable"><p class="empty">Reading the lives on this computer…</p></div>
+  <details class="help"><summary>What Resume, Stop and Kill do</summary><p><b>Resume</b> carries a life on from its last checkpoint (taken every 6 months and when stopped), after a crash, a driver reset or a restart. <b>Stop</b> finishes the current step, saves, and ends. <b>Kill</b> ends the process at once; the last checkpoint stays, the current month is lost. While a life trains the laptop is kept from sleeping, but closing the lid or restarting still ends it.</p></details>
+  <div class="compose birth">
+    <div><h2>A new life</h2><p class="lede">Name him, give him a seed, and he is born. The same seed always makes the same family, school and street.</p></div>
+    <div>
+      <div class="birth-row">
+        <label>Name<input id="runName" value="vega-1"></label>
+        <label class="grow">Seed: a number or any words<span class="seedbox"><input id="seed" value="1" title="the same seed always makes the same life"><button type="button" class="icon" id="dice" title="A new seed" aria-label="A new seed"><svg viewBox="0 0 16 16"><rect x="2.5" y="2.5" width="11" height="11" rx="2"/><circle cx="5.5" cy="5.5" r=".9" fill="currentColor"/><circle cx="10.5" cy="10.5" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/></svg></button></span></label>
+        <button class="primary big" id="start">Give birth</button>
+      </div>
+      <p class="birth-msg"><span id="seedNum" class="muted mono"></span> <span id="startMsg" class="muted"></span></p>
+      <div class="lab birth-lab">
       <label>Profile<select id="profile"></select></label>
       <label>Live until (years)<input id="maxAge" type="number" value="90"></label>
       <label class="grow">Corpus folder (optional .txt)<input id="corpus" placeholder="C:\path\to\texts"></label>
     </div>
-    <p class="muted lab note" id="profileNote"></p>
+      <p class="muted lab note" id="profileNote"></p>
     <p class="muted simple note">The seed decides everything he is born into: his family and when they die, his friends, his school and his neighbourhood. Type any words or press ⚄, then move anything below. What you move stays; the rest follows the seed.</p>
     <p class="muted lab note">Each factor comes from the seed and his family unless you move it. A schedule changes a factor at a given age. You can change any factor live once he is born.</p>
+    </div>
   </div>
-  <h3 class="sect">Shape his life <span class="muted">optional</span></h3>
+  <div class="shape"><h2 class="chapter-h">Shape his life</h2><p class="note">Optional. Everything below comes from the seed; anything you move stays moved.</p></div>
   <div id="factorCards"></div>
   <div class="card lab"><h2>Schedule changes</h2>
     <div id="timeline"></div><button id="addTl">Add a change</button></div>
 </section>
 
 <section id="live" hidden>
-  <div class="hero">
-    <div class="card"><h2>His brain</h2>
+  <div class="hero opener">
+    <div>
+      <h1 class="ageline" id="ageBig">–</h1>
+      <p class="who" id="whoLine"></p>
       <div class="brainWrap">
         <svg id="brainSvg" viewBox="0 0 400 290" role="img" aria-label="A side view of a human brain; each part glows with how that part of his mind is doing">
           <g clip-path="url(#cerebrumClip)"><g style="filter:blur(9px)">
-            <polygon class="reg" id="r-frontal" style="--c:#3fe0d0" points="30,30 191,30 186,150 130,176 30,176"><title>Frontal lobe: planning and choices</title></polygon>
-            <polygon class="reg" id="r-parietal" style="--c:#b58cff" points="191,30 275,30 268,168 186,152"><title>Parietal lobe: thinking and solving</title></polygon>
-            <polygon class="reg" id="r-occipital" style="--c:#ff7ac8" points="275,30 380,30 380,210 262,172"><title>Occipital lobe: screens and media</title></polygon>
-            <polygon class="reg" id="r-temporal" style="--c:#8be06a" points="28,178 130,176 186,152 262,172 340,205 340,240 28,240"><title>Temporal lobe: language</title></polygon>
+            <polygon class="reg" id="r-frontal" style="--c:var(--k-state)" points="30,30 191,30 186,150 130,176 30,176"><title>Frontal lobe: planning and choices</title></polygon>
+            <polygon class="reg" id="r-parietal" style="--c:var(--k-trait)" points="191,30 275,30 268,168 186,152"><title>Parietal lobe: thinking and solving</title></polygon>
+            <polygon class="reg" id="r-occipital" style="--c:var(--k-memory)" points="275,30 380,30 380,210 262,172"><title>Occipital lobe: screens and media</title></polygon>
+            <polygon class="reg" id="r-temporal" style="--c:var(--k-choice)" points="28,178 130,176 186,152 262,172 340,205 340,240 28,240"><title>Temporal lobe: language</title></polygon>
           </g></g>
-          <path class="reg" id="r-cerebellum" style="--c:#ffd36b" d="M258,198 C280,192 330,196 345,214 C352,232 322,258 290,255 C268,252 252,234 258,198 Z"><title>Cerebellum: skills and movement</title></path>
-          <path class="reg" id="r-stem" style="--c:#6fb4ff" d="M222,200 C228,225 232,250 236,276 L252,276 C250,248 246,222 244,200 Z"><title>Brainstem: sleep and stress</title></path>
-          <circle class="reg" id="r-amygdala" style="--c:#ff5c5c" cx="190" cy="168" r="10"><title>Amygdala: fear and worry</title></circle>
-          <ellipse class="reg" id="r-hippo" style="--c:#ffffff" cx="226" cy="164" rx="24" ry="7" transform="rotate(14 226 164)"><title>Hippocampus: memory</title></ellipse>
+          <path class="reg" id="r-cerebellum" style="--c:var(--k-factor)" d="M258,198 C280,192 330,196 345,214 C352,232 322,258 290,255 C268,252 252,234 258,198 Z"><title>Cerebellum: skills and movement</title></path>
+          <path class="reg" id="r-stem" style="--c:var(--k-situation)" d="M222,200 C228,225 232,250 236,276 L252,276 C250,248 246,222 244,200 Z"><title>Brainstem: sleep and stress</title></path>
+          <circle class="reg" id="r-amygdala" style="--c:var(--bad)" cx="190" cy="168" r="10"><title>Amygdala: fear and worry</title></circle>
+          <ellipse class="reg" id="r-hippo" style="--c:var(--ink)" cx="226" cy="164" rx="24" ry="7" transform="rotate(14 226 164)"><title>Hippocampus: memory</title></ellipse>
           <use href="#brainOutline" class="bo" width="400" height="290"/>
           <g id="readout" aria-hidden="true"><circle id="roRing" r="7"/><circle id="roDot" r="1.8"/><polyline id="roLine"/><text id="roName"/><text id="roXY"/></g>
         </svg>
         <div id="brainLegend"></div>
       </div>
-      <div class="legend simple">The glow of each part follows how that part of his mind is doing in the simulation. It is a picture of the idea, not a scan.</div>
-      <div class="actions"><button id="resume" class="primary" hidden>Resume this life</button><button id="stop">Stop this life</button><button id="kill" class="danger">Kill</button></div></div>
-    <div style="display:grid;gap:14px;align-content:start">
-      <div class="card simple"><h2>How he's doing</h2><div id="story"></div></div>
-      <div class="card"><h2>Right now</h2><div id="nowLive"><span class="muted">(this run predates present-moment awareness)</span></div></div>
+      <p class="legend simple">Each part glows with how that part of his mind is doing in the simulation. A picture of the idea, not a scan.</p>
+    </div>
+    <div>
+      <div id="nowLive"><span class="muted">(this run predates present-moment awareness)</span></div>
+      <div class="simple" style="margin-top:22px"><div id="story"></div></div>
+      <div class="actions"><button id="resume" class="primary" hidden>Resume this life</button><button id="stop">Stop this life</button><button id="kill" class="danger">Kill</button></div>
     </div>
   </div>
-  <nav class="seg" id="tabs" style="margin-top:14px;flex-wrap:wrap" aria-label="Which part of his life to show">
+  <nav class="chapters" id="tabs" aria-label="Chapters of this life">
     <button data-tab="life">Life</button><button data-tab="mind">Mind</button><button data-tab="body">Body</button>
     <button data-tab="world">World</button><button data-tab="talk">Talk</button><button data-tab="lab">Lab</button><button data-tab="all">All</button></nav>
   <div class="grid" style="margin-top:14px">
@@ -308,11 +181,12 @@ h3.sect{font:600 15px var(--sans);margin:28px 0 10px}h3.sect span{font-weight:40
 </section>
 </main>
 <script>
+const scramble=(el,t)=>{el.textContent=t??el.textContent};
 const $=id=>document.getElementById(id);const UI_VERSION=20;let CAT=null,RUN=null,timer=null,NET=null;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 async function api(p,body){const r=await fetch(p,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
-function tab(which){$('setup').hidden=which!=='setup';$('live').hidden=which!=='live';$('tabSetup').classList.toggle('on',which==='setup');$('tabLive').classList.toggle('on',which==='live');if(which==='live')requestAnimationFrame(()=>NET&&sizeNet())}
+function tab(which){if(which==='setup')$('folioPage').textContent='Contents';$('setup').hidden=which!=='setup';$('live').hidden=which!=='live';$('tabSetup').classList.toggle('on',which==='setup');$('tabLive').classList.toggle('on',which==='live');if(which==='live')requestAnimationFrame(()=>NET&&sizeNet())}
 $('tabSetup').onclick=()=>tab('setup');$('tabLive').onclick=()=>tab('live');
 $('tabBrain').onclick=()=>{location.href='/brain'+(RUN?'?run='+encodeURIComponent(RUN):'')};
 $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('vega-theme',t)}catch(e){}if(RUN)poll()};
@@ -376,7 +250,7 @@ const nearest=(u,v)=>u.options.reduce((a,b)=>Math.abs(b[0]-v)<Math.abs(a[0]-v)?b
 function fmtVal(u,v){u=u||{kind:'level',words:LEVELS};
   if(u.kind==='count'){const n=Math.round(v*u.max);return `${n} ${u.unit}`}
   if(u.kind==='choice')return nearest(u,v)[1];
-  if(u.kind==='scale'){const x=u.lo+(u.hi-u.lo)*v,d=u.step<1?1:0;return `${(+x.toFixed(d)).toLocaleString()} ${u.unit}`}
+  if(u.kind==='scale'){const x=u.lo+(u.hi-u.lo)*v,d=u.step<1?1:0;return u.unit?`${(+x.toFixed(d)).toLocaleString()} ${u.unit}`:String(Math.round(x))}
   return (u.words||LEVELS)[Math.min(5,Math.round(v*5))]}
 function factorControl(f){const u=f.ui||{kind:'level'};FUI[f.key]=u;
   if(u.kind==='count')return `<span class="stepper" data-val="${f.key}"><button type="button" data-step="-1" title="fewer">−</button><b data-n>0</b><button type="button" data-step="1" title="more">+</button></span>`;
@@ -418,8 +292,11 @@ async function refreshRuns(){let runs;try{runs=await api('/api/runs')}catch(e){r
   if($('runSel').options.length!==names.length+1||names.some((n,i)=>$('runSel').options[i+1].value!==n)){$('runSel').innerHTML='<option value="">(pick a life)</option>'+names.map(r=>`<option>${esc(r)}</option>`).join('');if(RUN)$('runSel').value=RUN}
   const live=runs.filter(r=>r.running).length;
   const cur=runs.find(r=>r.name===RUN);$('stop').disabled=!(cur&&cur.running);$('kill').disabled=!cur;
-  $('runsTable').innerHTML=runs.length?'<table><tr><th>life</th><th>status</th><th>age</th><th class="lab">network</th><th class="lab">profile</th><th></th></tr>'+runs.map(r=>`<tr class="${r.running?'on':''}"><td><b>${esc(r.name)}</b></td><td>${statusPill(r)}</td><td class="mono">${r.age_years??''}${r.age_years!=null?'y':''}</td><td class="mono lab">${r.params?(r.params/1e6).toFixed(0)+'M':''}</td><td class="lab">${esc(r.profile||'')}<br><span class="muted" style="font-size:11px">${esc(r.optimizer||'')}</span></td>
-    <td style="white-space:nowrap;text-align:right"><button data-open="${esc(r.name)}">Open</button> ${r.resumable?`<button class="primary" data-resume="${esc(r.name)}" title="carry on from the checkpoint of ${esc(r.checkpoint_at||'')}">Resume</button> `:''}<button data-stop="${esc(r.name)}" ${r.running?'':'disabled'}>Stop</button> <button class="danger" data-kill="${esc(r.name)}" ${r.running?'':'disabled'}>Kill</button></td></tr>`).join('')+'</table>'+(live>1?`<p class="neg">${live} lives are training at once; on an 8 GB GPU they will slow each other down and may run out of memory.</p>`:''):'<div class="empty">no lives yet: set one up below and give birth</div>';
+  const yrs=runs.reduce((t,r)=>t+(+r.age_years||0),0);$('mmLives').textContent=runs.length;$('mmYears').textContent=Math.round(yrs);$('mmNow').textContent=live;
+  $('runsTable').innerHTML=runs.length?'<ol class="issues">'+runs.map((r,i)=>`<li class="issue${r.running?' on':''}"><span class="no">No. ${String(runs.length-i).padStart(2,'0')}</span>
+    <div><button class="name" data-open="${esc(r.name)}">${esc(r.name)}</button><div class="sub">${statusPill(r)} <span class="lab">${esc(r.profile||'')}${r.params?' · '+(r.params/1e6).toFixed(0)+'M parameters':''}</span></div></div>
+    <div class="sub col3">${esc(r.optimizer||'')}</div><div class="age">${r.age_years!=null?(+r.age_years).toFixed(1):'–'}<small>years</small></div>
+    <div class="acts"><a class="btn" href="/life?run=${encodeURIComponent(r.name)}">Story</a>${r.resumable?` <button class="primary" data-resume="${esc(r.name)}" title="carry on from the checkpoint of ${esc(r.checkpoint_at||'')}">Resume</button>`:''}${r.running?` <button data-stop="${esc(r.name)}">Stop</button> <button class="danger" data-kill="${esc(r.name)}">Kill</button>`:''}</div></li>`).join('')+'</ol>'+(live>1?`<p class="neg">${live} lives are training at once; on an 8 GB GPU they will slow each other down and may run out of memory.</p>`:''):'<p class="empty">No lives yet. Give one a seed below, and he is born.</p>';
   document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{select(b.dataset.open);tab('live')});
   document.querySelectorAll('[data-stop]').forEach(b=>b.onclick=()=>stopRun(b.dataset.stop));
   document.querySelectorAll('[data-kill]').forEach(b=>b.onclick=()=>killRun(b.dataset.kill));
@@ -505,14 +382,14 @@ $('vSimple').onclick=()=>setView('simple');$('vLab').onclick=()=>setView('lab');
 // ---------------------------------------------------------------- the brain: each part lit by how that part of his mind is doing
 const avg=(...a)=>{const x=a.filter(v=>typeof v==='number');return x.length?x.reduce((p,q)=>p+q,0)/x.length:0};
 const REGIONS=[
- {id:'frontal',c:'#3fe0d0',name:'Planning and choices',tip:'frontal lobe',v:s=>avg(s.body.pfc_maturity,s.mind.goal_horizon,s.mind.autonomy)},
- {id:'parietal',c:'#b58cff',name:'Thinking and solving',tip:'parietal lobe',v:s=>avg(s.mind.problem_solving,s.mind.cognition)},
- {id:'temporal',c:'#8be06a',name:'Language',tip:'temporal lobe',v:s=>s.mind.language},
- {id:'occipital',c:'#ff7ac8',name:'Screens and media',tip:'occipital lobe',v:s=>s.mind.digital_literacy},
- {id:'cerebellum',c:'#ffd36b',name:'Skills and movement',tip:'cerebellum',v:s=>s.body.motor},
- {id:'stem',c:'#6fb4ff',name:'Sleep and stress',tip:'brainstem',v:s=>avg(s.personality.sleep,1-s.body.allostatic_load)},
- {id:'amygdala',c:'#ff5c5c',name:'Fear and worry',tip:'amygdala',v:s=>s.mind.anxiety},
- {id:'hippo',c:'#ffffff',name:'Memory',tip:'hippocampus',v:(s,L)=>L.memory?Math.min(1,+L.memory.mean_detail):0.4}];
+ {id:'frontal',c:'var(--k-state)',name:'Planning and choices',tip:'frontal lobe',v:s=>avg(s.body.pfc_maturity,s.mind.goal_horizon,s.mind.autonomy)},
+ {id:'parietal',c:'var(--k-trait)',name:'Thinking and solving',tip:'parietal lobe',v:s=>avg(s.mind.problem_solving,s.mind.cognition)},
+ {id:'temporal',c:'var(--k-choice)',name:'Language',tip:'temporal lobe',v:s=>s.mind.language},
+ {id:'occipital',c:'var(--k-memory)',name:'Screens and media',tip:'occipital lobe',v:s=>s.mind.digital_literacy},
+ {id:'cerebellum',c:'var(--k-factor)',name:'Skills and movement',tip:'cerebellum',v:s=>s.body.motor},
+ {id:'stem',c:'var(--k-situation)',name:'Sleep and stress',tip:'brainstem',v:s=>avg(s.personality.sleep,1-s.body.allostatic_load)},
+ {id:'amygdala',c:'var(--bad)',name:'Fear and worry',tip:'amygdala',v:s=>s.mind.anxiety},
+ {id:'hippo',c:'var(--ink)',name:'Memory',tip:'hippocampus',v:(s,L)=>L.memory?Math.min(1,+L.memory.mean_detail):0.4}];
 function brainUpdate(L){const s=L.state;if(!s)return;const rows=[];
   for(const r of REGIONS){let v=0;try{v=Math.max(0,Math.min(1,r.v(s,L)||0))}catch(e){}r.now=v;$('r-'+r.id).style.setProperty('--v',v.toFixed(3));rows.push(`<div class="lg${HOT===r.id?' hot':''}" data-r="${r.id}" style="--c:${r.c}"><i></i><div>${r.name}<small>${r.tip}</small></div><span>${Math.round(v*100)}</span></div>`)}
   $('brainLegend').innerHTML=rows.join('');
@@ -734,10 +611,15 @@ function workUpdate(L){const w=L.work;if(!w)return;let h;
 
 // ---------------------------------------------------------------- the live view
 function collapse(log){const out=[];for(const e of log){const p=out[out.length-1];if(p&&p.text===e.text){p.n++;p.from=e.age}else out.push({text:e.text,age:e.age,from:e.age,n:1})}return out}
+function openerUpdate(L){const am=L.age_months??Math.round((+L.age_years||0)*12),yy=Math.floor(am/12),mm=am%12;
+  $('ageBig').innerHTML=`${yy}<span class="unit">years</span>${mm?` <span class="out">${mm}</span><span class="unit">months</span>`:''}`;
+  const dead=L.alive===false;
+  $('whoLine').innerHTML=`<b>${esc(RUN)}</b> · ${esc(L.stage_label||L.stage||'')}${dead&&L.cause_of_death?' · died: '+esc(L.cause_of_death):''}`;
+  $('folioPage').textContent='This life · '+RUN}
 async function poll(){if(!RUN)return;let L;try{L=await api('/api/live?run='+encodeURIComponent(RUN))}catch(e){$('status').textContent=e.message;return}
   if(L.status==='starting'){$('status').textContent='starting (loading PyTorch)';return}
   $('status').textContent=`${RUN} · ${L.status} on ${L.device} · ${Math.round(L.elapsed_s/60)} min${L.gpu_peak_gb?' · GPU peak '+L.gpu_peak_gb+' GB':''}`;
-  const m=L.model;setNet(m);loadTalk();brainUpdate(L);peopleUpdate(L);chemUpdate(L);workUpdate(L);mindUpdate(L);bondsUpdate(L);schoolUpdate(L);phoneUpdate(L);mentalUpdate(L);biasUpdate(L);seasonUpdate(L);healthUpdate(L);hormUpdate(L);hardUpdate(L);econUpdate(L);innerUpdate(L);innerLifeUpdate(L);storyUpdate(L);choicesUpdate(L);
+  const m=L.model;setNet(m);loadTalk();brainUpdate(L);peopleUpdate(L);chemUpdate(L);workUpdate(L);mindUpdate(L);bondsUpdate(L);schoolUpdate(L);phoneUpdate(L);mentalUpdate(L);biasUpdate(L);seasonUpdate(L);healthUpdate(L);hormUpdate(L);hardUpdate(L);econUpdate(L);innerUpdate(L);innerLifeUpdate(L);openerUpdate(L);storyUpdate(L);choicesUpdate(L);
   $('now').innerHTML=[['age',`${Math.floor(L.age_months/12)}y ${L.age_months%12}m`],['stage',L.stage_label],['wellbeing',L.wellbeing.toFixed(3)],['parameters',(m.params/1e6).toFixed(m.params<1e8?2:0)+'M'],['shape',`${m.layers} × ${m.d}, ${m.heads} heads`],['alive',L.alive?'yes':'died: '+L.cause_of_death]].map(([k,v])=>`<div><b>${esc(v)}</b><span>${k}</span></div>`).join('');
   $('growthBar').innerHTML=L.schedule.map(s=>`<div class="${m.params>=s.params?'done':''} ${s.within_cap?'':'cap'}" title="age ${s.age}: ${(s.params/1e6).toFixed(1)}M">${s.age}y</div>`).join('');
   $('growthNote').textContent=`growth milestones by age: lit = reached; faded = beyond the ${L.profile} cap of ${(L.cap/1e6).toFixed(0)}M · ${L.optimizer||''}`;
