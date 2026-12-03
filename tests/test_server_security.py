@@ -126,7 +126,7 @@ def test_every_response_carries_security_headers(live):
 
 
 def test_the_pages_still_load(live):
-    for path in ("/", "/brain", "/cortex", "/life", "/fx.js", "/theme.css"):
+    for path in ("/", "/brain", "/cortex", "/arena", "/life", "/fx.js", "/theme.css"):
         status, h, _ = request(live, "GET", path)
         assert status == 200, path
         assert "content-security-policy" in h
