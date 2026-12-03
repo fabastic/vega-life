@@ -314,7 +314,7 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)');
 async function api(p,body){const r=await fetch(p,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);return j}
 function tab(which){$('setup').hidden=which!=='setup';$('live').hidden=which!=='live';$('tabSetup').classList.toggle('on',which==='setup');$('tabLive').classList.toggle('on',which==='live');if(which==='live')requestAnimationFrame(()=>NET&&sizeNet())}
 $('tabSetup').onclick=()=>tab('setup');$('tabLive').onclick=()=>tab('live');
-$('tabBrain').onclick=()=>{location.href='/brain'+(RUN?'?run='+encodeURIComponent(RUN):'')};
+$('tabBrain').onclick=()=>{location.href='/classic/brain'+(RUN?'?run='+encodeURIComponent(RUN):'')};
 $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('vega-theme',t)}catch(e){}if(RUN)poll()};
 
 async function init(){
@@ -543,13 +543,13 @@ function storyUpdate(L){const s=L.state,w=L.wellbeing,age=Math.floor(L.age_month
   $('story').innerHTML=parts.join('')}
 function choicesUpdate(L){const sc=(L.items||[]).filter(i=>i.kind==='scenario'&&i.choice&&!i.choice.startsWith('(no')).slice(-6).reverse();
   $('choices').innerHTML=sc.map(i=>{const d=i.wellbeing_change,verdict=d>.004?'it helped':d<-.004?'it cost him':'it changed little';
-    return `<div class="choice"><span class="age">${i.age}y</span>${esc(i.key.replace(/_/g,' '))}: he chose <b>${esc(i.choice)}</b> — ${verdict}.${i.brain_id?` <a href="/brain?run=${encodeURIComponent(RUN)}&focus=${encodeURIComponent(i.brain_id)}">what it led to</a>`:''}</div>`}).join('')||'<span class="muted">nothing yet</span>'}
+    return `<div class="choice"><span class="age">${i.age}y</span>${esc(i.key.replace(/_/g,' '))}: he chose <b>${esc(i.choice)}</b> — ${verdict}.${i.brain_id?` <a href="/classic/brain?run=${encodeURIComponent(RUN)}&focus=${encodeURIComponent(i.brain_id)}">what it led to</a>`:''}</div>`}).join('')||'<span class="muted">nothing yet</span>'}
 
 // ---------------------------------------------------------------- talking to him (vegalife/chat.py)
 let TALK=[],TALK_RUN=null;
 function bubble(who,text,meta){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;if(meta){const m=document.createElement('span');m.className='meta';m.innerHTML=meta;d.append(m)}
   const log=$('chatLog');log.querySelector('.empty')?.remove();log.append(d);log.scrollTop=log.scrollHeight;return d}
-function replyMeta(r){const bits=[];if(r.thought)bits.push(`thinking: “${esc(r.thought)}”`);if(r.memory)bits.push(`remembering: “${esc(r.memory)}”${r.memory_id?` <a href="/brain?run=${encodeURIComponent(RUN)}&focus=${encodeURIComponent(r.memory_id)}">map</a>`:''}`);
+function replyMeta(r){const bits=[];if(r.thought)bits.push(`thinking: “${esc(r.thought)}”`);if(r.memory)bits.push(`remembering: “${esc(r.memory)}”${r.memory_id?` <a href="/classic/brain?run=${encodeURIComponent(RUN)}&focus=${encodeURIComponent(r.memory_id)}">map</a>`:''}`);
   bits.push(`at ${r.age_years}y · ${esc(r.source||'')}`);return bits.join('<br>')}
 async function loadTalk(){if(TALK_RUN===RUN)return;TALK_RUN=RUN;TALK=[];$('chatLog').innerHTML='<div class="empty">Say something. He answers with his own network, from the moment he is in and whatever your words bring back to him.</div>';
   try{const h=await api('/api/chat/history?run='+encodeURIComponent(RUN));for(const t of h.turns){bubble('you',t.message);TALK.push({who:'you',text:t.message});
@@ -749,7 +749,7 @@ async function poll(){if(!RUN)return;let L;try{L=await api('/api/live?run='+enco
     <tr><td class="muted">on his mind</td><td>${esc(nw.mind||'nothing in particular')}</td></tr></table>
     <div class="legend">Every decision and much of what he hears opens with this line, so he learns from the moment he is in as well as from memory.</div>`;
   const mm=L.memory;$('memLive').innerHTML=mm?`<div class="stat"><div><b>${mm.kept}</b><span>memories kept</span></div><div><b>${mm.forgotten}</b><span>forgotten</span></div><div><b>${mm.mean_detail}</b><span>detail left</span></div><div><b>${mm.mean_strength}</b><span>strength</span></div><div><b>${mm.distorted}</b><span>rewritten by recall</span></div></div>
-    <table style="margin-top:10px"><tr><th>age</th><th>what happened</th><th>what he remembers now</th><th class="lab">strength</th><th class="lab">detail</th></tr>${mm.samples.map(m=>`<tr><td class="mono">${m.age_years}y</td><td>${esc(m.true)}</td><td>${esc(m.recalled)}${m.distorted?' <span class="neg">(misremembered)</span>':''}${m.id&&L.brain?` <a href="/brain?run=${encodeURIComponent(RUN)}&focus=${encodeURIComponent(m.id)}">map</a>`:''}</td><td class="mono lab">${m.strength}</td><td class="mono lab">${m.detail}</td></tr>`).join('')}</table>
+    <table style="margin-top:10px"><tr><th>age</th><th>what happened</th><th>what he remembers now</th><th class="lab">strength</th><th class="lab">detail</th></tr>${mm.samples.map(m=>`<tr><td class="mono">${m.age_years}y</td><td>${esc(m.true)}</td><td>${esc(m.recalled)}${m.distorted?' <span class="neg">(misremembered)</span>':''}${m.id&&L.brain?` <a href="/classic/brain?run=${encodeURIComponent(RUN)}&focus=${encodeURIComponent(m.id)}">map</a>`:''}</td><td class="mono lab">${m.strength}</td><td class="mono lab">${m.detail}</td></tr>`).join('')}</table>
     <div class="legend lab">Episodes fade (strongest feelings last longest; stress and decline speed forgetting). Skills fade only through disuse. Recalling a memory strengthens it and can rewrite it.</div>`:'<span class="muted">(this run predates memory)</span>';
   const fr=L.friends||[];
   $('friendsLive').innerHTML=fr.length?'<table><tr><th>name</th><th>with him</th><th>close</th><th>kind</th><th>risky</th><th>studious</th></tr>'+fr.map(f=>`<tr style="${f.present?'':'opacity:.45'}"><td>${esc(f.name)}${f.online?' (online)':''}${f.listed_by_user?' *':''}</td><td class="mono">${f.since_years}y – ${f.until_years??'now'}${f.present?'':' (gone)'}</td><td class="mono">${f.closeness}</td><td class="mono">${f.kindness}</td><td class="mono">${f.risk}</td><td class="mono">${f.studiousness}</td></tr>`).join('')+'</table><div class="legend">* listed by you; the rest were seeded</div>':'<span class="muted">no friends in this life</span>';
@@ -758,7 +758,7 @@ async function poll(){if(!RUN)return;let L;try{L=await api('/api/live?run='+enco
   $('heard').textContent=L.heard||'';$('babble').textContent=L.babble||'(not measured yet)';
   $('items').innerHTML=(L.items||[]).slice().reverse().map(it=>`<div class="item"><span class="tag">${it.age}y</span><span class="tag">${it.kind}${it.domain?' / '+it.domain:''}</span><b>${esc(it.key)}</b>
     <pre style="margin-top:6px">${esc(it.prompt)}</pre><div class="resp">${it.responses.map((r,i)=>`<span title="reward ${it.rewards[i]}">${esc(JSON.stringify(r))} <b class="${it.rewards[i]>0?'pos':it.rewards[i]<0?'neg':''}">${(+it.rewards[i]).toFixed(2)}</b></span>`).join('')}${it.lived!=null?`<span class="lived" title="the answer he lived">lived ${esc(JSON.stringify(it.lived))}</span>`:''}</div>
-    <div class="muted" style="font-size:12px;margin-top:6px">${it.kind==='problem'||it.kind==='tom'?`answer ${it.answer}: he was ${it.outcome}`:`he chose: ${esc(it.choice)} → ${esc(Object.entries(it.outcome).map(([k,v])=>`${k} ${v>0?'+':''}${v}`).join(', ')||'no effect')}${it.real_outcome!=null?`; felt at the time ${(+it.lived_reward).toFixed(2)}, real outcome ${it.real_outcome}`:''}${it.later?`; later, in ${it.later.months} months: ${esc(Object.entries(it.later.deltas).map(([k,v])=>`${k} ${v>0?'+':''}${v}`).join(', '))}`:''}`}; wellbeing ${it.wellbeing_change>=0?'+':''}${it.wellbeing_change}${it.brain_id?` · <a href="/brain?run=${encodeURIComponent(RUN)}&focus=${encodeURIComponent(it.brain_id)}">see in brain map</a>`:''}</div></div>`).join('')||'<span class="muted">nothing yet</span>';
+    <div class="muted" style="font-size:12px;margin-top:6px">${it.kind==='problem'||it.kind==='tom'?`answer ${it.answer}: he was ${it.outcome}`:`he chose: ${esc(it.choice)} → ${esc(Object.entries(it.outcome).map(([k,v])=>`${k} ${v>0?'+':''}${v}`).join(', ')||'no effect')}${it.real_outcome!=null?`; felt at the time ${(+it.lived_reward).toFixed(2)}, real outcome ${it.real_outcome}`:''}${it.later?`; later, in ${it.later.months} months: ${esc(Object.entries(it.later.deltas).map(([k,v])=>`${k} ${v>0?'+':''}${v}`).join(', '))}`:''}`}; wellbeing ${it.wellbeing_change>=0?'+':''}${it.wellbeing_change}${it.brain_id?` · <a href="/classic/brain?run=${encodeURIComponent(RUN)}&focus=${encodeURIComponent(it.brain_id)}">see in brain map</a>`:''}</div></div>`).join('')||'<span class="muted">nothing yet</span>';
   $('log').innerHTML=collapse((L.log||[]).slice().reverse()).map(e=>`<div><span class="age">${e.n>1?`${e.from.toFixed(1)}–${e.age.toFixed(1)}y`:e.age.toFixed(1)+'y'}</span><span>${esc(e.text)}</span>${e.n>1?`<span class="x">×${e.n}</span>`:''}</div>`).join('');
   $('stateCards').innerHTML=Object.entries(L.state).filter(([g])=>g!=='genes').map(([g,vals])=>`<div class="card"><h2>${g}</h2><div class="bars">${Object.entries(vals).map(([k,v])=>`<div class="row"><span>${k.replace(/_/g,' ')}</span><div class="t"><i style="width:${(v*100).toFixed(1)}%"></i></div><span>${v.toFixed(2)}</span></div>`).join('')}</div></div>`).join('')+
     `<div class="card"><h2>risk genes</h2><div style="display:flex;gap:6px;flex-wrap:wrap">${L.state.genes.loaded.map((l,i)=>`<span class="pill ${L.state.genes.on[i]?'bad':''}">gene ${i+1}: ${l?(L.state.genes.on[i]?'on':'loaded, off'):'not loaded'}</span>`).join('')}</div></div>`;
@@ -796,7 +796,7 @@ function innerLifeUpdate(L){
 }
 
 init();
-document.getElementById('toCortex').onclick=()=>location.href='/cortex?run='+encodeURIComponent(RUN||'');
+document.getElementById('toCortex').onclick=()=>location.href='/classic/cortex?run='+encodeURIComponent(RUN||'');
 document.getElementById('toStory').onclick=()=>location.href='/classic/life?run='+encodeURIComponent(RUN||'');
 </script>
 </body>

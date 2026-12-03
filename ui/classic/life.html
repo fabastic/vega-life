@@ -206,7 +206,7 @@ function storyView(t){$('story').innerHTML=t?md(t):'<p class="empty">No story ye
 
 $('run').onchange=load;
 $('toLives').onclick=()=>location.href='/classic';$('toLive').onclick=()=>location.href='/classic?run='+encodeURIComponent(RUN());
-$('toBrain').onclick=()=>location.href='/brain?run='+encodeURIComponent(RUN());$('toCortex').onclick=()=>location.href='/cortex?run='+encodeURIComponent(RUN());
+$('toBrain').onclick=()=>location.href='/classic/brain?run='+encodeURIComponent(RUN());$('toCortex').onclick=()=>location.href='/classic/cortex?run='+encodeURIComponent(RUN());
 $('theme').onclick=()=>{const t=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('vega-theme',t)}catch(e){}load()};
 runs();
 </script>

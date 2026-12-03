@@ -443,6 +443,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(200, (ROOT / "ui" / "classic" / "index.html").read_bytes(), "text/html; charset=utf-8")
             if u.path == "/classic/life":
                 return self.send(200, (ROOT / "ui" / "classic" / "life.html").read_bytes(), "text/html; charset=utf-8")
+            if u.path in ("/classic/brain", "/classic/cortex"):
+                return self.send(200, (ROOT / "ui" / "classic" / (u.path.rsplit("/", 1)[1] + ".html")).read_bytes(),
+                                 "text/html; charset=utf-8")
             if u.path == "/vega.css":
                 return self.send(200, (ROOT / "ui" / "vega.css").read_bytes(), "text/css; charset=utf-8")
             if u.path == "/brain":
