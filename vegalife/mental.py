@@ -39,6 +39,7 @@ import math
 import random
 from typing import Dict, List, Optional
 
+from . import traits
 from .factors import FactorSet
 
 # condition: (base first-onset hazard per month, onset window (from, peak start, peak end, to), chance an episode
@@ -240,6 +241,8 @@ class MentalHealth:
                         + 1.2 * getattr(getattr(p, "hardships", None), "cannabis", 0.0) * (y < 25),
                         "bipolar": 1.2 * F["genetic_risk"], "OCD": 0.8 * (s["neuroticism"] - 0.5)}.get(c, 0.0)
                 risk += getattr(getattr(p, "surroundings", None), "mental_risk", lambda: {})().get(c, 0.0)
+                if c == "depression":
+                    risk += traits.depression_risk(p)         # optimism, inherited in part (traits.py)
                 if y >= 12 and getattr(p, "ace", None) is not None:
                     risk += p.ace.hazard(c)           # adverse childhood experiences so far carry forward (ace.py)
                 h = (recur if self.had.get(c) else base) * w * math.exp(risk)

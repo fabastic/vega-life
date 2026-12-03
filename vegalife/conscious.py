@@ -23,6 +23,8 @@ import random
 import re
 from typing import List, Optional, Tuple
 
+from . import traits
+
 # Choices that hurt or help someone else, by what they say. Crude but transparent: these are the choice texts in
 # scenarios.py, read the way a person would read them.
 HARM = re.compile(r"\b(hit|lie|lies|steal|cheat|copy|blame|yell|shout|mock|laugh at|call (?:him|her|them) names|"
@@ -58,7 +60,7 @@ class Conscious:
         age = clip((y - 2) / 16)
         warmth = F["caregiver_warmth"] if F is not None else 0.5
         return clip(age * (0.25 + 0.3 * s["agreeableness"] + 0.2 * s["conscientiousness"] + 0.15 * warmth
-                           + 0.1 * s["pfc_maturity"]) * 1.4)
+                           + 0.1 * s["pfc_maturity"] + traits.moral_push(p)) * 1.4)   # honesty-humility (traits.py)
 
     def judge(self, text: str) -> float:
         """+1 helps someone, -1 hurts someone, 0 neither."""

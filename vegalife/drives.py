@@ -24,6 +24,8 @@ from __future__ import annotations
 import random
 from typing import Dict, List
 
+from . import traits
+
 NEEDS = ("survival", "safety", "belonging", "esteem", "autonomy", "meaning")
 WANT = {"survival": "money to live on", "safety": "to feel safe", "belonging": "to belong somewhere",
         "esteem": "respect", "autonomy": "to run his own life", "meaning": "something worth doing"}
@@ -59,7 +61,8 @@ class Drives:
         # urges
         gap = max(0.0, s["puberty"] - s["pfc_maturity"])
         age_curve = 1.0 if 13 <= y < 25 else 0.5 if 25 <= y < 40 else 0.25
-        s["thrill"] = clip(0.85 * s["thrill"] + 0.15 * clip(0.2 + 0.6 * gap + 0.3 * s["openness"] + 0.3 * s["peer_risk"]) * age_curve)
+        seek = traits.thrill_push(p)                    # inherited sensation seeking (traits.py)
+        s["thrill"] = clip(0.85 * s["thrill"] + 0.15 * clip(0.2 + seek + 0.6 * gap + 0.3 * s["openness"] + 0.3 * s["peer_risk"]) * age_curve)
         frustration = 0.4 * n["survival"] + 0.3 * n["esteem"] + 0.3 * s["household_friction"]
         s["aggression"] = clip(0.85 * s["aggression"] + 0.15 * clip(frustration + 0.3 * s.get("testosterone", 0.0)
                                                                      - 0.4 * s["pfc_maturity"] - 0.3 * s["agreeableness"] + 0.2))
