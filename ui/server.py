@@ -33,7 +33,8 @@ RUNS = ROOT / "runs"
 NAME = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 SERVER_VERSION = 20                # the page compares this with its own and warns if the server is older
 MAX_BODY = 1 << 20                 # largest POST body accepted, in bytes
-CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+CSP = ("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+       "img-src 'self' data:; "
        "connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
 WIN_RESERVED = re.compile(r"(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\..*)?", re.IGNORECASE)
 _cache = {"at": 0.0, "procs": {}}
