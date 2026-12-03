@@ -5,59 +5,71 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Vega Life Story</title>
 <script>try{const t=localStorage.getItem('vega-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<link rel="stylesheet" href="/theme.css">
-<script src="/fx.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="/vega.css">
 <style>
-body{font-size:13px}
-main{max-width:1280px;margin:0 auto;padding:16px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.wide{grid-column:1/-1}
-@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
-#tlWrap{position:relative;height:330px}
-#tl{width:100%;height:100%;display:block;cursor:crosshair}
-.tip{position:absolute;pointer-events:none;background:var(--panel-solid);border:1px solid var(--line2);border-radius:8px;padding:6px 9px;font-size:12px;max-width:320px;display:none;z-index:3}
+/* a whole life, set as a feature: the timeline as the opening figure, the story as the long read, the rest as
+   captioned figures in the margin */
+.feature-h{padding:56px 0 28px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,280px);gap:20px 56px;align-items:end}
+.feature-h h1{font:300 clamp(48px,8vw,104px)/.92 var(--serif);letter-spacing:-.03em;margin:0}
+.feature-h h1 i{color:var(--sand)}
+.feature-h .meta{font-size:13.5px;color:var(--muted);padding-bottom:8px}
+figure{margin:0;padding:26px 0 30px;border-top:1px solid var(--line)}
+figure:first-of-type{border-top:0}
+figcaption{font:400 14px/1.5 var(--sans);color:var(--muted);margin-top:10px;max-width:72ch}
+figcaption b{font:italic 400 16px var(--serif);color:var(--ink);margin-right:6px}
+.fig-h{font:400 23px/1.2 var(--serif);margin:0 0 14px}
+#tlWrap{position:relative;height:340px}
+#tl{width:100%;height:100%;display:block;cursor:crosshair;touch-action:pan-y}
+.tip{display:none}
 svg text{font-family:var(--sans)}
 #map,#tree{width:100%;display:block}
-.land{fill:color-mix(in srgb,var(--acc) 10%,var(--bg2));stroke:var(--line2);stroke-width:.25}
-.legend span{display:inline-flex;align-items:center;gap:6px;margin-right:12px;font-size:12px;color:var(--muted)}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px}
-#days .row{display:flex;align-items:center;gap:8px;margin:3px 0}#days .row b{width:34px;text-align:right;font:500 11px var(--mono);color:var(--muted)}
-#days .bar{flex:1;display:flex;height:14px;border-radius:3px;overflow:hidden;background:var(--bar)}
-#days .bar i{display:block;height:100%}
-#story{max-height:620px;overflow:auto;line-height:1.6}#story h1{font-size:18px;margin:0 0 6px}#story h2{font:600 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--acc);margin:16px 0 4px}
-#story p{margin:4px 0}#story blockquote{margin:6px 0;padding:4px 10px;border-left:3px solid var(--acc2);color:var(--ink)}
-.empty{color:var(--muted);padding:20px;text-align:center}
-.lanepick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.lanepick label{font-size:12px;color:var(--muted);display:inline-flex;gap:4px;align-items:center}
-#story h2.zoom{cursor:pointer}#story h2.zoom:hover{color:var(--acc)}#story h2.zoom::after{content:" ↗";color:var(--muted);font-size:.8em}
-#tl{touch-action:pan-y}
+.land{fill:color-mix(in srgb,var(--acc) 8%,var(--bg2));stroke:var(--line2);stroke-width:.25}
+.legend span{display:inline-flex;align-items:center;gap:6px;margin-right:14px}.legend i{display:inline-block;width:9px;height:9px;border-radius:50%}
+.lanepick{display:flex;flex-wrap:wrap;gap:4px 14px;margin-bottom:10px}.lanepick label{display:inline-flex;gap:5px;align-items:center;font-size:13px}
+#days .row{display:flex;align-items:center;gap:10px;margin:3px 0}#days .row b{width:34px;text-align:right;font:400 12px var(--mono);color:var(--muted)}
+#days .bar{flex:1;display:flex;height:12px;border-radius:2px;overflow:hidden;background:var(--bar)}#days .bar i{display:block;height:100%}
+.spread{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 64px;border-top:1px solid var(--line)}
+.longread{padding:34px 0}
+#story{font:400 19px/1.65 var(--serif);max-width:64ch}
+#story h1{font:300 40px/1.05 var(--serif);letter-spacing:-.02em;margin:0 0 18px}
+#story h2{font:400 28px/1.15 var(--serif);margin:42px 0 10px;color:var(--ink)}
+#story h2.zoom{cursor:pointer}#story h2.zoom:hover{color:var(--sand)}#story h2.zoom::after{content:" — show on the timeline";font:400 13px var(--sans);color:var(--muted)}
+#story p{margin:0 0 14px}
+#story blockquote{margin:26px 0;padding:0;font:italic 300 26px/1.35 var(--serif);color:var(--sand);border:0;max-width:30ch}
+.rail figure:first-child{border-top:0}
+@media (max-width:900px){.feature-h,.spread{grid-template-columns:1fr}#story h2.zoom::after{content:" ↗"}}
 </style>
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="/" title="Vega Life"><span><b>VEGA</b><small>life story</small></span></a>
-  <nav class="seg"><button id="toLives">Lives</button><button id="toLive">Live</button><button id="toBrain">Life map</button><button id="toCortex">Network</button><button class="on">Story</button></nav>
-  <select id="run" title="Which life"></select>
-  <span id="stats" class="muted mono" style="font-size:11.5px"></span>
-  <span class="spacer"></span>
-  <button class="icon" id="theme" title="Light or dark">◐</button>
+<header class="head">
+  <a class="wordmark" href="/">Vega</a>
+  <div class="folio"><span>The story</span><select id="run" title="Which life"></select><span id="stats"></span></div>
+  <nav class="nav" aria-label="Pages"><button id="toLives">Lives</button><button id="toLive">This life</button><button id="toBrain">Life map</button><button id="toCortex">Network</button><button class="on">Story</button><a href="/classic/life">Classic</a>
+    <button class="icon" id="theme" title="Light or dark page" aria-label="Light or dark page"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor" stroke="none"/></svg></button></nav>
 </header>
 <main>
-  <section class="card wide"><h2>His life, lane by lane</h2>
+  <div class="feature-h"><h1>The life of <i id="whoName">–</i></h1><div class="meta" id="featMeta">Every happening of one life, as it was lived and as he tells it.</div></div>
+  <figure><h2 class="fig-h">His life, lane by lane</h2>
     <div class="lanepick" id="lanes"></div>
     <div id="tlWrap"><canvas id="tl"></canvas><div class="tip" id="tip"></div></div>
-    <div class="legend" style="margin-top:6px"><span><i style="background:var(--good)"></i>felt good</span><span><i style="background:var(--bad)"></i>felt bad</span><span><i style="background:var(--muted)"></i>no feeling recorded (older lives)</span>
-      <span>Drag across to zoom into an age range; double-click to see the whole life. Dot size is how strongly it was felt.</span></div>
-  </section>
-  <section class="card"><h2>His family, coloured by the bond</h2><div id="treeBox"></div>
-    <div class="legend"><span><i style="background:var(--good)"></i>trusting</span><span><i style="background:var(--warn)"></i>mixed</span><span><i style="background:var(--bad)"></i>hurt or in conflict</span><span><i style="background:transparent;border:1px dashed var(--muted)"></i>died or gone</span></div>
-  </section>
-  <section class="card"><h2>Where his life happened</h2><div id="mapBox"></div><div id="mapText" class="muted" style="margin-top:6px"></div></section>
-  <section class="card"><h2>A weekday, year by year</h2><div class="legend" id="dayLegend"></div><div id="days"></div>
-    <div class="legend" style="margin-top:6px"><span>Recorded at each birthday from 3 (lives started with round 2 code). Hours of a 24-hour weekday; "other" is everything else: meals, chores, getting ready.</span></div></section>
-  <section class="card" id="innerCard" hidden><h2>What he came to believe</h2><div id="inner"></div></section>
-  <section class="card"><h2>His life story</h2>
-    <div class="actions" style="margin-bottom:8px;display:flex;gap:8px"><a class="btn" id="dl" href="#">Download as Markdown</a></div>
-    <div id="story"></div></section>
+    <figcaption><b>Fig. 1</b>Each dot is one happening; its size is how strongly it was felt, the strongest are named. Drag across to zoom into an age range, double-click for the whole life, or pick a chapter of the story below.
+      <span class="legend" style="display:block;margin-top:6px"><span><i style="background:var(--good)"></i>felt good</span><span><i style="background:var(--bad)"></i>felt bad</span><span><i style="background:var(--muted)"></i>no feeling recorded (older lives)</span></span></figcaption>
+  </figure>
+  <div class="spread">
+    <article class="longread"><div id="story"></div><p style="margin-top:28px"><a class="btn" id="dl" href="#">Download the story as Markdown</a></p></article>
+    <aside class="rail">
+      <figure><h2 class="fig-h">His family, coloured by the bond</h2><div id="treeBox"></div>
+        <figcaption><b>Fig. 2</b><span class="legend"><span><i style="background:var(--good)"></i>trusting</span><span><i style="background:var(--warn)"></i>mixed</span><span><i style="background:var(--bad)"></i>hurt or in conflict</span></span></figcaption></figure>
+      <figure><h2 class="fig-h">Where his life happened</h2><div id="mapBox"></div><figcaption><b>Fig. 3</b><span id="mapText"></span></figcaption></figure>
+      <figure><h2 class="fig-h">A weekday, year by year</h2><div class="legend" id="dayLegend"></div><div id="days"></div>
+        <figcaption><b>Fig. 4</b>Recorded at each birthday from 3. Hours of a 24-hour weekday; "other" is meals, chores and getting ready.</figcaption></figure>
+      <figure id="innerCard" hidden><h2 class="fig-h">What he came to believe</h2><div id="inner"></div></figure>
+    </aside>
+  </div>
 </main>
 <script>
+const scramble=(el,t)=>{el.textContent=t??el.textContent};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -74,7 +86,8 @@ async function load(){const run=RUN();if(!run)return;history.replaceState(null,'
     api('/api/live?run='+encodeURIComponent(run)).catch(()=>({})),api('/api/places?run='+encodeURIComponent(run)).catch(()=>null),
     fetch('/api/story?run='+encodeURIComponent(run)).then(r=>r.text()).catch(()=>'')]);
   TL=t;const maxA=Math.max(1,live.age_years||0,...(t?t.rows.map(r=>r.age):[1]));view=[0,Math.ceil(maxA)];
-  $('stats').textContent=t?`${t.rows.length} happenings · ${(live.age_years||0).toFixed(1)} years`:'';
+  $('stats').textContent=t?`${t.rows.length} happenings · ${(live.age_years||0).toFixed(1)} years`:'';$('whoName').textContent=RUN();
+  $('featMeta').textContent=t?`${t.rows.length} happenings over ${(live.age_years||0).toFixed(1)} years${live.alive===false&&live.cause_of_death?'; he died of '+live.cause_of_death:''}.`:'';
   laneUI();drawTL();tree(live);map(pl);days(live);inner(live);storyView(st)}
 
 // ---------------------------------------------------------------- beliefs, other minds, what stayed unresolved (newer lives only)
