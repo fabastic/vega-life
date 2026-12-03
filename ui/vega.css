@@ -61,7 +61,7 @@ button.danger:hover:not(:disabled){border-color:var(--bad)}
 button.icon{width:34px;height:34px;padding:0;display:inline-flex;align-items:center;justify-content:center}
 button.icon svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}
 input,select,textarea{font:14px var(--sans);color:var(--ink);background:var(--bg2);border:1px solid var(--line2);border-radius:var(--r);padding:7px 10px}
-input::placeholder{color:var(--faint)}
+input::placeholder{color:var(--muted)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--acc)}
 input[type=checkbox],input[type=range]{accent-color:var(--acc)}
 input[type=range]{padding:0;background:transparent;border:0}
