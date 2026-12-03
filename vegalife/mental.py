@@ -96,7 +96,7 @@ class MentalHealth:
         self.autism = r.random() < (1 / 20 if male else 1 / 71) * g
         self.adhd = r.random() < (0.085 if male else 0.042) * g * (1.3 if self.autism else 1.0)
         # Dyslexia: about 5-10% of children (more boys), strongly heritable; reading is slower all his life.
-        self.dyslexia = r.random() < 0.065 * g * (1.3 if male else 0.75)
+        self.dyslexia = r.random() < 0.078 * g * (1.3 if male else 0.75)     # about 7.5%, mid-range
         self.diagnosed: Dict[str, Optional[int]] = {"autism": None, "ADHD": None, "dyslexia": None}
         self.active: Dict[str, int] = {}               # condition -> month the episode began
         self.treated: Dict[str, bool] = {}
