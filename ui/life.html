@@ -26,6 +26,8 @@ svg text{font-family:var(--sans)}
 #story p{margin:4px 0}#story blockquote{margin:6px 0;padding:4px 10px;border-left:3px solid var(--acc2);color:var(--ink)}
 .empty{color:var(--muted);padding:20px;text-align:center}
 .lanepick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.lanepick label{font-size:12px;color:var(--muted);display:inline-flex;gap:4px;align-items:center}
+#story h2.zoom{cursor:pointer}#story h2.zoom:hover{color:var(--acc)}#story h2.zoom::after{content:" ↗";color:var(--muted);font-size:.8em}
+#tl{touch-action:pan-y}
 </style>
 </head>
 <body>
@@ -103,17 +105,24 @@ function drawTL(){const cv=$('tl'),r=cv.getBoundingClientRect(),dpr=devicePixelR
     const px=x(row.age),py=i*lh+lh*(0.2+0.6*jitter);
     g.globalAlpha=0.75;g.fillStyle=v==null?mid:v>0.05?good:v<-0.05?bad:mid;g.beginPath();g.arc(px,py,rad,0,7);g.fill();pts.push({px,py,row})}
   g.globalAlpha=1;
+  // the strongest moments in view get a label, as The Pudding annotates one path through its chart
+  const strong=pts.filter(p=>p.row.v!=null&&Math.abs(p.row.v)>=0.4).sort((a,b)=>Math.abs(b.row.v)*(b.row.a||.4)-Math.abs(a.row.v)*(a.row.a||.4));
+  const placed=[];g.font='10.5px '+css('--sans');
+  for(const p of strong){if(placed.length>=5)break;if(placed.some(q=>Math.abs(q.px-p.px)<150))continue;placed.push(p);
+    const t=p.row.text.length>34?p.row.text.slice(0,33)+'…':p.row.text,tw=g.measureText(t).width,lx=Math.min(Math.max(L0+2,p.px-tw/2),L0+W-tw-2),ly=Math.max(12,p.py-14);
+    g.strokeStyle=css('--line2');g.beginPath();g.moveTo(p.px,p.py-3);g.lineTo(p.px,ly+3);g.stroke();
+    g.fillStyle=css('--panel-solid');g.globalAlpha=.85;g.fillRect(lx-3,ly-10,tw+6,14);g.globalAlpha=1;g.fillStyle=css('--ink');g.fillText(t,lx,ly)}
   if(brush){g.fillStyle=css('--acc');g.globalAlpha=.15;g.fillRect(Math.min(brush[0],brush[1]),0,Math.abs(brush[1]-brush[0]),H);g.globalAlpha=1}}
 const cvT=$('tl');
-cvT.onmousemove=e=>{const r=cvT.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+cvT.onpointermove=e=>{const r=cvT.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
   if(brush){brush[1]=mx;drawTL();return}
   let best=null,bd=144;for(const p of pts){const d=(p.px-mx)**2+(p.py-my)**2;if(d<bd){bd=d;best=p}}
   const t=$('tip');if(!best){t.style.display='none';return}
   t.style.display='block';t.style.left=Math.min(r.width-330,mx+12)+'px';t.style.top=(my+12)+'px';
   t.innerHTML=`<b>${best.row.age.toFixed(1)} years</b> · ${esc(TL.labels[best.row.lane])}<br>${esc(best.row.text)}`};
-cvT.onmouseleave=()=>{$('tip').style.display='none'};
-cvT.onmousedown=e=>{const r=cvT.getBoundingClientRect();brush=[e.clientX-r.left,e.clientX-r.left]};
-cvT.onmouseup=()=>{if(!brush)return;const r=cvT.getBoundingClientRect(),L0=110,W=r.width-L0-12;
+cvT.onpointerleave=()=>{$('tip').style.display='none'};
+cvT.onpointerdown=e=>{const r=cvT.getBoundingClientRect();brush=[e.clientX-r.left,e.clientX-r.left]};
+cvT.onpointerup=()=>{if(!brush)return;const r=cvT.getBoundingClientRect(),L0=110,W=r.width-L0-12;
   const a=Math.min(...brush),b=Math.max(...brush);brush=null;
   if(b-a>8){const toAge=px=>view[0]+(px-L0)/W*(view[1]-view[0]);view=[Math.max(0,toAge(a)),toAge(b)]}drawTL()};
 cvT.ondblclick=()=>{const m=Math.max(1,...(TL?TL.rows.map(r=>r.age):[1]));view=[0,Math.ceil(m)];drawTL()};
@@ -188,10 +197,12 @@ function days(L){const z=L.surroundings||{};let d=z.days||{};const now=z.day;
 
 // ---------------------------------------------------------------- the story
 function md(t){return t.split('\n').map(l=>{const e=esc(l).replace(/\*([^*]+)\*/g,'<i>$1</i>');
-  if(l.startsWith('# '))return `<h1>${e.slice(2)}</h1>`;if(l.startsWith('## '))return `<h2>${e.slice(3)}</h2>`;
+  if(l.startsWith('# '))return `<h1>${e.slice(2)}</h1>`;if(l.startsWith('## ')){const m=l.match(/\((\d+)–(\d+)\)\s*$/);
+    return m?`<h2 class="zoom" data-a="${m[1]}" data-b="${m[2]}" title="show these years on the timeline">${e.slice(3)}</h2>`:`<h2>${e.slice(3)}</h2>`}
   if(l.startsWith('&gt; ')||l.startsWith('> '))return `<blockquote>${e.replace(/^&gt; /,'')}</blockquote>`;
   if(l.startsWith('- '))return `<p>• ${e.slice(2)}</p>`;return l.trim()?`<p>${e}</p>`:''}).join('')}
-function storyView(t){$('story').innerHTML=t?md(t):'<p class="empty">No story yet.</p>'}
+function storyView(t){$('story').innerHTML=t?md(t):'<p class="empty">No story yet.</p>';
+  $('story').querySelectorAll('h2.zoom').forEach(h=>h.onclick=()=>{view=[+h.dataset.a,Math.max(+h.dataset.a+1,+h.dataset.b)];drawTL();cvT.scrollIntoView({behavior:'smooth',block:'center'})})}
 
 $('run').onchange=load;
 $('toLives').onclick=()=>location.href='/';$('toLive').onclick=()=>location.href='/?run='+encodeURIComponent(RUN());
