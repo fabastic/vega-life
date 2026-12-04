@@ -53,11 +53,17 @@ TITLE = {"pregnancy": "their baby", "mother": "his mother", "father": "his fathe
          "partner": "his partner", "pet": "the family pet", "friend": "his friend", "child": "his child"}
 
 
+def he_is_male(p, F: FactorSet) -> bool:
+    """The sex his life is written in: p.female after a transition, his birth sex for a non-binary life ("they")."""
+    v = getattr(p, "female", F["sex"] < 0.5)
+    return F["sex"] >= 0.5 if v == "they" else not v
+
+
 def partner_male(p, F: FactorSet, r) -> bool:
     """A new partner's sex, from his orientation (identity.py, round 12.1). Attraction is to the sex his life is now
     written in (p.female follows a transition). Where he is not free to live it (he has not named it, or it is
     hidden and illegal), a gay man has an opposite-sex partner half the time and a bisexual man always: judgement."""
-    me_male = not getattr(p, "female", F["sex"] < 0.5)
+    me_male = he_is_male(p, F)
     idt = getattr(p, "identity", None)
     orient = idt.orientation if idt is not None else "straight"
     free = idt is not None and idt.identifies and (idt.out or not idt.illegal)
@@ -393,7 +399,7 @@ class Family:
         t = m - pt.joined
         strict = F["cultural_strictness"] > 0.6
         soc = getattr(p, "society", None)
-        barred = soc is not None and getattr(pt, "male", None) is not None and pt.male == (not p.female) \
+        barred = soc is not None and getattr(pt, "male", None) is not None and pt.male == he_is_male(p, F) \
             and not soc["same_sex_marriage"]                       # the law does not let them marry (round 12.1)
         if not pt.married and not barred and t >= 6 and r.random() < (0.03 if strict else 0.02) \
                 * (0.5 + F["partner_support"]) * (1.0 if pt.cohabiting or strict else 0.0):
