@@ -39,7 +39,7 @@ import math
 import random
 from typing import Dict, List, Optional
 
-from . import traits
+from . import traits, worlddata
 from .factors import FactorSet
 
 # condition: (base first-onset hazard per month, onset window (from, peak start, peak end, to), chance an episode
@@ -248,7 +248,8 @@ class MentalHealth:
                         + 0.5 * (not male) + 0.4 * self.autism + 0.4 * compare + 0.6 * body,
                         "eating disorder": 1.2 * compare + 0.8 * s["conscientiousness"] - 1.1 * male,
                         "alcohol use": 1.4 * s["peer_risk"] + 0.5 * male + 1.0 * s["allostatic_load"]
-                        + 0.6 * s.get("grief", 0) + 0.5 * self.adhd - 0.6 * F["cultural_strictness"],
+                        + 0.6 * s.get("grief", 0) + 0.5 * self.adhd - 0.6 * F["cultural_strictness"]
+                        + math.log(worlddata.ratio(p, "alcohol")),  # round 51: litres per head in his country
                         "psychosis": 0.5 * male + 1.0 * F["genetic_risk"] + 0.6 * s["allostatic_load"]
                         + 1.2 * getattr(getattr(p, "hardships", None), "cannabis", 0.0) * (y < 25),
                         "bipolar": 1.2 * F["genetic_risk"], "OCD": 0.8 * (s["neuroticism"] - 0.5)}.get(c, 0.0)
