@@ -443,7 +443,7 @@ removed, or a part of him switched off. It lives each arm forward and writes a c
 **Population check** (`tools/population.py`, and the Lab tab): many lives with no network are lived on the CPU,
 then published rates are compared with the simulated ones, each with its source (38 tuned and 6 held out since rounds 9–100; 16 at first): life expectancy, mood, marriage, affairs,
 separation, emigration, dyslexia, myopia, frailty, care homes, money stress by age, and the main causes of death.
-The fixes this drove are listed in `round2.md`.
+The fixes this drove are listed in `docs/history/round2.md`.
 
 **Life story page** (`/life`, `story.py`)
 - A timeline of every happening in eight lanes (family, love, friends, school, work and money, body, mind, world),

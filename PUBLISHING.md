@@ -36,7 +36,7 @@ listed at the end. Items marked **decision** need the owner's call; the rest are
 
 ## 3. Nice to have
 
-- Move the round logs (`round*.md`, including `round 4(FINAL ROUND).md` with spaces in its name) into `docs/history/` and update the links.
+- Move the round logs (`docs/history/round*.md`, including `docs/history/round4.md` with spaces in its name) into `docs/history/` and update the links.
 - ~~Add `*.log` to `.gitignore`.~~ Done.
 - Add `CONTRIBUTING.md` and `SECURITY.md`.
 - Check the STRESS-ABS checklist (Monks et al. 2019). Its paper could not be opened, so its items are unverified.

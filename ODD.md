@@ -116,5 +116,5 @@ Each module documents its own submodel in its docstring, with sources and the va
 - `psyche.py`: schemas, coping, regulation, identity status, attachment, meaning, resilience
 - `ace.py`, `timeline.py`, `surroundings.py`, `digital.py`, `drives.py`, `tom.py`: adversity, history, place, phone, drives, other minds
 
-Rationale and validation for each round are in `round*.md`. What has not yet been run is in `RUNBOOK.md`, and what
+Rationale and validation for each round are in `docs/history/round*.md`. What has not yet been run is in `RUNBOOK.md`, and what
 is left before publishing is in `PUBLISHING.md`.

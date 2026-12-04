@@ -95,7 +95,7 @@ Entries are grouped by area. Within each area they are alphabetical.
 - **Felitti, V. J., et al. (1998). Relationship of childhood abuse and household dysfunction to many of the leading causes of death in adults (the ACE Study). *American Journal of Preventive Medicine*.**
   - Findings: four or more ACEs go with roughly 4–12 times the risk of alcoholism, drug abuse, depression and suicide attempts.
   - Use: proposed calibration.
-  - Where: `round2.md`.
+  - Where: `docs/history/round2.md`.
 - **NSCH (National Survey of Children's Health), 2022.**
   - Findings: about 11% of US children have ever been diagnosed with ADHD.
   - Where: `mental.py`.
@@ -163,7 +163,7 @@ Entries are grouped by area. Within each area they are alphabetical.
 - **World Happiness Report 2024.**
   - Findings: the US ranks 62nd for under-30s.
   - Use: proposed calibration.
-  - Where: `round2.md`.
+  - Where: `docs/history/round2.md`.
 
 ## 5. Personality and development
 
@@ -182,7 +182,7 @@ Entries are grouped by area. Within each area they are alphabetical.
 - **Pinquart, M., & Kauser, R. (2018). Do the associations of parenting styles with behavior problems and academic achievement vary by culture? *Cultural Diversity and Ethnic Minority Psychology*.**
   - Findings: authoritative parenting goes with the best outcomes across cultures, from 428 studies.
   - Use: proposed parenting styles.
-  - Where: `round2.md`.
+  - Where: `docs/history/round2.md`.
 - **Roberts, B. W., & DelVecchio, W. F. (2000). The rank-order consistency of personality traits from childhood to old age. *Psychological Bulletin*.**
 - **Roberts, B. W., Walton, K. E., & Viechtbauer, W. (2006). Patterns of mean-level change in personality traits across the life course. *Psychological Bulletin*.**
   - Use, for both: traits settle with age, and their average level drifts toward maturity.
@@ -240,7 +240,7 @@ Entries are grouped by area. Within each area they are alphabetical.
 - **Chetty, R., Hendren, N., Kline, P., & Saez, E. (2014). Where is the land of opportunity? *Quarterly Journal of Economics*.**
   - Findings: in the US, the rank-rank slope between parents' and children's income is about 0.34.
   - Use: proposed calibration of poverty passing down generations.
-  - Where: `round2.md`.
+  - Where: `docs/history/round2.md`.
 - **Clark, C., et al. (2006). Exposure–effect relations between aircraft and road traffic noise exposure at school and reading comprehension: the RANCH project. *American Journal of Epidemiology*.**
   - Where: `surroundings.py`.
 - **Federal Reserve, *Economic Well-Being of U.S. Households in 2023* (SHED, 2024).**
@@ -256,7 +256,7 @@ Entries are grouped by area. Within each area they are alphabetical.
 - **Oreopoulos, P., von Wachter, T., & Heisz, A. (2012). The short- and long-term career effects of graduating in a recession. *AEJ: Applied Economics*.**
   - Findings: graduating in a recession costs about 9% of earnings at first, fading over 8–10 years.
   - Use: proposed.
-  - Where: `round2.md`.
+  - Where: `docs/history/round2.md`.
 - **Park, R. J., Goodman, J., Hurwitz, M., & Smith, J. (2020). Heat and learning. *AEJ: Economic Policy*.**
   - Findings: each 1°F hotter school year costs about 1% of a year's learning. Air conditioning largely offsets it.
   - Where: `surroundings.py`.
@@ -293,11 +293,11 @@ Entries are grouped by area. Within each area they are alphabetical.
   - Where: `digital.py`.
 - **Goodyear, V. A., et al. (2025). School phone policies and their association with mental wellbeing… (SMART Schools study). *The Lancet Regional Health – Europe*.**
   - Findings: school phone bans made no difference to wellbeing; total phone time did matter.
-  - Where: `round2.md`, `digital.py`.
+  - Where: `docs/history/round2.md`, `digital.py`.
 - **OpenAI & MIT Media Lab (2025).** Studies of affective chatbot use.
   - Findings: heavy daily use went with more loneliness.
   - Use: proposed.
-  - Where: `round2.md`.
+  - Where: `docs/history/round2.md`.
 - **Orben, A., & Przybylski, A. K. (2019). The association between adolescent well-being and digital technology use. *Nature Human Behaviour*.**
   - Findings: digital technology use explains at most 0.4% of the variance in teen wellbeing.
   - Where: `SURROUNDINGS.md`, `digital.py`.
@@ -312,25 +312,25 @@ Entries are grouped by area. Within each area they are alphabetical.
   - Where: `cortex.py`.
 - **Bricken, T., et al. (2023). *Towards Monosemanticity: Decomposing Language Models With Dictionary Learning*.** Anthropic.
   - Use: proposed sparse autoencoders on his hidden states.
-  - Where: `round2.md`.
+  - Where: `docs/history/round2.md`.
 - **Hu, M. Y., et al. (2024). Findings of the Second BabyLM Challenge.** CoNLL 2024, arXiv:2412.05149.
   - Findings: GPT-BERT, a hybrid of causal and masked language modelling, won both tracks. Curriculum learning was largely unsuccessful.
-  - Where: `round2.md`.
+  - Where: `docs/history/round2.md`.
 - **Gurnee, W., & Tegmark, M. (2023). Language models represent space and time.** arXiv:2310.02207.
   - Use: proposed probes for his age and where he is.
-  - Where: `round2.md`.
+  - Where: `docs/history/round2.md`.
 - **Kosinski, M. (2023). Theory of mind may have spontaneously emerged in large language models**, and **Ullman, T. (2023). Large language models fail on trivial alterations to theory-of-mind tasks.** arXiv.
   - Use: proposed theory-of-mind tests, each with a perturbed variant.
-  - Where: `round2.md`.
+  - Where: `docs/history/round2.md`.
 - **Park, J. S., et al. (2023). Generative agents: interactive simulacra of human behavior. *UIST*.**
   - Use: a proposed baseline to compare him against.
-  - Where: `round2.md`.
+  - Where: `docs/history/round2.md`.
 - **Shao, Z., et al. (2024). DeepSeekMath (GRPO).**
   - Use: the method he learns from verifiable rewards with: group relative policy optimisation.
   - Where: `trainer.py` (`grpo`).
 - **Tadros, T., Krishnan, G. P., Ramyaa, R., & Bazhenov, M. (2022). Sleep-like unsupervised replay reduces catastrophic forgetting in artificial neural networks. *Nature Communications*.**
   - Use: why the model has sleep replay.
-  - Where: `trainer.py` (`sleep`), `round2.md`.
+  - Where: `trainer.py` (`sleep`), `docs/history/round2.md`.
 
 ---
 

@@ -2,7 +2,7 @@
 
 Rounds 9–100 and mega round 2 were built on 2026-12-04 as code and tests only. No population check has run on anything after `6d024a8`; the few rates quoted since come from small diagnostic scripts on 60-300 lives.
 This file says what to run, in what order, what each step should move, and which numbers are judgement rather than
-data. Round details are in `round9.md`, `round12.md`, `round14.md` and `round21.md`.
+data. Round details are in `docs/history/round9.md`, `docs/history/round12.md`, `docs/history/round14.md` and `docs/history/round21.md`.
 
 ## 1. The quick way (one night)
 

@@ -106,7 +106,7 @@ next" at the end.
 
 ## Round 10: round 4 continued: a society, not just a region
 
-Round 4 steps 1–2 (genes, traits) are done. These are steps 3–5 of `round 4(FINAL ROUND).md`, in its order.
+Round 4 steps 1–2 (genes, traits) are done. These are steps 3–5 of `round4.md`, in its order.
 
 | # | Item | What done looks like |
 |---|---|---|

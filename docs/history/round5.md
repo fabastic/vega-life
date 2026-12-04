@@ -15,7 +15,7 @@ Status on 2026-11-25:
   - B1 replaced by a check that the young are the least happy age group, since the classic midlife low has faded (Blanchflower, Bryson & Xu 2024; citation unverified).
   - ACE, recession and war events now move his beliefs and land in the story lanes; the life page shows his childhood and his times.
 - **Round 3 still open:** A1 a real laptop_xl life (GPU), A2 hybrid objective, A3 graded talk practice, A5 forgetting, B1–B3 looking inside, C2 poverty trap slope, C6–C8, D1–D3, E1–E5.
-- **Round 4** (a whole human in a whole society) has not started; its plan is in `round 4(FINAL ROUND).md`.
+- **Round 4** (a whole human in a whole society) has not started; its plan is in `round4.md`.
 
 The items below are new: none of rounds 1–4 or `expansionplan.md` covers them. They come from a scan of the docs plus ideas researched from memory. **Every figure is unverified until its source is checked.** Check each one before calibrating to it.
 

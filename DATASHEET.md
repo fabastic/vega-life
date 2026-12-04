@@ -48,4 +48,4 @@ licence chosen for the project (see `PUBLISHING.md`).
 ## Maintenance
 
 - **Format changes:** when the text format changes (for example, rounds 12.2 and 20.1 changed pronouns), runs from older code do not match runs from newer code.
-- **History:** the round logs (`round*.md`) record each change.
+- **History:** the round logs (`docs/history/round*.md`) record each change.
