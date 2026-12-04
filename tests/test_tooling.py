@@ -114,7 +114,7 @@ def test_network_tools_round_40_to_45(tmp_path):
     assert s["repeat_agreement"] == 1.0 and s["at 18"]["story"]["redemption"] == 1
     probe = types.SimpleNamespace(x=[torch.randn(8, generator=g) for _ in range(70)],
                                   y=[[float(v) for v in torch.rand(len(SCHEMAS), generator=g)] for _ in range(70)])
-    fake = types.SimpleNamespace(p=types.SimpleNamespace(years=20.0), schema_probe=probe, features_done=set(),
+    fake = types.SimpleNamespace(p=types.SimpleNamespace(years=20.0), schema_probe=probe, features_done=set(), probe_events=[],
                                  dir=tmp_path)
     Life._dictionary(fake)
     assert 20 in fake.features_done and "20" in json.loads((tmp_path / "features.json").read_text())
@@ -129,3 +129,26 @@ def test_scorecard_and_ledger_round_54_55():
                               "under5": [10.0, 12.0], "suicide": [1.0, 20.0]}})
     assert card["le_men"] == {"close": 1, "of": 1} and card["le_women"]["close"] == 0 and card["births"]["of"] == 0
     assert any("judgement" in text.lower() for _, _, text in ledger.ledger())
+
+
+def test_network_rounds_81_to_85():
+    import types
+    import torch
+    from vegalife.trainer import Life
+    from vegalife.psyche import SCHEMAS
+    g = torch.Generator().manual_seed(1)
+    psyche = types.SimpleNamespace(salient=[(10.0, -0.8, "his dog Biscuit dies in the road")])
+    fake = types.SimpleNamespace(babble="I like the park. The dog runs fast!", curves={}, r=None,
+                                 p=types.SimpleNamespace(age=30 * 12, years=30.0, psyche=psyche),
+                                 _ask=lambda q, n: "my dog Biscuit died in the road")
+    Life._speech_and_memory(fake)
+    assert fake.curves["speech"][0][1] > 0.5 and fake.curves["recall"][0][2] >= 0.6
+    probe = types.SimpleNamespace(x=[torch.randn(8, generator=g) for _ in range(70)],
+                                  y=[[float(v) for v in torch.rand(len(SCHEMAS), generator=g)] for _ in range(70)])
+    import tempfile, pathlib, json
+    d = pathlib.Path(tempfile.mkdtemp())
+    fake2 = types.SimpleNamespace(p=types.SimpleNamespace(years=30.0), schema_probe=probe, features_done=set(), dir=d,
+                                  probe_events=[f"event {i}" for i in range(70)])
+    Life._dictionary(fake2)
+    rec = json.loads((d / "features.json").read_text())["30"]["schemas"]
+    assert all("fires_on" in f for feats in rec.values() for f in feats)
