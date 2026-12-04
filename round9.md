@@ -52,6 +52,30 @@ Each fix gets a new held-out target in exchange for the one it consumes, so the 
 "Degree by 30" is now a tuned target. Its held-out place goes to living alone at 65+ (Pew 2025: 26%): 19.5% on 400
 lives, inside the range.
 
+**9.2 done (2026-12-04).** Following 400 lives showed the cause: 98% of smokers quit for good, mostly in their 20s,
+and none ever relapsed. Almost no one over 60 smoked. Uptake was also spread evenly from 12 to 25, so only half
+started before 18. Three changes in `vegalife/hardships.py`:
+- Uptake is concentrated before 18, with the same lifetime share (about a third ever smoke).
+- Quit attempts and successful quits follow the published yearly rates by age (`TRIES`, `QUIT`), scaled by
+  conscientiousness and having children.
+- Ex-smokers can relapse, most often in the first years (`RELAPSE`). Quitting vaping no longer ends smoking too.
+
+| Measure, 400 lives | Before | After | Real |
+|---|---|---|---|
+| Current smoking, adult years | 6.5% | 12.5% | 11.6% of US adults (CDC NHIS 2022, MMWR 73(29)) |
+| Smokers who started before 18 | 50% | 87% | nearly 9 in 10 daily smokers (CDC, Youth and Tobacco Use) |
+| Smoking at 60–69 | 0.4% | 14% | 45–64 is the highest US age group (CDC) |
+| Quits per year, smokers 25–44 | about 6% (old fixed rule, estimated) | 12.4% | 12.4% (MMWR 73(29), Table 1) |
+| Relapse after 1 year off | none | 14%, 10%, then 4% a year | 14% and 10% in years 2 and 3, under 5% after (Hughes, Peters & Naud 2008, from NHANES) |
+
+The first months after quitting use the 14% band; no source was checked for that window. "Current smoking" is now a
+tuned target. Its held-out place goes to ever having tried cannabis, chosen before it was measured: 34% of lives
+reaching 40 against Gallup's 50% of US adults (July 2023). **It fails.** Part of the gap may be the mixed-region
+sample against a US figure (6.4); that is not checked.
+
+Side effect: cancer deaths rose from 21% to 24.7% of deaths (target 17–24%, now "unsure"). Smoking now lasts, and the
+cancer weight in `illness.py` was set when it did not. Recalibrating that weight is the next fix; it is not done.
+
 | # | Item | What done looks like | Source to check |
 |---|---|---|---|
 | 9.1 ★ | The path into university | Who applies, who gets in and who finishes, by family income and results: about 60% of US students who start a bachelor's finish within six years. Once fixed, "degree by 30" leaves the held-out set and becomes a tuned target. | NCES graduation rates; Chetty et al. 2017 on college access by income |
