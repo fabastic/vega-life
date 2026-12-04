@@ -305,9 +305,9 @@ class Psyche:
         s, y, r = p.s, p.years, self.rng
         if p.age == 18 * 12 or (y >= 18 and not getattr(self, "attachment", "")):
             sc = self.schema
-            anx = 0.5 - s["attachment"] + 0.8 * sc["abandonment"] + 0.2 * s["neuroticism"] + r.gauss(0, 0.15)
+            anx = 0.5 - s["attachment"] + 0.8 * sc["abandonment"] + 0.2 * s["neuroticism"] + 0.06 + r.gauss(0, 0.15)
             avo = 0.5 - s["attachment"] + 0.5 * (sc["mistrust"] + sc["emotional deprivation"]) \
-                + 0.2 * (0.5 - s["agreeableness"]) + 0.1 + r.gauss(0, 0.15)   # +0.1: avoidant came out 4% on 24 lives
+                + 0.2 * (0.5 - s["agreeableness"]) + 0.03 + r.gauss(0, 0.15)  # M2: +0.1 gave 42% avoidant on 40 lives
             self.attachment = "secure" if max(anx, avo) < 0.45 else ("anxious" if anx >= avo else "avoidant")
         if self.attachment in ("anxious", "avoidant") and y >= 20 and p.age % 12 == 0:
             bonds = getattr(p, "bonds", None)
