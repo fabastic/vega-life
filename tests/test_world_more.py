@@ -215,6 +215,26 @@ def test_hardships_rates_and_consequences():
     assert q.hardships.hiring() == 0.5
 
 
+def test_smokers_quit_slowly_and_some_start_again():
+    from vegalife.hardships import QUIT, _monthly
+    assert abs(1 - (1 - _monthly(0.124)) ** 12 - 0.124) < 1e-9
+    assert QUIT[0][1] > QUIT[-1][1]                      # young smokers quit more often (MMWR 73(29))
+    quit = relapsed = 0
+    for seed in range(40):
+        F = fx.sample(seed)
+        p = Person(F, seed, Circle(F, seed))
+        p.age = 30 * 12
+        h = p.hardships
+        h.smoker = h.ever_smoked = True
+        for _ in range(120):
+            h.step(p, F)
+            p.age += 1
+        quit += h.counts.get("quit", 0) > 0
+        relapsed += h.counts.get("relapse", 0) > 0
+    assert 0.3 <= quit / 40 <= 0.95
+    assert relapsed >= 1
+
+
 def test_smoking_raises_lung_disease_risk():
     from vegalife.illness import BY
     F = fx.sample(2)
