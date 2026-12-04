@@ -1,5 +1,8 @@
 # Vega Life
 
+> **Content note.** The simulated lives include suicide, self-harm, sexual abuse, violence, overdose, prejudice, child
+> marriage and child labour, described factually and without methods. They are simulated people, not real ones.
+
 A language model that is born, not spawned. It starts as a ~0.5M-parameter byte-level transformer with random
 weights. It hears the language around it, faces what each stage of life throws at it, and learns from every
 situation through reinforcement learning from verifiable rewards. Its network grows with age, to about 1B
@@ -438,7 +441,7 @@ removed, or a part of him switched off. It lives each arm forward and writes a c
 ## After round 2: real-world numbers and tools to look at a life
 
 **Population check** (`tools/population.py`, and the Lab tab): many lives with no network are lived on the CPU,
-then 16 rates are compared with published figures, each with its source: life expectancy, mood, marriage, affairs,
+then published rates are compared with the simulated ones, each with its source (38 tuned and 6 held out since rounds 9–100; 16 at first): life expectancy, mood, marriage, affairs,
 separation, emigration, dyslexia, myopia, frailty, care homes, money stress by age, and the main causes of death.
 The fixes this drove are listed in `round2.md`.
 
@@ -452,3 +455,53 @@ The fixes this drove are listed in `round2.md`.
 
 **What-if from the UI**: the Lab tab forks the open life and runs a changed arm next to a control, on the CPU
 whenever another life is using the GPU.
+
+## Rounds 9–100: a society, an identity, an inner life, and the evidence
+
+These were built on 2026-12-04 as code and tests. **None has been through the population check yet**: they are built,
+not run. `RUNBOOK.md` gives the order to run them commit by commit and what each should move. `PUBLISHING.md` lists
+what is left before publishing.
+
+**Where he lives** (`vegalife/society.py`, `vegalife/worlddata.py`)
+- **Societies:** 39 archetypes within the 11 regions, each with a representative country. Each society has levels for tightness, welfare, law, faith, equality, exam pressure and arranged marriage.
+- **From World Bank data** (35 countries, read on the day): violence, mortality, child deaths, fertility, women's work, university places, the sex gap in lifespan, suicide, alcohol, diabetes, unemployment, internet and health spending. The other levels are judgement, and the code says so.
+- **Events and customs found only in some societies:** conscription, the exam year, monsoon floods, land disputes, caste slights, arranged marriage and dowry, work abroad, family obligations, withdrawal, child labour and early marriage.
+- **Emigration:** an emigrant takes on his new country's rules.
+
+**Who he is** (`identity.py`, `groups.py`)
+- **Orientation and gender identity:** drawn at birth. Whether he names them depends on his generation, his region's acceptance and the law.
+- **Coming out, and the steps of a transition:** each open or blocked by family, law, money and age.
+- **Pronouns:** they follow a transition, including "they".
+- **Partners:** they follow orientation, and same-sex marriage happens only where it is legal.
+- **Groups:** eleven memberships with structural costs that stack, scaled by the society.
+
+**The inner life** (`psyche.py`)
+- **What happens to him becomes how he sees himself:**
+  - schemas (Young), coping, emotion regulation, cognitive distortions
+  - identity status (Marcia), adult attachment
+  - self-esteem, meaning, generativity, values
+  - resilience measured from his mood
+  - a maturing personality
+- **His life story:** told at 18, 30 and 50 and scored for redemption and contamination; he is also asked who he is.
+- **His own children:** the adverse experiences they live through in his home.
+
+**His network** (`features.py`, `trainer.py`)
+- **A feature dictionary:** a sparse autoencoder fitted each decade, with features named by the events of the months they fire on.
+- **Probes:** for his schemas, his age, and his meaning and esteem.
+- **Measures:** his speech, his recall of his own past, and how often he gives the same answer twice.
+- **Faster generation:** a key/value cache makes a chat reply on the processor about seven times faster, with the same output.
+
+**Evidence and tools** (`tools/`)
+- **`population.py`:**
+  - 38 tuned rates and 6 held-out rates, each with a 95% interval
+  - each society against its country, causes of death by sex, the psyche's distributions, and life expectancy by region
+  - held-out rank correlations across societies, and the spread between seed blocks (`--blocks 5`)
+- **`sensitivity.py`:** the sweep, now covering the depression triggers and the judgement constants.
+- **Other tools:**
+  - `predict.py`: predicting held-out lives (AUC)
+  - `sources.py`: the source table
+  - `ledger.py`: every value the code calls judgement
+  - `budget.py`: bytes heard per parameter
+  - `psyche_score.py`: his answers against the truth
+  - `compare_minds.py`: dictionary features that differ between two arms
+- **The arena:** society swaps, family acceptance, adversity dose, structural costs off, coping practice, work abroad, cash transfers, a mentor, early education and therapy access.
