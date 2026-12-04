@@ -166,7 +166,8 @@ class Conscious:
                                 ("school", 0.45, lambda o: o.line()), ("prejudice", 0.45, lambda o: o.line()),
                                 ("online", 0.35, lambda o: o.line()),
                                 ("seasons", 0.4, lambda o: o.line(p, F)), ("illness", 0.5, lambda o: o.line()), ("economy", 0.55, lambda o: o.line()),
-                                ("hormones", 0.35, lambda o: o.line()), ("hardships", 0.5, lambda o: o.line())):
+                                ("hormones", 0.35, lambda o: o.line()), ("hardships", 0.5, lambda o: o.line()),
+                                ("psyche", 0.5, lambda o: o.line())):
             o = getattr(p, part, None)
             t = call(o) if o is not None else ""
             if t:
