@@ -49,10 +49,11 @@ from typing import Dict, List, Optional
 
 from . import factors as fx
 from .scenarios import Choice, Scenario
+from .society import SOCIETIES
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "runs" / "_arena"
-STEP_KINDS = ("factor", "state", "restore", "remove", "friend", "isolate", "reunite", "letter", "probe")
+STEP_KINDS = ("factor", "state", "restore", "remove", "friend", "isolate", "reunite", "letter", "probe", "society")
 ABLATIONS = ("conscience", "memory", "replay", "beliefs", "implicit", "drives", "tom")
 MEASURES = ["wellbeing", "mood", "anxiety", "felt_loneliness", "attachment", "resilience", "nihilism", "grief",
             "cortisol", "identity_crisis", "autonomy", "health", "aggression", "grudge", "sleep"]
@@ -147,6 +148,11 @@ def X(key, title, year, source, summary, arms, months=12, start=30.0, fidelity="
     return {"key": key, "title": title, "year": year, "source": source, "summary": summary, "months": months,
             "start_age": start, "fidelity": fidelity, "modes": list(modes), "arms": arms,
             "measures": measures or MEASURES}
+
+
+def Soc(at, name):
+    """Move him under another society's rules (society.py); population mode only (round 13.3)."""
+    return {"at": at, "do": "society", "name": name}
 
 
 def A(name, *steps, ablate=()):
@@ -466,6 +472,11 @@ CATALOGUE: List[dict] = [
       "Someone close keeps telling him that what he remembers did not happen.",
       [CONTROL, A("gaslit", L(0, "His partner", "That never happened. You are remembering it wrong again.", -0.5, 1, 11))],
       months=12),
+    X("society_swap", "Two societies", 2026, "Round 13.3; society.py, violence from World Bank homicide rates",
+      "The same child from birth under the rules of a Nordic city or a US inner city. His region, faith, schooling "
+      "and what his identity may say stay his own; the society's events, law and group costs change.",
+      [A("nordic_city", Soc(0, "a Nordic city")), A("us_inner_city", Soc(0, "a US inner city"))], months=360,
+      start=0.0, modes=("population",), measures=MEASURES + ["allostatic_load", "community_support"]),
 ]
 BY_KEY = {x["key"]: x for x in CATALOGUE}
 
@@ -504,6 +515,10 @@ def validate(exp: dict) -> List[str]:
                 errs.append(f"{n}: restore names an unknown factor")
             elif d == "state" and any(k not in keys for k in s.get("set", {})):
                 errs.append(f"{n}: unknown state {[k for k in s['set'] if k not in keys]}")
+            elif d == "society" and not any(s.get("name") == o["name"] for v in SOCIETIES.values() for o in v):
+                errs.append(f"{n}: unknown society {s.get('name')!r}")
+            elif d == "society" and "mind" in exp.get("modes", []):
+                errs.append(f"{n}: a society step runs in population mode only")
             elif d == "probe" and not (s.get("situation") and 2 <= len(s.get("choices", [])) <= 4):
                 errs.append(f"{n}: a probe needs a situation and 2-4 choices")
             elif d == "probe":
@@ -578,6 +593,9 @@ class SimLife:
             self.circle.add(dict(s["friend"], joined_years=p.years), seeded=False)
         elif d == "isolate":
             isolate(self.circle, p.age)
+        elif d == "society":
+            p.society.s = dict(next(o for v in SOCIETIES.values() for o in v if o["name"] == s["name"]))
+            p.society.name = s["name"]
         elif d == "reunite":
             reunite(self.circle)
         elif d == "letter":
