@@ -432,7 +432,10 @@ class Illness:
         target = (0.45 + 0.08 * clip((y - 12) / 30) + 0.3 * (p.metabolic - 1) + 0.12 * (0.6 - s["cardio"])
                   + 0.08 * F["screen_time"]
                   + 0.12 * (0.5 - F["ses"]) + 0.05 * mid * (y >= 20) - 0.08 * clip((y - 72) / 15) + 0.06 * dep + 0.05 * (self.sleep_now > 0.2)
-                  - 0.12 * ("cancer" in self.active))
+                  - 0.12 * ("cancer" in self.active)
+                  - 0.06 * (s["conscientiousness"] - 0.5)          # round 80: an exercise habit (judgement)
+                  + 0.04 * math.log(max(0.05, worlddata.of(p.society.name, "gdp_ppp", 90026.5) / 90026.5))
+                  * hasattr(p, "society"))                          # richer diets where incomes are higher (vs the US)
         rate = 0.01 if y >= 2 else 0.05
         s["adiposity"] = round(clip(s.get("adiposity", 0.3) + rate * (clip(target) - s.get("adiposity", 0.3))), 4)
 
