@@ -71,6 +71,9 @@ TARGETS = {
                        "(Silventoinen et al. 2003)"),
     "twin_dz_height": (0.35, 0.50, "correlation of non-identical twins, height", "Silventoinen et al. 2003"),
     "death_stroke": (0.04, 0.08, "share of deaths", "about 5% (CDC 2022)"),
+    # Held out until round 9.1 tuned the path into university to it (enrollment, completion and transfer rates).
+    "degree_by_30_na": (0.28, 0.46, "share of North American lives reaching 30 with a university degree", "37.7% of "
+                        "US adults 25+ hold a bachelor's degree or higher (US Census Bureau, 2022)"),
 }
 
 
@@ -82,8 +85,11 @@ HELDOUT = {
                              "currently smoke cigarettes (CDC NHIS 2022, MMWR 73(29))"),
     "anxiety_lifetime": (0.22, 0.40, "share of lives reaching 60 ever with an anxiety disorder", "31.1% lifetime "
                          "prevalence in US adults (NIMH, from the NCS-R)"),
-    "degree_by_30_na": (0.28, 0.46, "share of North American lives reaching 30 with a university degree", "37.7% of "
-                        "US adults 25+ hold a bachelor's degree or higher (US Census Bureau, 2022)"),
+    # Replaces "degree by 30" (now tuned). He is counted alone at 65+ with no partner and not in a care home; the
+    # simulator does not track grown children living with him, so this can only overstate living alone.
+    "living_alone_65plus": (0.18, 0.34, "share of months aged 65+ with no partner, outside a care home", "26% of US "
+                            "adults 65+ lived alone in 2023, people in institutions included (Pew Research Center, "
+                            "2025, from Census data)"),
 }
 
 
@@ -95,7 +101,7 @@ def one(seed: int, max_years: int = 105) -> dict:
     good = adult = 0
     stress = collections.defaultdict(lambda: [0, 0])
     partnered = myopic40 = False
-    old = frail = home = 0
+    old = frail = home = alone = 0
     phq = [0, 0]
     smoke = [0, 0]
     degree30 = None
@@ -126,6 +132,7 @@ def one(seed: int, max_years: int = 105) -> dict:
             old += 1
             frail += "frailty" in p.illness.active
             home += getattr(p, "residence", "home") == "care_facility"
+            alone += p.family.partner(p.age) is None and getattr(p, "residence", "home") != "care_facility"
         if p.family.partner(p.age) is not None:
             partnered = True
         if y < 40 and ("short-sightedness" in p.illness.active or "short-sightedness" in p.illness.done):
@@ -136,7 +143,7 @@ def one(seed: int, max_years: int = 105) -> dict:
         "married": any(getattr(x, "married", False) for x in p.family.people),
         "partnered": partnered, "affair": keys["affair"] > 0, "ex": "ex_partner" in rels,
         "emigrated": bool(p.economy.emigrated), "dyslexia": bool(getattr(p.mind, "dyslexia", False)),
-        "myopic40": myopic40, "old": old, "frail": frail, "home": home,
+        "myopic40": myopic40, "old": old, "frail": frail, "home": home, "alone": alone,
         "stress": {k: v for k, v in stress.items()},
         "male": F["sex"] >= 0.5,
         "ace": p.ace.score if p.years >= 18 else None, "depressed": bool(p.mind.had.get("depression")), "phq": phq, "smoke": smoke, "degree30": degree30, "region": p.school.region,
@@ -198,6 +205,8 @@ def rates(rows: list, tw: dict) -> tuple:
         "death_heart": cause("heart"),
         "death_dementia": cause("dementia", "alzheimer"),
         "death_stroke": cause("stroke"),
+        "degree_by_30_na": share([r for r in rows if r.get("region") == "North America"
+                                  and r.get("degree30") is not None], "degree30")[0],
     }
     return got, causes, dead, stress
 
@@ -228,13 +237,12 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
                       "unit": unit, "source": src, "ok": inside, "status": "pass" if inside and a >= lo and b <= hi
                       else "pass, near the edge" if inside else "unsure" if overlap else "fail"})
     held = []
-    na = [r for r in rows if r.get("region") == "North America" and r.get("degree30") is not None]
     hv = {"current_smoker_adult": sum(r["smoke"][0] for r in rows) / max(1, sum(r["smoke"][1] for r in rows)),
           "anxiety_lifetime": share(rows, "anxious", lambda r: r["years"] >= 60)[0],
-          "degree_by_30_na": sum(bool(r["degree30"]) for r in na) / max(1, len(na))}
+          "living_alone_65plus": sum(r.get("alone", 0) for r in rows) / max(1, sum(r["old"] for r in rows))}
     for k, (lo, hi, unit, src) in HELDOUT.items():
         held.append({"name": k, "value": round(hv[k], 3), "lo": lo, "hi": hi, "unit": unit, "source": src,
-                     "ok": lo <= hv[k] <= hi, "n": len(na) if k == "degree_by_30_na" else len(rows)})
+                     "ok": lo <= hv[k] <= hi, "n": len(rows)})
     return {"lives": len(rows), "when": time.strftime("%Y-%m-%d %H:%M"), "lines": lines, "heldout": held,
             "causes": {c: round(n / max(1, len(dead)), 3) for c, n in causes.most_common(15)},
             "money_stress_by_decade": {d: round(stress(d), 3) for d in range(20, 100, 10)}}
