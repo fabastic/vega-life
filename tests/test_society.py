@@ -32,3 +32,26 @@ def test_conscription_and_exam_year_come_where_the_society_has_them():
             keys[h["key"]] += 1
     assert keys["society"] >= 1                                         # the exam year
     assert p.society.served
+
+
+def test_identity_surfaces_more_where_it_is_safe_and_comes_out_once():
+    from vegalife.identity import Identity
+    from vegalife.society import S
+    F_old, F_young = fx.sample(1, {"birth_year": 0.0}), fx.sample(1, {"birth_year": 1.0})
+    safe, banned = S("open", 1.0), S("banned", 1.0, same_sex_illegal=True)
+    assert Identity(F_young, 1, "Nordic countries", safe).open > Identity(F_old, 1, "Nordic countries", safe).open
+    assert Identity(F_young, 1, "Nordic countries", safe).open > Identity(F_young, 1, "Nordic countries", banned).open
+    shares = [Identity(fx.sample(s), s, "North America", safe).queer for s in range(400)]
+    assert 0.15 <= sum(shares) / 400 <= 0.3
+    for seed in range(60):
+        F = fx.sample(seed)
+        p = Person(F, seed, Circle(F, seed))
+        if not p.identity.queer:
+            continue
+        p.identity.open, p.identity.accept = 1.0, 1.0
+        outs = 0
+        for age in range(12 * 12, 40 * 12):
+            p.age = age
+            outs += sum(h["key"] == "out" for h in p.identity.step(p, F) + p.prejudice.step(p, F))
+        assert outs <= 1
+        assert p.prejudice.out == p.identity.out
