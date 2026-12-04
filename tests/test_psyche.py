@@ -47,3 +47,20 @@ def test_clarity_is_high_for_a_steady_self_and_low_for_a_shifting_one():
     steady = ["I am kind. I am a teacher.", "I am kind. I am a teacher.", "I am kind and a teacher."]
     shifting = ["I am shy.", "Football is my life.", "Nobody knows me really."]
     assert clarity_of(steady) > 0.6 > clarity_of(shifting)
+
+
+def test_feature_dictionary_recovers_planted_features_and_finds_a_schema():
+    import torch
+    from vegalife.features import match, train
+    g = torch.Generator().manual_seed(0)
+    d, k, n = 32, 8, 3000
+    truth = torch.randn(d, k, generator=g)
+    truth /= truth.norm(dim=0, keepdim=True)
+    on = (torch.rand(n, k, generator=g) < 0.1).float() * torch.rand(n, k, generator=g) * 3
+    x = on @ truth.T + 0.01 * torch.randn(n, d, generator=g)
+    sae = train(x, 16, l1=0.02, steps=2500)
+    cos = (truth.T @ sae.dec).abs().max(1).values
+    assert (cos > 0.9).sum() >= 6
+    labels = {"abandonment": on[:, 2].tolist(), "noise": torch.rand(n, generator=g).tolist()}
+    m = match(sae, x, labels)
+    assert m["abandonment"][0][1] > 0.8 > abs(m["noise"][0][1])
