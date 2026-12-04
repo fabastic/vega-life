@@ -92,3 +92,26 @@ def test_chat_reports_errors_under_the_message_id_and_cleans_replies(tmp_path):
     p = Person(F, 3, Circle(F, 3))
     p.psyche.schema["defectiveness"] = 0.8
     assert "There is something wrong with me." in chat_thought(p)
+
+
+def test_talking_practice_grows_with_him_and_is_checked_against_his_life():
+    import random
+    from vegalife import factors as fx
+    from vegalife.people import Circle
+    from vegalife.selftalk import practice_question, score_practice
+    from vegalife.world import Person
+    F = fx.sample(21)
+    p = Person(F, 21, Circle(F, 21))
+    r = random.Random(0)
+    tiers = set()
+    for age in (6, 11, 25):
+        while p.age < age * 12:
+            p.step_month(F)
+            p.happenings.clear()
+        p.s["anxiety"] = 0.8
+        q = practice_question(p, F, None, "Vega", r)
+        if q is not None:
+            tiers.add(q.tier)
+            right = " ".join(q.names[:1] + q.feelings[:1] + q.reasons[:1])
+            assert score_practice(q, right) > score_practice(q, "blue sky table")
+    assert tiers >= {1, 2}

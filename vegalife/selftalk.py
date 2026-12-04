@@ -270,6 +270,84 @@ def score_memory(q: MemoryQuestion, text: str) -> float:
     return s if s > 0 else -0.3
 
 
+@dataclass
+class PracticeQuestion:
+    """Talking practice that grows with him (round 3 A3): small talk while small, explaining how he feels later,
+    comforting someone as an adult. Checked against his life: the right person, the right feeling, the right reason."""
+    key: str
+    prompt: str
+    tier: int
+    names: List[str]
+    feelings: List[str]
+    reasons: List[str]
+
+
+FEELINGS = {"worried": ("worried", "scared", "anxious", "nervous"), "sad": ("sad", "miss", "hurt", "cry"),
+            "lonely": ("lonely", "alone", "nobody"), "happy": ("happy", "good", "great", "glad")}
+COMFORT = ("sorry", "here", "help", "with you", "okay", "ok", "listen", "hug", "together")
+
+
+def _feeling(s) -> tuple:
+    if s.get("grief", 0) > 0.2:
+        return FEELINGS["sad"]
+    if s["anxiety"] > 0.5:
+        return FEELINGS["worried"]
+    if s.get("felt_loneliness", 0) > 0.5:
+        return FEELINGS["lonely"]
+    return FEELINGS["happy"] if s["mood"] > 0.55 else ()
+
+
+def _reason(p) -> List[str]:
+    s, out = p.s, []
+    loss = next((l for l in reversed(getattr(p.family, "losses", [])) if not l.over), None)
+    if loss is not None:
+        out.append(loss.who.lower())
+    if getattr(getattr(p, "economy", None), "stress", 0) > 0.5:
+        out += ["money", "bills", "rent"]
+    if getattr(getattr(p, "school", None), "stage", "") in ("secondary", "upper") and s["anxiety"] > 0.5:
+        out += ["exam", "school", "test"]
+    if s.get("felt_loneliness", 0) > 0.5:
+        out += ["friends", "alone"]
+    return out
+
+
+def practice_question(p, F, present, name: str, r: random.Random) -> Optional[PracticeQuestion]:
+    m = present.moment(p, F, r, keep=False) if present is not None else None
+    now = m.line() if m is not None else ""
+    y = p.years
+    friends = sorted(_friends(p), key=lambda f: -f.closeness)
+    if y < 8:
+        if not friends:
+            return None
+        q, names, feelings, reasons, tier = "Who is your best friend?", [friends[0].name], [], [], 0
+    elif y < 15 or not friends:
+        feelings = list(_feeling(p.s))
+        if not feelings:
+            return None
+        q, names, reasons, tier = "How are you feeling, and why?", [], _reason(p), 1
+    else:
+        f = r.choice(friends[:3])
+        q = f"{f.name} just lost their job and is upset. What would you say to them?"
+        names, feelings, reasons, tier = [f.name], list(COMFORT), [], 2
+    return PracticeQuestion(f"practice_{tier}", f"{now}\n{ASKER}: {q}\n{name}:", tier, names, feelings, reasons)
+
+
+def score_practice(q: PracticeQuestion, text: str) -> float:
+    """The person named (0.4), a fitting feeling or comforting word (0.3), the real reason (0.3), over what the
+    question asks for. Nothing said, or nothing that fits, is -0.3."""
+    t = " " + text.strip().lower() + " "
+    if not t.strip():
+        return -0.3
+    parts = weight = 0.0
+    for need, w, words in ((q.names, 0.4, [n.lower() for n in q.names]), (q.feelings, 0.3, q.feelings),
+                           (q.reasons, 0.3, q.reasons)):
+        if need:
+            weight += w
+            parts += w * any(x in t for x in words)
+    s = parts / weight if weight else 0.0
+    return s if s > 0 else -0.3
+
+
 def self_question(p, F, present, name: str, r: random.Random) -> Optional[SelfQuestion]:
     """A question about himself with one checkable number."""
     m = present.moment(p, F, r, keep=False) if present is not None else None

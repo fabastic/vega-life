@@ -47,7 +47,8 @@ from .present import Present, problem_scene
 from .scenarios import TIERS, Problem, draw, max_tier, problem_rate, render_problem, render_scenario_ex, shuffled_order
 from . import proc
 from .chat import Inbox, Talker
-from .selftalk import MemoryQuestion, SelfQuestion, candidates, memory_question, score_memory, score_self, self_question
+from .selftalk import (MemoryQuestion, PracticeQuestion, SelfQuestion, candidates, memory_question, practice_question,
+                       score_memory, score_practice, score_self, self_question)
 from .cortex import Cortex, Probe
 from .psyche import ITEMS, SCHEMAS
 from .selftalk import ASKER
@@ -82,6 +83,9 @@ DEFAULTS = {
         # Share of language steps given to masked next-byte prediction (GPT-BERT's hybrid, round 3 A2). 0 keeps
         # plain next-byte learning, as every run so far has had; their final model used 1 causal to 15 masked.
         "hybrid_masked_share": 0.0,
+        # Talking practice that grows with him (round 3 A3), rewarded for the right person, feeling and reason. Off by
+        # default: BabyLM found ordering by difficulty alone rarely helps, so it is an experiment.
+        "talk_practice": False,
         "max_lm_steps_per_month": 24,
         "replay_months": 120,
         "base_lr": 1.5e-3,
@@ -562,6 +566,13 @@ class Life:
             rec = {"kind": "self", "key": item.key, "prompt": item.prompt, "answer": item.answer, "responses": texts,
                    "rewards": rewards, "lived": lived, "lived_reward": lived_r,
                    "outcome": "right" if lived_r >= 0.99 else "partly" if lived_r > 0.3 else "wrong"}
+        elif isinstance(item, PracticeQuestion):     # talking practice: the right person, feeling and reason (A3)
+            texts, rewards, _, lived, lived_r = grpo(self.model, self.opt, item.prompt,
+                                                     lambda t: score_practice(item, t), k, 40, temp, self.device,
+                                                     self.amp, lived_temperature=lived_temp)
+            rec = {"kind": "practice", "key": item.key, "prompt": item.prompt, "responses": texts, "rewards": rewards,
+                   "lived": lived, "lived_reward": lived_r,
+                   "outcome": "fits" if lived_r >= 0.6 else "partly" if lived_r > 0 else "missed"}
         elif isinstance(item, MemoryQuestion):       # talking from a memory: rewarded for telling what it holds
             texts, rewards, _, lived, lived_r = grpo(self.model, self.opt, item.prompt,
                                                      lambda t: score_memory(item, t), k, 40, temp, self.device,
@@ -921,6 +932,10 @@ class Life:
             mq = memory_question(self.p, self.mem, self.speech.name, self.r)
             if mq is not None:
                 items.append(mq)
+        if self.sim.get("talk_practice") and self.p.years >= 4 and self.r.random() < 0.3:   # talking practice (A3)
+            pq = practice_question(self.p, self.F, self.present, self.speech.name, self.r)
+            if pq is not None:
+                items.append(pq)
         if self.p.years >= 3 and "tom" not in self.ablate and self.r.random() < 0.4:   # other minds (tom.py)
             t = self.p.others.task(self.p)
             if t is not None:
