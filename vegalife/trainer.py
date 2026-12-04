@@ -25,6 +25,7 @@ import math
 import os
 import pickle
 import random
+import re
 import sys
 import threading
 import time
@@ -52,6 +53,8 @@ from .psyche import ITEMS, SCHEMAS
 from .selftalk import ASKER
 
 ASKER_PROMPT = f"{ASKER}: How are you, really?\n"
+STOP = {"the", "a", "an", "and", "of", "to", "his", "her", "he", "she", "is", "in", "on", "at", "with", "for", "it",
+        "that", "they", "their", "was", "i", "my", "me"}                     # not counted as recall (round 84)
 from .optim import Lean, backward_step
 from .people import Circle
 from .speech import Speech
@@ -235,6 +238,8 @@ class Life:
         self.features_done = set()                          # round 40: decades whose dictionary has been fitted
         self.psyche_repeat = None                           # round 43: the schema items asked again a month later
         self.bytes_heard = 0                                # round 44: everything he has heard, for the data budget
+        self.probe_events = []                              # round 81: the month's strongest event, beside each state
+        self.psyche_probe = Probe()                         # round 82: meaning, esteem and the life ladder
         self._talker = None
         if ck is None:
             self.say(f"born. network: {self._shape_text()}")
@@ -698,6 +703,13 @@ class Life:
             self.curves.setdefault("self_knowledge", []).append([round(self.p.years, 2), round(r2, 4)])
         if hasattr(self.p, "psyche"):                          # round 13.1: the same probe, on his schemas
             r2s = self.schema_probe.add(h, [self.p.psyche.schema[k] for k in SCHEMAS])
+            ev = self.p.history[-1][1] if self.p.history else ""
+            self.probe_events = (self.probe_events + [ev[:100]])[-len(self.schema_probe.x):]
+            ps = self.p.psyche
+            r2p = self.psyche_probe.add(h, [ps.meaning(self.p)["presence"], ps.esteem, ps.ladder(self.p) / 10])
+            if r2p is not None:
+                self.curves.setdefault("psyche_knowledge", []).append([round(self.p.years, 2), round(r2p, 4)])
+            self._speech_and_memory()
             if r2s is not None:
                 self.curves.setdefault("schema_knowledge", []).append([round(self.p.years, 2), round(r2s, 4)])
             self._ask_psyche()
@@ -725,12 +737,41 @@ class Life:
         sae = train(X, min(4 * X.shape[1], 2048), l1=1e-3, steps=800)
         Y = list(zip(*self.schema_probe.y))
         found = match(sae, X, {k: list(Y[i]) for i, k in enumerate(SCHEMAS)})
+        # Round 81: name each matched feature by the events of the months it fires most.
+        with torch.no_grad():
+            acts = sae.encode(X)
+        events = self.probe_events[-len(xs):] if len(self.probe_events) >= len(xs) else [""] * len(xs)
+        for k, feats in found.items():
+            found[k] = [{"feature": f, "r": r_, "fires_on": [events[i] for i in torch.argsort(acts[:, f], descending=True)[:3].tolist()]}
+                        for f, r_ in feats]
         torch.save(X, self.dir / f"hidden_{decade}.pt")
         path = self.dir / "features.json"
         rec = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         rec[str(decade)] = {"states": len(xs), "features": sae.dec.shape[1], "schemas": found}
         write_json(path, rec)
         self.features_done.add(decade)
+
+    def _speech_and_memory(self) -> None:
+        """Round 83: how he speaks (type-token ratio, mean word length, sentence length) from his babble this
+        measurement. Rounds 84-85: every five years he is asked about one strong event from at least two years ago;
+        the word overlap with what happened is his recall, kept with how long ago it was (his forgetting curve)."""
+        words = re.findall(r"[a-z']+", (self.babble or "").lower())
+        if words:
+            sents = [s_ for s_ in re.split(r"[.!?]", self.babble or "") if s_.strip()]
+            self.curves.setdefault("speech", []).append(
+                [round(self.p.years, 2), round(len(set(words)) / len(words), 3), round(sum(map(len, words)) / len(words), 2),
+                 round(len(words) / max(1, len(sents)), 1)])
+        if self.p.age % 60:
+            return
+        old = [e for e in self.p.psyche.salient if self.p.years - e[0] >= 2]
+        if not old:
+            return
+        age, _, text = old[int(random.Random(self.p.age).random() * len(old))]   # not the life's own random stream
+        said = self._ask(f"What happened when you were {int(age)}?", 60)
+        truth = set(re.findall(r"[a-z']+", text.lower())) - STOP
+        got = set(re.findall(r"[a-z']+", said.lower())) - STOP
+        overlap = len(truth & got) / max(1, len(truth))
+        self.curves.setdefault("recall", []).append([round(self.p.years, 2), round(self.p.years - age, 1), round(overlap, 3)])
 
     def _ask(self, q: str, n: int) -> str:
         toks = torch.tensor([[BOS] + encode(f"{ASKER}: {q}\n{self.speech.name}:")[-(self.model.shape.ctx - 1):]],
@@ -951,7 +992,8 @@ class Life:
     PY_STATE = ("F", "circle", "p", "character", "chosen", "speech", "r", "mem", "present", "lessons", "life_months",
                 "best_eval", "ps_ema", "tier_ema", "tier_n", "curves", "items", "log", "babble", "heard",
                 "interventions_seen", "dreams", "probe", "letters_seen", "schema_probe", "psyche_asked",
-                "age_probe", "features_done", "psyche_repeat", "bytes_heard")
+                "age_probe", "features_done", "psyche_repeat", "bytes_heard",
+                "probe_events", "psyche_probe")
     BRAIN_STATE = ("nodes", "out", "inn", "counter", "pending_estimates", "pending_counts", "pending_scale")
     LOGS = ("events.jsonl", "brain_nodes.jsonl", "brain_edges.jsonl", "lifelog.jsonl")
 
