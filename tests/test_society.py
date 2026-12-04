@@ -261,3 +261,19 @@ def test_rounds_56_57_pensions_and_living_with_family():
     soc.s = S("thick", 1.0, welfare=0.95, tight=0.3)
     assert thin < 1.0 < soc.pension() and close > soc.coresidence()
     assert any(m.key == "with_family" for m in MOMENTS)
+
+
+def test_rounds_58_to_61_faith_divorce_school_crime():
+    import statistics as st
+    from vegalife.society import EVENTS, S
+    old = st.mean(Person(fx.sample(s, {"birth_year": 0.0}), s, Circle(fx.sample(s, {"birth_year": 0.0}), s)).hardships.faith
+                  for s in range(10))
+    young = st.mean(Person(fx.sample(s, {"birth_year": 1.0}), s, Circle(fx.sample(s, {"birth_year": 1.0}), s)).hardships.faith
+                    for s in range(10))
+    assert young < old                                    # each generation a little less religious (round 58)
+    soc = Society(fx.sample(1), 1, "x")
+    soc.s = S("tight", 1.0, tight=0.9, violence=0.9)
+    tight_div, rough = soc.divorce(), soc.crime()
+    soc.s = S("loose", 1.0, tight=0.3, violence=0.1)
+    assert tight_div < soc.divorce() and rough > soc.crime()
+    assert EVENTS["exam_year"][6].get("wealth", 0) < 0     # cram school costs money (round 60)
