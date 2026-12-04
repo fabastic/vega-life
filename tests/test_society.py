@@ -319,3 +319,24 @@ def test_m2_caste_slights_only_for_lower_caste_lives():
         p.age = age
         p.society.step(p, F)
     assert p.society.counts.get("caste_slight", 0) == 0
+
+
+def test_detail_transition_steps_do_not_block_each_other_and_women_work_abroad():
+    from vegalife.society import S
+    F = fx.sample(12, {"sex": 1.0})
+    p = Person(F, 12, Circle(F, 12))
+    idt = p.identity
+    idt.trans, idt.kind, idt.identifies, idt.out, idt.rejected, idt.onset = True, "transgender", True, True, False, "puberty"
+    idt.illegal = False
+    p.society.s = S("no legal change", 1.0, equal=0.3)            # the law blocks a legal change of gender
+    p.age = 25 * 12
+    for _ in range(2400):
+        idt._transition(p, F)
+    assert "legal" not in idt.steps and "hormones" in idt.steps   # hormones still possible
+    G = fx.sample(13, {"sex": 0.0})
+    q = Person(G, 13, Circle(G, 13))
+    q.society.s = dict(next(o for o in SOCIETIES["Southeast Asia"] if o["name"] == "Manila"), gulf=1.0)
+    q.society.name = "Manila"
+    q.age = 25 * 12
+    out = q.society._customs(q, G)
+    assert q.society.away_until > q.age and any("domestic worker" in h["text"] for h in out)
