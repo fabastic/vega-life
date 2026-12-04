@@ -54,7 +54,7 @@ from .society import SOCIETIES
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "runs" / "_arena"
 STEP_KINDS = ("factor", "state", "restore", "remove", "friend", "isolate", "reunite", "letter", "probe", "society",
-              "identity", "ace", "groups_off")        # round 19: population mode only
+              "identity", "ace", "groups_off", "coping", "abroad")   # rounds 19 and 46-47: population mode only
 ABLATIONS = ("conscience", "memory", "replay", "beliefs", "implicit", "drives", "tom")
 MEASURES = ["wellbeing", "mood", "anxiety", "felt_loneliness", "attachment", "resilience", "nihilism", "grief",
             "cortisol", "identity_crisis", "autonomy", "health", "aggression", "grudge", "sleep"]
@@ -495,6 +495,14 @@ CATALOGUE: List[dict] = [
       "The same lives with the structural costs of the groups they belong to switched off, from birth to 50.",
       [CONTROL, A("no_structural_costs", {"at": 0, "do": "groups_off"})], months=600, start=0.0,
       modes=("population",), measures=MEASURES + ["allostatic_load", "employed"]),
+    X("coping_practice", "Learning to cope", 2026, "Lazarus & Folkman 1984 (coping); round 17 psyche.py",
+      "At 12, a year of practice in facing problems tilts him toward approach coping; followed to 30.",
+      [CONTROL, A("practised", {"at": 0, "do": "coping", "shift": 0.5})], months=216, start=12.0,
+      modes=("population",), measures=MEASURES + ["allostatic_load", "schema_load", "approach_coping"]),
+    X("work_abroad", "Work abroad", 2026, "Round 15.2 society.py (judgement)",
+      "At 24 he leaves for three years of contract work abroad, or stays.",
+      [CONTROL, A("abroad", {"at": 0, "do": "abroad", "years": 3})], months=72, start=24.0, modes=("population",),
+      measures=MEASURES + ["wealth", "allostatic_load"]),
     X("society_swap", "Two societies", 2026, "Round 13.3; society.py, violence from World Bank homicide rates",
       "The same child from birth under the rules of a Nordic city or a US inner city. His region, faith, schooling "
       "and what his identity may say stay his own; the society's events, law and group costs change.",
@@ -540,7 +548,7 @@ def validate(exp: dict) -> List[str]:
                 errs.append(f"{n}: unknown state {[k for k in s['set'] if k not in keys]}")
             elif d == "society" and not any(s.get("name") == o["name"] for v in SOCIETIES.values() for o in v):
                 errs.append(f"{n}: unknown society {s.get('name')!r}")
-            elif d in ("society", "identity", "ace", "groups_off") and "mind" in exp.get("modes", []):
+            elif d in ("society", "identity", "ace", "groups_off", "coping", "abroad") and "mind" in exp.get("modes", []):
                 errs.append(f"{n}: a {d} step runs in population mode only")
             elif d == "probe" and not (s.get("situation") and 2 <= len(s.get("choices", [])) <= 4):
                 errs.append(f"{n}: a probe needs a situation and 2-4 choices")
@@ -639,6 +647,13 @@ class SimLife:
                 p.note(text, -0.8, 0.8, key="ace", deltas=deltas)
         elif d == "groups_off":
             p.groups.off = True
+        elif d == "coping":                                  # round 46: practice tilts him toward facing things
+            p.psyche.v_approach += float(s.get("shift", 0.5))
+        elif d == "abroad":                                  # round 47: he leaves for contract work now
+            p.society.away_until = p.age + 12 * int(s.get("years", 3))
+            p.note("leaves for contract work abroad, sending money home", -0.3, 0.6, key="society",
+                   deltas={"felt_loneliness": 0.1})
+            p.apply({"felt_loneliness": 0.1}, fades=True)
         elif d == "reunite":
             reunite(self.circle)
         elif d == "letter":
