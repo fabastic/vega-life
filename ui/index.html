@@ -129,7 +129,7 @@
     <div class="card"><h2>This season of his life</h2><div id="seasonLive"><span class="muted">(this life predates the seasons of life)</span></div></div>
   </div>
   <div class="card" id="talkCard" style="margin-top:14px"><h2>Talk to him</h2>
-    <div id="chatLog"><div class="empty">Say something. He answers with his own network, from the moment he is in and whatever your words bring back to him.</div></div>
+    <div id="chatLog"><div class="empty">Say something. He answers with his own network, from the moment he is in and whatever your words bring back to him. He is a simulated person; his life may include suicide, abuse and violence.</div></div>
     <form id="chatForm" class="chatbar"><input id="chatIn" maxlength="300" autocomplete="off" placeholder="Ask him about school, his friends, how he feels…"><button class="primary" id="chatSend">Send</button></form>
     <div class="legend">He can only speak as well as he has learned to: a toddler babbles, an adult trained for years makes more sense. Talking to him does not change his life. A life that is not running is woken from its last save, which can take a minute.</div></div>
   <div class="card lab" style="margin-top:14px"><h2>His network (the model)</h2>
@@ -428,7 +428,7 @@ function bubble(who,text,meta){const d=document.createElement('div');d.className
   const log=$('chatLog');log.querySelector('.empty')?.remove();log.append(d);log.scrollTop=log.scrollHeight;return d}
 function replyMeta(r){const bits=[];if(r.thought)bits.push(`thinking: “${esc(r.thought)}”`);if(r.memory)bits.push(`remembering: “${esc(r.memory)}”${r.memory_id?` <a href="/brain?run=${encodeURIComponent(RUN)}&focus=${encodeURIComponent(r.memory_id)}">map</a>`:''}`);
   bits.push(`at ${r.age_years}y · ${esc(r.source||'')}`);return bits.join('<br>')}
-async function loadTalk(){if(TALK_RUN===RUN)return;TALK_RUN=RUN;TALK=[];$('chatLog').innerHTML='<div class="empty">Say something. He answers with his own network, from the moment he is in and whatever your words bring back to him.</div>';
+async function loadTalk(){if(TALK_RUN===RUN)return;TALK_RUN=RUN;TALK=[];$('chatLog').innerHTML='<div class="empty">Say something. He answers with his own network, from the moment he is in and whatever your words bring back to him. He is a simulated person; his life may include suicide, abuse and violence.</div>';
   try{const h=await api('/api/chat/history?run='+encodeURIComponent(RUN));for(const t of h.turns){bubble('you',t.message);TALK.push({who:'you',text:t.message});
     if(t.reply&&t.reply.reply){bubble('him',t.reply.reply,replyMeta(t.reply));TALK.push({who:'him',text:t.reply.reply})}}}catch(e){}}
 $('chatForm').onsubmit=async ev=>{ev.preventDefault();const text=$('chatIn').value.trim();if(!text||!RUN)return;$('chatIn').value='';
