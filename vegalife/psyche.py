@@ -61,6 +61,29 @@ Values (36)
   Schwartz's ten basic values, read from his traits and his society's tightness. The links follow Roccas et al.
   (2002) in direction only (not checked on a source page); no value changes anything else.
 
+Emotion regulation (68)
+  After Gross & John (2003): when something bad happens he reappraises (sees it another way) or suppresses (holds the
+  feeling in). Learned like coping. Reappraisal lifts the month a little; suppression calms the surface now, costs
+  load and closeness later. Weights are judgement.
+
+Self-esteem (69)
+  After Orth & Robins: low in adolescence, rising to a peak around 60, falling in old age, pulled down by the
+  defectiveness and failure schemas and up by work and love. Shape from their findings, sizes judgement.
+
+Life satisfaction (70)
+  A 0-10 ladder from mood, health, money, love and meaning, read on demand; no target.
+
+Purpose and regret (71)
+  The goals he set at 18 (a course, a family, work), whether he met them, and the regrets counted from his record.
+
+Moral life (73)
+  Forgiveness: a forgiving disposition (agreeableness, approach coping) lets grudges fade faster. Moral identity from
+  how often he stood up for someone against how often he acted on his own bias.
+
+His children's childhoods (76-77)
+  The parent he becomes, from his own childhood (warmth he had, ACEs, attachment); and the adverse experiences his
+  children live through in his home: separation, his drinking, his depression, his prison time.
+
 Its own random generator. It changes calibrated outcomes in two ways: coping's small effects on anxiety and
 allostatic load, and the schema load that feeds the depression hazard (mental.DEP_TRIGGERS["schemas"], round 12.3).
 """
@@ -141,10 +164,19 @@ class Psyche:
         self.last_distortion = ""
         self.blows: List[list] = []                        # [age, mood before, months so far, done] (17.3)
         self.attachment = ""                               # secure, anxious or avoidant, from 18 (32)
+        self.v_reappraise, self.v_suppress = 0.2, 0.2      # (68)
+        self.regulated: List[int] = []                     # 1 reappraised, 0 suppressed
+        self.esteem = 0.45                                 # (69)
+        self.goals: Dict[str, bool] = {}                   # goal -> met (71)
+        self.kid_aces: Dict[str, bool] = {}                # what his children lived through in his home (77)
         self.generativity = 0.0                            # (35)
 
     def to_json(self) -> dict:
+        regulated = getattr(self, "regulated", [])
         return {"attachment": getattr(self, "attachment", ""), "generativity": round(getattr(self, "generativity", 0.0), 3),
+                "reappraisal": round(sum(regulated) / len(regulated), 3) if regulated else None,
+                "esteem": round(getattr(self, "esteem", 0.45), 3), "goals": dict(getattr(self, "goals", {})),
+                "kid_aces": sorted(getattr(self, "kid_aces", {})),
                 "status": self.status(), "distortions": dict(getattr(self, "distortions", {})),
                 "resilience": self.resilience(), "schemas": {k: round(v, 3) for k, v in self.schema.items()},
                 "coping": round(self.approach_share(), 3), "stories": self.stories, "clarity": round(self.clarity(), 3)}
@@ -242,6 +274,8 @@ class Psyche:
         worst = min((h for h in p.happenings if h.get("valence", 0.0) <= -0.5), key=lambda h: h["valence"], default=None)
         if worst is not None and y >= 8:
             self._cope(p, worst)                          # one coping choice a month, for the worst thing in it
+            self._regulate(p)
+        self._late(p, F)
         self._recover(p)
         if 12 <= y <= 30:
             self._identity(p, F)
@@ -290,6 +324,90 @@ class Psyche:
             give = 0.3 * min(kids, 2) / 2 + 0.3 * bool(keys & {"mentor", "volunteer", "teach"}) \
                 + 0.2 * s["agreeableness"] + 0.2 * (s.get("goal_horizon", 0.5) > 0.6)
             self.generativity = clip(getattr(self, "generativity", 0.0) + 0.01 * (give - getattr(self, "generativity", 0.0)))
+
+    # ------------------------------------------------------------------ rounds 68-77
+    def _regulate(self, p) -> None:
+        r, s = self.rng, p.s
+        v_re, v_sup = getattr(self, "v_reappraise", 0.2), getattr(self, "v_suppress", 0.2)
+        lean = 3 * (v_re - v_sup) + 1.5 * (s["openness"] - 0.5) - 1.0 * (s["neuroticism"] - 0.5) \
+            - 0.8 * (getattr(self, "attachment", "") == "avoidant")
+        if r.random() < 1 / (1 + math.exp(-lean)):
+            s["mood"] = clip(s["mood"] + 0.02)
+            self.v_reappraise = v_re + 0.1 * (0.6 - v_re)
+            pick = 1
+        else:
+            s["anxiety"] = clip(s["anxiety"] - 0.01)
+            s["allostatic_load"] = clip(s["allostatic_load"] + 0.0003)
+            p.apply({"loneliness": 0.01}, fades=True)        # holding it in keeps people at a distance
+            self.v_suppress = v_sup + 0.1 * (0.4 - v_sup)
+            pick = 0
+        self.regulated = (getattr(self, "regulated", []) + [pick])[-200:]
+
+    def _late(self, p, F) -> None:
+        s, y, m = p.s, p.years, p.age
+        if y >= 10:                                        # (69) self-esteem
+            shape = -0.08 + 0.18 * clip((y - 15) / 45) - 0.2 * clip((y - 65) / 30)
+            partner = p.family.partner(m) is not None
+            target = clip(0.5 + shape - 0.4 * self.schema["defectiveness"] - 0.2 * self.schema["failure"]
+                          + 0.08 * (s["employed"] > 0.5) + 0.08 * partner)
+            self.esteem = clip(getattr(self, "esteem", 0.45) + 0.02 * (target - getattr(self, "esteem", 0.45)))
+        if m == 19 * 12 + 1:                               # (71) the goals he sets, once the course is decided
+            self.goals = {"study": p.school.wanted is not None, "family": s["children"] >= 0.5 or p.s["openness"] < 0.6,
+                          "good work": True}
+            self.goals = {k: False for k, want in self.goals.items() if want}
+        g = getattr(self, "goals", {})
+        if "study" in g and p.tertiary_degree > 0.5 and not p.school.dropped_out:
+            g["study"] = True
+        if "family" in g and any(x.relation == "child" for x in p.family.people):
+            g["family"] = True
+        if "good work" in g and (getattr(p.economy, "tier", None) or 0) >= 2:
+            g["good work"] = True
+        forgive = clip(0.5 * s["agreeableness"] + 0.5 * self.approach_share())     # (73)
+        if s.get("grudge", 0) > 0:
+            s["grudge"] = clip(s["grudge"] * (1 - 0.02 * forgive))
+        kids = [x for x in p.family.people if x.relation == "child" and x.alive and 0 <= m - x.born < 216]
+        if kids:                                           # (77) his children's ACEs, from what happens in his home
+            ka = getattr(self, "kid_aces", {})
+            if any(h.get("key") in ("own_divorce", "breakup") for h in p.happenings):
+                ka["parental_separation"] = True
+            if "alcohol use" in p.mind.active:
+                ka["parent_substance"] = True
+            if "depression" in p.mind.active:
+                ka["parent_mental_illness"] = True
+            if getattr(p.hardships, "in_prison_until", 0):
+                ka["household_prison"] = True
+            self.kid_aces = ka
+
+    def parent_style(self, p) -> str:
+        """(76) The parent he becomes: warmth from his own attachment and schemas, firmness from his conscientiousness
+        and his society; Baumrind's four styles as world.parenting_style names them. Transmission is partial."""
+        s = p.s
+        warm = (getattr(self, "attachment", "") == "secure") + (self.schema["emotional deprivation"] < 0.3) \
+            + (s["agreeableness"] > 0.5) >= 2
+        firm = s["conscientiousness"] + 0.3 * (p.society["tight"] if getattr(p, "society", None) else 0.5) > 0.6
+        return {(1, 1): "authoritative", (0, 1): "authoritarian", (1, 0): "permissive", (0, 0): "neglectful"}[(int(warm), int(firm))]
+
+    def ladder(self, p) -> float:
+        """(70) Life satisfaction, 0-10."""
+        s = p.s
+        partner = p.family.partner(p.age) is not None
+        v = 0.35 * s["mood"] + 0.2 * s["health"] + 0.15 * clip(s["wealth"] * 2) + 0.15 * partner \
+            + 0.15 * self.meaning(p)["presence"]
+        return round(10 * clip(v), 1)
+
+    def regrets(self, p) -> List[str]:
+        """(71) Regrets read from his record: goals unmet, people lost to estrangement, betrayals, roads not taken."""
+        out = [f"never managed {k}" for k, met in getattr(self, "goals", {}).items() if not met]
+        if any(getattr(b, "pattern", "") == "estranged" for b in getattr(getattr(p, "bonds", None), "bonds", {}).values()):
+            out.append("stopped speaking to someone close")
+        if getattr(p.hardships, "counts", {}).get("quit", 0) == 0 and getattr(p.hardships, "ever_smoked", False):
+            out.append("never quit smoking")
+        return out
+
+    def moral_identity(self, p) -> float:
+        """(73) How much doing right is part of who he is: standing up for people against acting on bias."""
+        pj = p.prejudice
+        return clip(0.5 + 0.05 * (pj.stood_up - pj.acted))
 
     def defences(self, p) -> float:
         """Share of mature defences (33)."""
