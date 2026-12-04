@@ -40,13 +40,16 @@ from .drives import Drives
 from .ace import Ace
 from .timeline import Timeline
 from .genome import Genome
-from . import traits
+from . import traits, worlddata
 from .society import Society
 from .identity import Identity
 from .groups import Groups
 from .psyche import Psyche
 
 LAYOFF = 0.004          # monthly chance of losing a job before multipliers (named for the sweep, round 9.5)
+# Round 52: job loss scales with the country's unemployment rate against the average society, job finding with the
+# inverse square root (a slack market is slower to hire), and care access with health spending to the 0.3 power (it
+# stands in for the WHO coverage index the World Bank no longer serves). Exponents are judgement.
 # Men's all-cause hazard over women's, beyond what their diseases already carry (round 9.6). With diseases alone the gap
 # was 2.1 years against a real 5.4 (NCHS Data Brief 492, 2022); US age-adjusted death rates run 1.40-1.55x higher for
 # men within each race group there. Set from the Gompertz slope: 3.3 more years needs about exp(3.3 * 0.085) = 1.32
@@ -225,7 +228,8 @@ class Person:
         from .factors import REGION_NAMES
         region = REGION_NAMES[int(round(F["region"] * (len(REGION_NAMES) - 1)))]
         stress = getattr(getattr(self, "economy", None), "stress", 0.0)
-        return F["healthcare_access"] * (1 - 0.7 * stress * (1 - UNIVERSAL_CARE.get(region, 0.5)))
+        spend = worlddata.ratio(self, "health_spend", 0, 0.3, 2.5) ** 0.3 if hasattr(self, "society") else 1.0
+        return min(1.0, F["healthcare_access"] * spend) * (1 - 0.7 * stress * (1 - UNIVERSAL_CARE.get(region, 0.5)))
 
     @property
     def years(self) -> float:
@@ -507,10 +511,11 @@ class Person:
             # Background labour market: some work turns up without a scenario; jobs are also lost.
             if s["employed"] < 0.5 and r.random() < 0.01 * (0.3 + s["academic"] + 0.4 * s["credential"]) \
                     * (1 - 0.5 * F["algorithmic_hiring"]) * self.prejudice.callback(F) * self.groups.hiring() * self.women_work(F) \
+                    / worlddata.ratio(self, "unemployment", 0, 0.4, 2.5) ** 0.5 \
                     and s["schooling"] < 0.5:
                 s["employed"] = 1.0
                 self.note("finds work", 0.5, 0.5, key="work")
-            elif s["employed"] > 0.5 and r.random() < LAYOFF * (1 + F["skill_obsolescence"] * (y > 36)) \
+            elif s["employed"] > 0.5 and r.random() < LAYOFF * worlddata.ratio(self, "unemployment", 0, 0.4, 2.5) * (1 + F["skill_obsolescence"] * (y > 36)) \
                     * (1.6 - 1.2 * F["workplace_security"]) * self.economy.layoff_mult(F, self.age):
                 s["employed"] = 0.0
                 self.note("loses his job", -0.7, 0.7, key="work")
