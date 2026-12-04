@@ -143,6 +143,7 @@ def one(seed: int, max_years: int = 105) -> dict:
     friends, esteem, ladder = {}, {}, {}
     wealth50, strained = None, [0, 0]
     income40 = []
+    owner45 = None
     byage = collections.defaultdict(lambda: [0, 0])
     lonely = collections.defaultdict(lambda: [0, 0])
     while p.alive and p.age < max_years * 12:
@@ -183,6 +184,8 @@ def one(seed: int, max_years: int = 105) -> dict:
             ladder[int(y)] = p.psyche.ladder(p)
         if p.age == 50 * 12:
             wealth50 = p.s["wealth"]
+        if p.age == 45 * 12:
+            owner45 = getattr(p.economy, "tenure", "") == "owner"
         if 35 * 12 <= p.age < 45 * 12 and p.age % 12 == 0:
             income40.append(p.s["income"] * (p.s["employed"] > 0.5) + 0.3 * p.s["wealth"])
         if p.age == 30 * 12:
@@ -216,6 +219,7 @@ def one(seed: int, max_years: int = 105) -> dict:
         "kids": sum(1 for x in p.family.people if x.relation == "child"), "under5": p.alive is False and p.years < 5,
         "diabetes": "type 2 diabetes" in p.illness.done, "alcohol": bool(p.mind.had.get("alcohol use")),   # round 51
         "friends": friends, "wealth50": wealth50, "strained": strained, "parent_ses": F["ses"],
+        "owner45": owner45,
         "income40": sum(income40) / len(income40) if income40 else None,                                      # 74, 78, 79
         "esteem": esteem, "ladder": ladder,                                                                 # 69-70
         "born": birth_year(F), "lonely": dict(lonely),
@@ -424,6 +428,8 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
     return {"lives": len(rows), "when": time.strftime("%Y-%m-%d %H:%M"), "lines": lines, "heldout": held,
             "breakdown": breakdown, "causes_by_sex": sex_causes, "psyche": psyche,
             "scorecard": scorecard(breakdown.get("country", {})),
+            "owner45": (sum(bool(x["owner45"]) for x in rows if x.get("owner45") is not None)
+                        / max(1, sum(x.get("owner45") is not None for x in rows))),
             "cross_society": cross_society(breakdown.get("country", {})),
             "regions": regions(rows),
             "lonely_by_age": {d: round(sum(x.get("lonely", {}).get(d, [0, 0])[0] for x in rows)
@@ -468,6 +474,8 @@ def markdown(rep: dict) -> str:
         out += ["", "## Life expectancy by region (simulated / built from its countries, round 95)", "",
                 "| Region | Simulated | Countries | Lives |", "|---|---|---|---|"]
         out += [f"| {k} | {v[0]} | {v[1]} | {v[2]} |" for k, v in rep["regions"].items()]
+    if rep.get("owner45") is not None:
+        out += ["", f"Owns a home at 45 (no target): {rep['owner45']:.0%}."]
     if rep.get("lonely_by_age"):
         out += ["", "Lonely (felt loneliness above 0.5), share of adult months by decade (no target): "
                 + ", ".join(f"{d}s {v:.0%}" for d, v in rep["lonely_by_age"].items()) + "."]

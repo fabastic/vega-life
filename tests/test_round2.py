@@ -241,3 +241,19 @@ def test_fork_lab_runs_two_arms(tmp_path, monkeypatch):
     d = compare(results)
     assert results["noconscience"]["ablate"] == ["conscience"] and results["noconscience"]["wealth"] <= 0.05
     assert d["control"]["self_model_overlap"] == 1.0
+
+
+def test_housing_ladder_rent_buy_and_the_ways_down():
+    from vegalife.people import Circle
+    from vegalife.world import Person
+    owners = renters = 0
+    for seed in range(600, 620):
+        F = fx.sample(seed)
+        p = Person(F, seed, Circle(F, seed))
+        while p.alive and p.age < 45 * 12:
+            p.step_month(F)
+            p.happenings.clear()
+        if p.alive:
+            owners += p.economy.tenure == "owner"
+            renters += p.economy.tenure == "renting"
+    assert owners >= 5 and renters >= 2                  # most own by 45, some still rent

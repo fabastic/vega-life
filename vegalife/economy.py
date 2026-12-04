@@ -84,6 +84,8 @@ class Economy:
         self.flow = 0.0                # this month's cash flow, in the sim's wealth units
         self.strained = 0              # months of serious strain in a row
         self.cheap_housing = False
+        self.tenure = "parents"        # parents, renting, owner (round 3 C8: the housing ladder)
+        self.bought_at = 0
         self.emigrated: Optional[dict] = None
         self.deskilled_until = 0
         self.recent: List[list] = []
@@ -136,7 +138,7 @@ class Economy:
         return {"field": self.field, "tier": self.tier, "tier_name": None if self.tier is None else TIERS[self.tier],
                 "title": self.title(), "stress": round(self.stress, 3), "flow": round(self.flow, 4),
                 "cheap_housing": self.cheap_housing, "emigrated": self.emigrated, "recent": self.recent[-6:],
-                "leaves_home": getattr(self, "leaves_home", None)}
+                "leaves_home": getattr(self, "leaves_home", None), "tenure": getattr(self, "tenure", "parents")}
 
     # ------------------------------------------------------------------ the month
     def step(self, p, F: FactorSet) -> List[dict]:
@@ -171,6 +173,7 @@ class Economy:
             kids = sum(1 for x in p.family.people if x.relation == "child" and x.alive and m - x.born < 216)
             housing = (0.003 + 0.004 * F["housing_unaffordable"]) * (0.7 if pooled else 1.0) * (0.5 if self.cheap_housing else 1.0) \
                 * (0.6 if s["housing"] < 0.5 and y < 30 else 1.0) * (0.5 if y >= 65 and s["housing"] > 0.5 else 1.0)
+            housing *= self._tenure(p, F, at_home, out)         # the housing ladder (round 3 C8)
             soc_c = getattr(p, "society", None)              # round 64: what care costs out of pocket
             from . import worlddata
             oop = max(0.0, 1.2 - worlddata.ratio(p, "health_spend")) if soc_c is not None else 0.0
@@ -212,6 +215,37 @@ class Economy:
             if employed and e["from"] not in RICH:          # round 62: money sent home to family left behind
                 s["wealth"] = clip(s["wealth"] - 0.0008 * s["income"])
         return out
+
+    def _tenure(self, p, F: FactorSet, at_home: bool, out: List[dict]) -> float:
+        """Renting, then perhaps a mortgage, and the ways down: eviction for renters after long strain, repossession
+        for owners. Returns the multiplier on housing costs: a mortgage costs a little more than rent at first, falls
+        as the years pass (fixed payments against rising pay) and ends after 25 years. Owners build equity. Rates are
+        judgement; ownership at 45 is reported, not targeted."""
+        r, s, y, m = self.rng, p.s, p.years, p.age
+        t = getattr(self, "tenure", "parents")
+        if t == "parents" and not at_home and y >= 18:
+            self.tenure = t = "renting"
+        if t == "renting" and 25 <= y < 60 and s["employed"] > 0.5 and s["wealth"] > 0.2 and self.stress < 0.45 \
+                and r.random() < 0.02 * (1.2 - F["housing_unaffordable"]):
+            self.tenure, self.bought_at = "owner", m
+            s["wealth"] = clip(s["wealth"] - 0.12)                       # the deposit
+            self._say(p, "gets the keys to a home of his own, with a mortgage for most of it", 0.8, out)
+            return 1.1
+        if t == "renting" and self.strained >= 12 and r.random() < 0.003:
+            self.cheap_housing = True
+            s["housing"] = clip(s["housing"] - 0.3)
+            p.apply({"anxiety": 0.08, "allostatic_load": 0.02}, fades=True)
+            self._say(p, "is evicted, and has a week to find somewhere to go", -0.8, out)
+        if t == "owner":
+            years = (m - getattr(self, "bought_at", m)) / 12
+            s["wealth"] = clip(s["wealth"] + 0.0006)                     # equity, a little each month
+            if self.strained >= 12 and r.random() < 0.005:
+                self.tenure = "renting"
+                s["wealth"] = clip(s["wealth"] - 0.05)
+                self._say(p, "loses his home to the bank after missing payments for a year", -0.9, out)
+                return 1.0
+            return 1.1 - 0.3 * min(1.0, years / 15) if years < 25 else 0.3     # rates and upkeep once it is paid off
+        return 1.0
 
     def _place(self, p, F: FactorSet, out: List[dict]) -> None:
         """His first job, or a new one after a gap: field from what he studied, tier from credential and ability,
