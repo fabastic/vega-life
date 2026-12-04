@@ -41,6 +41,26 @@ Resilience (17.3)
   After Bonanno (2004): measured, not set. After each strong blow, the months until his mood is back near where it
   was: within 3 months is resilient, within 12 recovery, longer chronic.
 
+Adult attachment (32)
+  After Hazan & Shaver (1987), who found about 56% secure, 25% avoidant and 19% anxious in adult love (not checked on a
+  source page): set at 18 from his childhood attachment and his schemas (abandonment leans anxious; mistrust and
+  emotional deprivation lean avoidant), then moved slowly by a secure partner (earned security).
+
+Defences (33)
+  After Vaillant: the share of mature defences (humour, sublimation, anticipation) against immature ones (projection,
+  acting out) rises with age and falls under load. Direction only; the slope is judgement.
+
+Meaning in life (34)
+  After Steger et al. (2006): presence of meaning from his bonds, work, faith and generativity; search for meaning
+  from identity crisis and its absence.
+
+Generativity (35)
+  After Erikson and McAdams: care for the next generation at midlife, from his children, mentoring and volunteering.
+
+Values (36)
+  Schwartz's ten basic values, read from his traits and his society's tightness. The links follow Roccas et al.
+  (2002) in direction only (not checked on a source page); no value changes anything else.
+
 Its own random generator. It changes calibrated outcomes in two ways: coping's small effects on anxiety and
 allostatic load, and the schema load that feeds the depression hazard (mental.DEP_TRIGGERS["schemas"], round 12.3).
 """
@@ -93,6 +113,10 @@ DISTORTION = {"vulnerability": ("catastrophising", "This is going to end in disa
               "social isolation": ("overgeneralising", "This always happens to me."),
               "emotional deprivation": ("overgeneralising", "No one ever comes through for me."),
               "subjugation": ("should statements", "I should just do what they want.")}
+# Round 37: mean-level change from 20 to 60 (Roberts, Walton & Viechtbauer 2006: conscientiousness and agreeableness
+# rise, neuroticism falls). The simulator had none (24 lives: C 0.431 to 0.436). Totals over the 40 years, about half
+# a standard deviation for C; the sizes are judgement, the directions are the paper's (not checked on a source page).
+MATURE = {"conscientiousness": 0.075, "agreeableness": 0.045, "neuroticism": -0.06}
 STATUSES = ("diffusion", "foreclosure", "moratorium", "achievement")
 CONTROLLABLE = ("work", "school", "money", "debt", "exam", "argue", "conflict", "job")
 
@@ -115,9 +139,12 @@ class Psyche:
         self.distortions: Dict[str, int] = {}              # how often each bent a bad event (17.2)
         self.last_distortion = ""
         self.blows: List[list] = []                        # [age, mood before, months so far, done] (17.3)
+        self.attachment = ""                               # secure, anxious or avoidant, from 18 (32)
+        self.generativity = 0.0                            # (35)
 
     def to_json(self) -> dict:
-        return {"status": self.status(), "distortions": dict(getattr(self, "distortions", {})),
+        return {"attachment": getattr(self, "attachment", ""), "generativity": round(getattr(self, "generativity", 0.0), 3),
+                "status": self.status(), "distortions": dict(getattr(self, "distortions", {})),
                 "resilience": self.resilience(), "schemas": {k: round(v, 3) for k, v in self.schema.items()},
                 "coping": round(self.approach_share(), 3), "stories": self.stories, "clarity": round(self.clarity(), 3)}
 
@@ -217,6 +244,7 @@ class Psyche:
         self._recover(p)
         if 12 <= y <= 30:
             self._identity(p, F)
+        self._adult(p, F)
         if p.age % 12 == 0 and y >= 12:
             me = p.conscious.build_self_model(p)               # as conscious.py builds it; it uses no randomness
             self.selves = (self.selves + [(p.age, me)])[-100:]
@@ -236,6 +264,55 @@ class Psyche:
         self.commit += 0.02 * (clip(commit) - self.commit)
         if p.age % 12 == 0:
             self.statuses = (getattr(self, "statuses", []) + [(int(p.years), self.status())])[-40:]
+
+    # ------------------------------------------------------------------ rounds 32-36
+    def _adult(self, p, F) -> None:
+        s, y, r = p.s, p.years, self.rng
+        if p.age == 18 * 12 or (y >= 18 and not getattr(self, "attachment", "")):
+            sc = self.schema
+            anx = 0.5 - s["attachment"] + 0.8 * sc["abandonment"] + 0.2 * s["neuroticism"] + r.gauss(0, 0.15)
+            avo = 0.5 - s["attachment"] + 0.5 * (sc["mistrust"] + sc["emotional deprivation"]) \
+                + 0.2 * (0.5 - s["agreeableness"]) + 0.1 + r.gauss(0, 0.15)   # +0.1: avoidant came out 4% on 24 lives
+            self.attachment = "secure" if max(anx, avo) < 0.45 else ("anxious" if anx >= avo else "avoidant")
+        if self.attachment in ("anxious", "avoidant") and y >= 20 and p.age % 12 == 0:
+            bonds = getattr(p, "bonds", None)
+            if any(b.relation == "partner" and b.pattern == "secure" for b in getattr(bonds, "bonds", {}).values()) \
+                    and r.random() < 0.08:
+                self.attachment = "secure"                 # earned security with a steady partner (judgement)
+        if 20 <= y < 60:                                   # round 37: the maturity principle
+            s["conscientiousness"] = clip(s["conscientiousness"] + MATURE["conscientiousness"] / 480)
+            s["agreeableness"] = clip(s["agreeableness"] + MATURE["agreeableness"] / 480)
+            s["neuroticism"] = clip(s["neuroticism"] + MATURE["neuroticism"] / 480)
+        if 35 <= y < 70:
+            kids = sum(1 for x in p.family.people if x.relation == "child")
+            keys = {h.get("key", "") for h in p.happenings}
+            give = 0.3 * min(kids, 2) / 2 + 0.3 * bool(keys & {"mentor", "volunteer", "teach"}) \
+                + 0.2 * s["agreeableness"] + 0.2 * (s.get("goal_horizon", 0.5) > 0.6)
+            self.generativity = clip(getattr(self, "generativity", 0.0) + 0.01 * (give - getattr(self, "generativity", 0.0)))
+
+    def defences(self, p) -> float:
+        """Share of mature defences (33)."""
+        return clip(0.3 + 0.008 * (p.years - 20) - 0.4 * p.s["allostatic_load"] + 0.2 * self.approach_share())
+
+    def meaning(self, p) -> Dict[str, float]:
+        """Presence of and search for meaning (34)."""
+        s = p.s
+        bonds = getattr(p, "bonds", None)
+        close = sum(1 for b in getattr(bonds, "bonds", {}).values() if b.trust > 0.6) / 5
+        presence = clip(0.3 * min(1.0, close) + 0.25 * (s["employed"] > 0.5) + 0.2 * p.hardships.faith
+                        + 0.25 * getattr(self, "generativity", 0.0) + 0.1)
+        return {"presence": round(presence, 3), "search": round(clip(s.get("identity_crisis", 0.0) + 0.3 * (1 - presence)), 3)}
+
+    def values(self, p) -> Dict[str, float]:
+        """Schwartz's ten values, 0-1 (36)."""
+        s = p.s
+        tight = p.society["tight"] if getattr(p, "society", None) else 0.5
+        O, C, E, A, N = s["openness"], s["conscientiousness"], s["extraversion"], s["agreeableness"], s["neuroticism"]
+        v = {"self-direction": O, "stimulation": 0.6 * O + 0.4 * E, "hedonism": 0.5 * E + 0.5 * (1 - C),
+             "achievement": 0.5 * C + 0.5 * E, "power": 0.6 * (1 - A) + 0.4 * E, "security": 0.5 * C + 0.5 * N,
+             "conformity": 0.5 * C + 0.5 * tight, "tradition": 0.4 * (1 - O) + 0.6 * tight,
+             "benevolence": A, "universalism": 0.6 * O + 0.4 * A}
+        return {k: round(clip(x), 3) for k, x in v.items()}
 
     def status(self) -> str:
         e, c = getattr(self, "explore", 0.2), getattr(self, "commit", 0.1)
