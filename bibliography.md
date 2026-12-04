@@ -313,6 +313,9 @@ Entries are grouped by area. Within each area they are alphabetical.
 - **Bricken, T., et al. (2023). *Towards Monosemanticity: Decomposing Language Models With Dictionary Learning*.** Anthropic.
   - Use: proposed sparse autoencoders on his hidden states.
   - Where: `docs/history/round2.md`.
+- **Warstadt, A., et al. (2020). BLiMP: The Benchmark of Linguistic Minimal Pairs for English.** TACL 8, 377-392.
+  - Use: his network passes a pair when it gives the grammatical sentence the higher log-probability.
+  - Where: `tools/blimp.py` (round 7.1). The data is not included.
 - **Hu, M. Y., et al. (2024). Findings of the Second BabyLM Challenge.** CoNLL 2024, arXiv:2412.05149.
   - Findings: GPT-BERT, a hybrid of causal and masked language modelling, won both tracks. Curriculum learning was largely unsuccessful.
   - Where: `docs/history/round2.md`.

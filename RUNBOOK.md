@@ -50,6 +50,8 @@ The next steps, beyond the population check:
   - `python tools/psyche_score.py runs/<name>`
   - `python tools/budget.py runs/<name>`
   - `python tools/compare_minds.py <a>/hidden_30.pt <b>/hidden_30.pt`
+  - `python tools/blimp.py runs/<name> <blimp_folder> --max 200` (BLiMP's data is not in the repo; download it yourself
+    and check its licence first)
 
 ## 3. Numbers that are judgement, not data
 
