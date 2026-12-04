@@ -74,6 +74,9 @@ TARGETS = {
     # Held out until round 9.1 tuned the path into university to it (enrollment, completion and transfer rates).
     "degree_by_30_na": (0.28, 0.46, "share of North American lives reaching 30 with a university degree", "37.7% of "
                         "US adults 25+ hold a bachelor's degree or higher (US Census Bureau, 2022)"),
+    # Held out until round 9.2 set quitting and relapse from published rates (hardships.QUIT, RELAPSE).
+    "current_smoker_adult": (0.08, 0.16, "share of adult years (yearly sample) smoking now", "11.6% of US adults "
+                             "currently smoke cigarettes (CDC NHIS 2022, MMWR 73(29))"),
 }
 
 
@@ -81,8 +84,9 @@ TARGETS = {
 # reads. Nothing in vegalife/ was set to hit them; they are reported apart, so a pass here is evidence, not fit.
 # Checked 2026-12-04 against the source pages named.
 HELDOUT = {
-    "current_smoker_adult": (0.08, 0.16, "share of adult years (yearly sample) smoking now", "11.6% of US adults "
-                             "currently smoke cigarettes (CDC NHIS 2022, MMWR 73(29))"),
+    # Replaces current smoking (now tuned). Chosen before it was measured; nothing in hardships.py aims at a number.
+    "cannabis_ever": (0.38, 0.62, "share of lives reaching 40 who ever tried cannabis", "50% of US adults say they "
+                      "have tried marijuana (Gallup, July 2023)"),
     "anxiety_lifetime": (0.22, 0.40, "share of lives reaching 60 ever with an anxiety disorder", "31.1% lifetime "
                          "prevalence in US adults (NIMH, from the NCS-R)"),
     # Replaces "degree by 30" (now tuned). He is counted alone at 65+ with no partner and not in a care home; the
@@ -147,6 +151,7 @@ def one(seed: int, max_years: int = 105) -> dict:
         "stress": {k: v for k, v in stress.items()},
         "male": F["sex"] >= 0.5,
         "ace": p.ace.score if p.years >= 18 else None, "depressed": bool(p.mind.had.get("depression")), "phq": phq, "smoke": smoke, "degree30": degree30, "region": p.school.region,
+        "cannabis": p.hardships.counts.get("cannabis", 0) > 0,
         "anxious": bool(p.mind.had.get("anxiety")) or "anxiety" in p.mind.active, "byage": dict(byage),
     }
 
@@ -193,6 +198,7 @@ def rates(rows: list, tw: dict) -> tuple:
         "care_home_65plus": sum(r["home"] for r in rows) / max(1, sum(r["old"] for r in rows)),
         "money_stress_20s": stress(20),
         "money_stress_60s": stress(60),
+        "current_smoker_adult": sum(r["smoke"][0] for r in rows) / max(1, sum(r["smoke"][1] for r in rows)),
         "ace_any": share([r for r in rows if r["ace"] is not None], "ace", lambda r: True)[0],
         "ace_4plus": sum(1 for r in rows if (r["ace"] or 0) >= 4) / max(1, sum(r["ace"] is not None for r in rows)),
         "ace_depression_or": odds_ratio(share(rows, "depressed", lambda r: (r["ace"] or 0) >= 4)[0],
@@ -237,7 +243,7 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
                       "unit": unit, "source": src, "ok": inside, "status": "pass" if inside and a >= lo and b <= hi
                       else "pass, near the edge" if inside else "unsure" if overlap else "fail"})
     held = []
-    hv = {"current_smoker_adult": sum(r["smoke"][0] for r in rows) / max(1, sum(r["smoke"][1] for r in rows)),
+    hv = {"cannabis_ever": share(rows, "cannabis", lambda r: r["years"] >= 40)[0],
           "anxiety_lifetime": share(rows, "anxious", lambda r: r["years"] >= 60)[0],
           "living_alone_65plus": sum(r.get("alone", 0) for r in rows) / max(1, sum(r["old"] for r in rows))}
     for k, (lo, hi, unit, src) in HELDOUT.items():
