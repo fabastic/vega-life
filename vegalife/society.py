@@ -10,7 +10,7 @@ round 10.5; until then treat them as priors:
   tight         Gelfand et al. 2011, tightness-looseness (33 nations)
   welfare       WHO UHC service coverage index; OECD social spending
   law           World Justice Project Rule of Law index
-  violence      UNODC homicide rate per 100,000
+  violence      from the World Bank homicide rate of a representative country (COUNTRY, round 12.4)
   faith         Pew Global Religious Landscape; WVS importance of God
   equal         World Bank Women, Business and the Law
   exam          share of the year's life set by one entrance exam (gaokao, suneung, JEE)
@@ -22,6 +22,7 @@ Its own random generator.
 """
 from __future__ import annotations
 
+import math
 import random
 from typing import Dict, List
 
@@ -93,6 +94,63 @@ SOCIETIES: Dict[str, List[dict]] = {
         S("a New Zealand town", 0.2, tight=0.4, welfare=0.8, law=0.85, violence=0.1, faith=0.3, equal=0.9, same_sex_marriage=True),
         S("a Pacific island village", 0.15, tight=0.75, welfare=0.4, law=0.5, violence=0.25, faith=0.95, equal=0.6, land=True)],
 }
+
+# Round 12.4: each society's representative country, its intentional homicide rate per 100,000 (latest year) and its
+# life expectancy at birth in 2024, read from the World Bank WDI API (VC.IHR.PSRC.P5, SP.DYN.LE00.IN) on 2026-12-04.
+# The country is judgement; its figures are national, so they understate a favela, an inner city or a township.
+COUNTRY = {
+    "a US suburb": ("USA", 5.8, 2023, 78.9),
+    "a US inner city": ("USA", 5.8, 2023, 78.9),
+    "the rural US South": ("USA", 5.8, 2023, 78.9),
+    "a Canadian city": ("CAN", 2.0, 2023, 82.1),
+    "a Brazilian favela": ("BRA", 19.3, 2023, 76.0),
+    "a Mexican city": ("MEX", 24.9, 2023, 75.3),
+    "an Andean village": ("PER", 8.6, 2021, 77.9),
+    "a Caribbean island town": ("JAM", 49.4, 2023, 71.6),
+    "a German city": ("DEU", 0.9, 2023, 80.8),
+    "a southern European town": ("ITA", 0.6, 2023, 84.0),
+    "a British city": ("GBR", 1.1, 2021, 81.4),
+    "a French banlieue": ("FRA", 1.3, 2023, 83.0),
+    "a Nordic city": ("NOR", 0.7, 2023, 83.2),
+    "a northern Nordic town": ("FIN", 1.0, 2023, 82.3),
+    "a Russian provincial town": ("RUS", 6.8, 2021, 73.4),
+    "a Polish city": ("POL", 0.8, 2023, 78.4),
+    "a Balkan town": ("SRB", 1.3, 2023, 76.0),
+    "a Gulf state city": ("SAU", 0.9, 2019, 79.0),
+    "an Egyptian city": ("EGY", 1.3, 2017, 71.8),
+    "an Iranian city": ("IRN", 2.4, 2014, 77.9),
+    "a North African village": ("MAR", 1.7, 2023, 75.5),
+    "Lagos": ("NGA", 15.7, 2023, 54.6),
+    "a rural East African village": ("KEN", 4.9, 2022, 63.8),
+    "a South African township": ("ZAF", 43.7, 2022, 66.3),
+    "rural Bihar": ("IND", 2.8, 2022, 72.2),
+    "an Indian metro": ("IND", 2.8, 2022, 72.2),
+    "a Pakistani city": ("PAK", 4.3, 2023, 67.8),
+    "Dhaka": ("BGD", 2.3, 2018, 74.9),
+    "Seoul": ("KOR", 0.5, 2023, 83.6),
+    "a Japanese city": ("JPN", 0.2, 2023, 84.0),
+    "a Chinese tier-one city": ("CHN", 0.5, 2020, 78.0),
+    "rural China": ("CHN", 0.5, 2020, 78.0),
+    "Manila": ("PHL", 4.3, 2023, 69.9),
+    "Jakarta": ("IDN", 0.3, 2022, 71.3),
+    "a Malaysian town": ("MYS", 0.7, 2023, 76.8),
+    "Singapore": ("SGP", 0.1, 2023, 83.3),
+    "an Australian city": ("AUS", 0.9, 2023, 83.1),
+    "a New Zealand town": ("NZL", 1.5, 2022, 82.0),
+    "a Pacific island village": ("FJI", 2.1, 2023, 67.5),
+}
+NEIGHBOURHOOD = {"a US inner city", "a Brazilian favela", "a French banlieue", "a South African township"}
+
+
+def violence_level(rate: float) -> float:
+    """0 at 0.1 homicides per 100,000 (Singapore), 1 at 50 (Jamaica), on a log scale."""
+    return clip(math.log(max(rate, 0.1) / 0.1) / math.log(500))
+
+
+for _options in SOCIETIES.values():                 # the checked rate replaces the judgement level
+    for _s in _options:
+        _s["violence"] = clip(violence_level(COUNTRY[_s["name"]][1]) + 0.15 * (_s["name"] in NEIGHBOURHOOD))
+
 
 # Events that belong to some societies (round 10.2): key -> (ages from, to, yearly rate, the setting that gates and
 # scales it, text, valence, deltas). Rates are per year among those the setting applies to, judgement.
