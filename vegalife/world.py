@@ -51,7 +51,7 @@ LAYOFF = 0.004          # monthly chance of losing a job before multipliers (nam
 # was 2.1 years against a real 5.4 (NCHS Data Brief 492, 2022); US age-adjusted death rates run 1.40-1.55x higher for
 # men within each race group there. Set from the Gompertz slope: 3.3 more years needs about exp(3.3 * 0.085) = 1.32
 # between the sexes, split evenly so the average stays put. Not yet checked on a population run.
-SEX_HR = 1.15
+SEX_HR = 1.13          # was 1.15 before his own suicide risk carried part of the gap (round 16.3)
 
 GROUPS = {
     "body": ["health", "inflammation", "microbiome", "autoimmune_risk", "methylation_risk", "telomere", "cardio",
