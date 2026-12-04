@@ -79,3 +79,41 @@ def test_group_costs_stack_and_scale_with_the_society():
     p.groups.refresh(p, F)
     assert p.groups.cost > low
     assert Groups(F, 7).hiring() == 1.0
+
+
+def test_partners_follow_orientation_and_marriage_follows_the_law():
+    import random
+    from vegalife.family import FEMALE_NAMES, partner_male
+    from vegalife.society import S
+    F = fx.sample(9, {"sex": 1.0})
+    p = Person(F, 9, Circle(F, 9))
+    r = random.Random(0)
+    p.identity.orientation, p.identity.queer = "straight", False
+    assert not any(partner_male(p, F, r) for _ in range(50))
+    p.identity.orientation, p.identity.queer, p.identity.identifies, p.identity.out = "gay", True, True, True
+    assert all(partner_male(p, F, r) for _ in range(50))
+    p.society.s = S("no marriage", 1.0, same_sex_marriage=False)
+    from vegalife.family import Relative
+    pt = Relative("Theo", "partner", -300, 0.8, joined=0, male=True, cohabiting=True)
+    p.family.people.append(pt)
+    p.age = 30 * 12
+    for _ in range(400):
+        p.family._household(p, F)
+    assert not pt.married
+    assert "Theo" not in FEMALE_NAMES
+
+
+def test_social_transition_changes_the_voice():
+    F = fx.sample(12, {"sex": 1.0})
+    p = Person(F, 12, Circle(F, 12))
+    idt = p.identity
+    idt.trans, idt.kind, idt.identifies, idt.out, idt.rejected, idt.onset = True, "transgender", True, True, False, "puberty"
+    idt.steps = ["told"]
+    p.age = 20 * 12
+    for _ in range(600):
+        idt._transition(p, F)
+        if "social" in idt.steps:
+            break
+    assert "social" in idt.steps and p.female
+    p.note("finds his keys")
+    assert p.history[-1][1] == "finds her keys"
