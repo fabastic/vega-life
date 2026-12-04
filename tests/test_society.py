@@ -202,3 +202,19 @@ def test_world_data_covers_every_society():
     from vegalife.society import COUNTRY
     assert {iso for iso, *_ in COUNTRY.values()} <= set(worlddata.WB)
     assert 1.0 < worlddata.mean("fertility") < 3.0 and worlddata.of("Lagos", "under5") > 100
+
+
+def test_rounds_22_to_26_follow_the_country():
+    soc = Society(fx.sample(1), 1, "Sub-Saharan Africa")
+    soc.name = "Lagos"
+    assert soc.child_hazard() > 0 and soc.sex_ratio() < 1.0          # Nigeria: many child deaths, a small sex gap
+    soc.name = "a US suburb"
+    assert soc.child_hazard() == 0 and abs(soc.sex_ratio() - 1.0) < 1e-9
+    soc.name = "a Russian provincial town"
+    assert soc.sex_ratio() > 1.2                                       # a gap of 10.6 years
+    F = fx.sample(3, {"sex": 0.0})
+    p = Person(F, 3, Circle(F, 3))
+    p.society.name = "an Egyptian city"
+    low = p.women_work(F)
+    p.society.name = "Lagos"
+    assert p.women_work(F) > 1.0 > low
