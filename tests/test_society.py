@@ -117,3 +117,10 @@ def test_social_transition_changes_the_voice():
     assert "social" in idt.steps and p.female
     p.note("finds his keys")
     assert p.history[-1][1] == "finds her keys"
+
+
+def test_arena_can_move_a_life_under_another_society():
+    from vegalife import arena
+    exp = next(x for x in arena.CATALOGUE if x["key"] == "society_swap")
+    assert arena.validate(exp) == []
+    assert arena.validate(dict(exp, modes=["mind"]))
