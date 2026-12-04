@@ -194,6 +194,7 @@ def one(seed: int, max_years: int = 105) -> dict:
         "lgbtq30": lgbtq30, "trans30": trans30, "society": p.society.name, "groups": list(p.groups.member),
         # rounds 27-31
         "kids": sum(1 for x in p.family.people if x.relation == "child"), "under5": p.alive is False and p.years < 5,
+        "diabetes": "type 2 diabetes" in p.illness.done, "alcohol": bool(p.mind.had.get("alcohol use")),   # round 51
         "born": birth_year(F), "lonely": dict(lonely),
         "psy": {"load": round(p.psyche.load(), 3), "approach": round(p.psyche.approach_share(), 3),
                 "status30": next((s_ for a_, s_ in getattr(p.psyche, "statuses", []) if a_ == 30), None),
@@ -348,7 +349,14 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
                 "under5": [round(sum(bool(x.get("under5")) for x in v) / len(v) * 1000, 1), worlddata.of(k, "under5")],
                 "le_men": [round(st.mean(x["years"] for x in men), 1) if men else None, worlddata.of(k, "le_men")],
                 "le_women": [round(st.mean(x["years"] for x in women), 1) if women else None,
-                             worlddata.of(k, "le_women")], "lives": len(v)}
+                             worlddata.of(k, "le_women")], "lives": len(v),
+                # round 51: suicides per 100,000 years lived; diabetes and alcohol misuse ever, against the country's
+                # adult prevalence and litres per head (not like for like: a direction check)
+                "suicide": [round(sum(x["cause"] == "suicide" for x in v if not x["alive"])
+                                  / max(1.0, sum(x["years"] for x in v)) * 1e5, 1),
+                            round((worlddata.of(k, "suicide_men") + worlddata.of(k, "suicide_women")) / 2, 1)],
+                "diabetes": [round(sum(bool(x.get("diabetes")) for x in v) / len(v), 3), worlddata.of(k, "diabetes")],
+                "alcohol": [round(sum(bool(x.get("alcohol")) for x in v) / len(v), 3), worlddata.of(k, "alcohol")]}
 
     by_sex = {"men": collections.Counter(x["cause"] for x in dead if x.get("male")),
               "women": collections.Counter(x["cause"] for x in dead if not x.get("male"))}
@@ -419,9 +427,12 @@ def markdown(rep: dict) -> str:
             if table:
                 out += ["", "## Each society against its country (simulated / country)", "",
                         "| Society | Births per woman | Deaths before 5 per 1,000 | Men's lifespan | Women's lifespan "
-                        "| Lives |", "|---|---|---|---|---|---|"]
+                        "| Suicides per 100,000 | Diabetes ever / adult % | Alcohol misuse ever / litres | Lives |",
+                        "|---|---|---|---|---|---|---|---|---|"]
                 out += [f"| {k} | {v['births'][0]} / {v['births'][1]} | {v['under5'][0]} / {v['under5'][1]} | "
-                        f"{v['le_men'][0]} / {v['le_men'][1]} | {v['le_women'][0]} / {v['le_women'][1]} | {v['lives']} |"
+                        f"{v['le_men'][0]} / {v['le_men'][1]} | {v['le_women'][0]} / {v['le_women'][1]} | "
+                        f"{v['suicide'][0]} / {v['suicide'][1]} | {v['diabetes'][0]} / {v['diabetes'][1]} | "
+                        f"{v['alcohol'][0]} / {v['alcohol'][1]} | {v['lives']} |"
                         for k, v in table.items() if v]
             continue
         if table:

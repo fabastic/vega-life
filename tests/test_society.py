@@ -218,3 +218,15 @@ def test_rounds_22_to_26_follow_the_country():
     low = p.women_work(F)
     p.society.name = "Lagos"
     assert p.women_work(F) > 1.0 > low
+
+
+def test_round_51_health_follows_the_country():
+    from vegalife import worlddata
+    F = fx.sample(5, {"sex": 1.0})
+    p = Person(F, 5, Circle(F, 5))
+    p.society.name = "a Russian provincial town"
+    assert worlddata.ratio(p, "suicide_men", 24.7) > 1.3 and worlddata.ratio(p, "alcohol") > 1.0
+    p.society.name = "a Gulf state city"
+    assert worlddata.ratio(p, "alcohol") < 0.5
+    p.society.name = "a US suburb"
+    assert abs(worlddata.ratio(p, "suicide_men", 24.7) - 1.0) < 1e-9
