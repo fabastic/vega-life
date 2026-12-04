@@ -30,6 +30,8 @@ OUT = ROOT / "runs" / "_population"
 # name: (lo, hi, unit, source). Shares are of lives unless the name says otherwise.
 TARGETS = {
     "life_expectancy": (76.0, 80.0, "years", "US period life expectancy about 78 (CDC NCHS 2023)"),
+    "life_expectancy_men": (72.0, 78.0, "years", "74.8 for US males in 2022 (NCHS Data Brief 492)"),
+    "life_expectancy_women": (77.0, 83.0, "years", "80.2 for US females in 2022 (NCHS Data Brief 492)"),
     "good_mood_months": (0.70, 0.78, "share of adult months", "about 74% report mostly positive days (Gallup)"),
     "ever_married": (0.72, 0.88, "share of lives reaching 45", "about 80% have married by 45 (Pew from Census, 2014; "
                      "Census 2025)"),
@@ -169,6 +171,8 @@ def rates(rows: list, tw: dict) -> tuple:
 
     got = {
         "life_expectancy": st.mean(r["years"] for r in rows),
+        "life_expectancy_men": st.mean([r["years"] for r in rows if r.get("male")] or [0]),
+        "life_expectancy_women": st.mean([r["years"] for r in rows if not r.get("male")] or [0]),
         "good_mood_months": sum(r["good"] for r in rows) / max(1, sum(r["adult"] for r in rows)),
         "ever_married": share(rows, "married", lambda r: r["years"] >= 45)[0],
         "ever_affair": share(rows, "affair", lambda r: r["partnered"])[0],
