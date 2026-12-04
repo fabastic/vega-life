@@ -336,6 +336,29 @@ class Society:
                 self.away_until = 0
                 out.append(self._ev(p, "comes home from working abroad; his children have grown without him", 0.3,
                                     {"felt_loneliness": -0.05}, "home"))
+        partner = p.family.partner(m)
+        kids = any(x.relation == "child" and x.alive and m - x.born < 216 for x in p.family.people)
+        if partner is not None and getattr(partner, "cohabiting", False) and kids:     # round 65: who does the care
+            share = (0.5 + 0.35 * (1 - self.s["equal"])) if not male else (0.5 - 0.35 * (1 - self.s["equal"]))
+            s["allostatic_load"] = clip(s["allostatic_load"] + 0.0004 * (share - 0.5))
+        from . import worlddata
+        poor_country = worlddata.of(self.name, "gdp_ppp", 30000) < 15000
+        if poor_country and 8 <= y < 15 and m % 12 == 0 and F["ses"] < 0.35 and r.random() < 0.15:   # round 66
+            s["academic"] = clip(s["academic"] - 0.03)
+            out.append(self._ev(p, "works in a workshop after school to help the family", -0.3, {"sleep": -0.03},
+                                "child_labour"))
+        if not male and poor_country and self.s["arranged"] > 0.5 and 15 <= y < 18 and m % 12 == 0 \
+                and not partners and r.random() < 0.08 * self.s["arranged"]:                      # round 66
+            from .family import FEMALE_NAMES, NAMES, Relative
+            name = r.choice([n for n in NAMES if n not in FEMALE_NAMES])
+            pt = Relative(name, "partner", m - 12 * r.randint(4, 12), 0.5, joined=m, male=True)
+            pt.married = pt.cohabiting = True
+            p.family.people.append(pt)
+            self.partners_seen += 1
+            p.school.stage = "done"
+            s["schooling"] = 0.0
+            out.append(self._ev(p, f"is married at {int(y)} to {name}, a man she has met once, and leaves school", -0.6,
+                                {"anxiety": 0.08, "autonomy": -0.1}, "early_marriage"))
         if self.s["kin_duty"] and s["employed"] > 0.5 and y >= 20:     # (15.3)
             s["wealth"] = clip(s["wealth"] - 0.001 * self.s["kin_duty"] * s["income"])
             if m % 12 == 0 and r.random() < 0.3 * self.s["kin_duty"]:
