@@ -82,14 +82,14 @@ class Block(nn.Module):
         self.kind = "core"
         self.frozen = False
 
-    def forward(self, x, cos, sin):
+    def forward(self, x, cos, sin, causal: bool = True):
         B, T, C = x.shape
         h = C // HEAD
         q, k, v = self.qkv(self.n1(x)).split(C, dim=2)
         q, k, v = (t.view(B, T, h, HEAD).transpose(1, 2) for t in (q, k, v))
         c, s_ = cos[:T].to(q.dtype), sin[:T].to(q.dtype)
         q, k = rope(q, c, s_), rope(k, c, s_)
-        y = F.scaled_dot_product_attention(q, k, v, is_causal=True)
+        y = F.scaled_dot_product_attention(q, k, v, is_causal=causal)
         x = x + self.proj(y.transpose(1, 2).reshape(B, T, C))
         return x + self.out(F.gelu(self.fc(self.n2(x))))
 
@@ -133,16 +133,17 @@ class Mind(nn.Module):
 
     checkpointing = False           # recompute each block in backward instead of storing its activations
 
-    def forward(self, idx):
+    def forward(self, idx, causal: bool = True):
+        """causal=False lets every position see the whole sequence: used only by the masked objective (mntp_loss)."""
         cos, sin = self._rotary(idx.device)
         x = self.emb(idx)
         if len(self.blocks) and self.blocks[0].frozen:
             x = x.detach()        # hardened input layers: no gradient flows down through them (the head still learns)
         for b in self.blocks:
             if self.checkpointing and self.training and torch.is_grad_enabled():
-                x = torch.utils.checkpoint.checkpoint(b, x, cos, sin, use_reentrant=False)
+                x = torch.utils.checkpoint.checkpoint(b, x, cos, sin, causal, use_reentrant=False)
             else:
-                x = b(x, cos, sin)
+                x = b(x, cos, sin, causal)
         return self.norm(x) @ self.emb.weight.t()
 
     @torch.no_grad()
@@ -339,6 +340,23 @@ def lm_loss(model: Mind, x, y, w=None):
         return ce[y.reshape(-1) != PAD].mean()
     w = w.reshape(-1).float() * (y.reshape(-1) != PAD)
     return (ce * w).sum() / w.sum().clamp(min=1.0)
+
+
+def mntp_loss(model: Mind, x, rate: float, generator=None):
+    """Masked next-byte prediction, the masked half of GPT-BERT (Charpentier & Samuel 2024, BabyLM 2024; arXiv
+    2410.24159). A share `rate` of bytes is hidden (PAD stands in for a mask byte, so the vocabulary is unchanged),
+    the network sees the whole sequence (no causal mask), and the byte at position k+1 is predicted from the output
+    at position k, so the head means the same as in next-byte prediction. Only hidden bytes count in the loss.
+    Whether masked batches use full attention is our reading of the paper's figure, not a sentence it states."""
+    target = x[:, 1:]
+    hide = (torch.rand(target.shape, generator=generator, device="cpu") < rate).to(x.device) & (target != PAD)
+    if not bool(hide.any()):
+        hide[0, 0] = target[0, 0] != PAD
+    inp = x.clone()
+    inp[:, 1:][hide] = PAD
+    logits = model(inp, causal=False)[:, :-1]
+    ce = F.cross_entropy(logits.float().reshape(-1, VOCAB), target.reshape(-1), reduction="none")
+    return ce[hide.reshape(-1)].mean()
 
 
 ANSWER = b"Answer:"

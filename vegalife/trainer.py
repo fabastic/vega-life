@@ -35,7 +35,7 @@ import torch
 
 from . import factors as fx
 from . import growth
-from .model import BOS, Mind, Shape, answer_weights, decode, encode, lm_loss
+from .model import BOS, Mind, Shape, answer_weights, decode, encode, lm_loss, mntp_loss
 from .rlvr import grpo, parse_choice, score_problem, score_scenario
 from .arena import isolate, probe_scenario, reunite
 from . import brainmap as bmod
@@ -79,6 +79,9 @@ DEFAULTS = {
         "temperature": 1.0,
         "lm_batch": 16,
         "lm_seq": 256,
+        # Share of language steps given to masked next-byte prediction (GPT-BERT's hybrid, round 3 A2). 0 keeps
+        # plain next-byte learning, as every run so far has had; their final model used 1 causal to 15 masked.
+        "hybrid_masked_share": 0.0,
         "max_lm_steps_per_month": 24,
         "replay_months": 120,
         "base_lr": 1.5e-3,
@@ -434,8 +437,13 @@ class Life:
             x = torch.stack([buf[i: i + T] for i in ix]).to(self.device)
             y = torch.stack([buf[i + 1: i + T + 1] for i in ix]).to(self.device)
             w = torch.stack([wbuf[i + 1: i + T + 1] for i in ix]).to(self.device)
+            share = float(self.sim.get("hybrid_masked_share", 0.0))
             with self.amp():
-                loss = lm_loss(self.model, x, y, w)
+                if share > 0 and float(torch.rand(1, generator=self.gen)) < share:
+                    rate = 0.30 - 0.15 * min(1.0, self.p.years / 30)        # 30% falling to 15%, as GPT-BERT
+                    loss = mntp_loss(self.model, x, rate, self.gen)
+                else:
+                    loss = lm_loss(self.model, x, y, w)
             backward_step(self.opt, self.model, loss)
             losses.append(float(loss))
         self.cortex.recording = False
