@@ -77,3 +77,20 @@ every change. Rounds that change outcomes are marked ⚑. Country figures come f
 
 ## Commits
 
+All built 2026-12-04, none run. Run order: `RUNBOOK.md` section 6. Commits are in the git log, from `d104302` to `0622fb2`.
+
+## Round 100: the audit
+
+The audit covers rounds 9–99, sorted by what stands behind each part.
+
+| Kind | Parts | What stands behind them |
+|---|---|---|
+| **Checked against data** | smoking quit and relapse rates; university path; held-out targets; suicide rate and sex ratio; per-society life expectancy, child deaths, fertility, women's work, tertiary, sex gap, suicide, alcohol, diabetes, unemployment, internet, health spending, Gini, poverty | MMWR 73(29), Hughes 2008, NCES, CCRC, Pew, NIDCD, Rein 2022, NIDCR, NCHS DB 492 and 572, Gallup, Williams, World Bank WDI (read on the day) |
+| **Directions from literature, sizes judgement** | schemas, coping, distortions, resilience measure, identity status, attachment, defences, meaning, generativity, values, maturation, emotion regulation, self-esteem, warming, Gottman link | named in each docstring; listed by `tools/ledger.py` |
+| **Pure judgement** | society levels other than violence; customs; group costs; pension and coresidence; crime and divorce slopes; child labour and early marriage; remittances; exercise and diet terms | the ledger and `RUNBOOK.md` section 3 and 6 |
+| **Built, tested only on synthetic data** | feature dictionary and naming; compare minds; age, schema and psyche probes; speech and recall; repeat agreement; answer scoring; data budget | need a trained life past 18 on this code |
+| **Not built** | a place probe across lives; official regional aggregates; tobacco and UHC by country (not served); pronouns beyond he/she/they | — |
+
+**Test state:**
+- **Round 50 code:** the full suite gave 260 passed and 2 failed. Both failures came from mid-run loading while files were being edited, and both pass on rerun.
+- **After round 50:** the round tests, the consistency tests and the tooling tests pass. The full suite has not been rerun since round 50.
