@@ -3,6 +3,8 @@
 > **Content note.** The simulated lives include suicide, self-harm, sexual abuse, violence, overdose, prejudice, child
 > marriage and child labour, described factually and without methods. They are simulated people, not real ones.
 
+**What has been done, round by round:** [docs/history/README.md](docs/history/README.md).
+
 A language model that is born, not spawned. It starts as a ~0.5M-parameter byte-level transformer with random
 weights. It hears the language around it, faces what each stage of life throws at it, and learns from every
 situation through reinforcement learning from verifiable rewards. Its network grows with age, to about 1B
