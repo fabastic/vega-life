@@ -76,3 +76,21 @@ def test_heavy_schemas_carry_a_larger_load_into_the_depression_hazard():
     heavy.schema.update({"defectiveness": 0.8, "social isolation": 0.7, "abandonment": 0.6})
     assert heavy.load() > light.load()
     assert mental.DEP_TRIGGERS["schemas"] > 0
+
+
+def test_identity_status_distortions_and_resilience():
+    ps = Psyche(2)
+    ps.explore, ps.commit = 0.1, 0.1
+    assert ps.status() == "diffusion"
+    ps.commit = 0.6
+    assert ps.status() == "foreclosure"
+    ps.explore, ps.commit = 0.6, 0.1
+    assert ps.status() == "moratorium"
+    ps.commit = 0.6
+    assert ps.status() == "achievement"
+    ps.schema["vulnerability"] = 1.0
+    for _ in range(5):
+        ps._distort()
+    assert ps.distortions == {"catastrophising": 5} and ps.last_distortion
+    ps.blows = [[30.0, 0.6, 2, True], [31.0, 0.6, 8, True], [32.0, 0.6, 24, True]]
+    assert ps.resilience() == {"resilient": 0.333, "recovered": 0.333, "chronic": 0.333, "blows": 3}
