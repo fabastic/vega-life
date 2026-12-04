@@ -305,6 +305,7 @@ class Society:
                                 -0.3, {"felt_loneliness": 0.1, "allostatic_load": 0.02}, "abroad"))
         if self.away_until:
             s["wealth"] = clip(s["wealth"] + 0.0015)
+            p.apply({"loneliness": 0.02}, fades=True)       # missing home, month after month (it fades, so it holds)
             if m >= self.away_until:
                 self.away_until = 0
                 out.append(self._ev(p, "comes home from working abroad; his children have grown without him", 0.3,
