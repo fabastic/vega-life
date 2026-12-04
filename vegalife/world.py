@@ -44,6 +44,7 @@ from . import traits
 from .society import Society
 from .identity import Identity
 from .groups import Groups
+from .psyche import Psyche
 
 LAYOFF = 0.004          # monthly chance of losing a job before multipliers (named for the sweep, round 9.5)
 # Men's all-cause hazard over women's, beyond what their diseases already carry (round 9.6). With diseases alone the gap
@@ -146,7 +147,7 @@ class Person:
         self._new_parts(F, seed)
 
     PARTS = ("school", "mind", "online", "bonds", "prejudice", "seasons", "illness", "hormones", "hardships", "economy",
-             "surroundings", "beliefs", "others", "unconscious", "drives", "society", "identity", "groups")
+             "surroundings", "beliefs", "others", "unconscious", "drives", "society", "identity", "groups", "psyche")
 
     def _new_parts(self, F: FactorSet, seed: int) -> None:
         """School as it runs where he lives, his mental health, his phone, how each relationship goes, and the
@@ -202,6 +203,8 @@ class Person:
             self.prejudice.out = self.identity.out
         if not hasattr(self, "groups"):
             self.groups = Groups(F, seed, self.society)                # the groups he belongs to (10.4)
+        if not hasattr(self, "psyche"):
+            self.psyche = Psyche(seed)                                 # schemas, coping, his story (round 11)
         if not hasattr(self, "residence"):
             self.residence = "home"                                    # or "care_facility" (seasons.py)
 
@@ -555,6 +558,7 @@ class Person:
                   + self.identity.step(self, F) + self.groups.step(self, F)):
             self.note(h["text"], h["valence"], h["arousal"], who=h["who"], key=h["key"], deltas=h["deltas"])
         self.ace.step(self)                    # adverse childhood experiences, after this month's family events (ace.py)
+        self.psyche.step(self, F)              # what this month's events teach him about himself (psyche.py)
         bright = self.chem.step(self, F, self.family, self.work)    # the month's chemistry, and its best moment
         if bright:
             self.note(bright["text"], bright["valence"], bright["arousal"], who=bright["who"], key="joy",
