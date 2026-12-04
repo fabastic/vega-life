@@ -151,3 +151,11 @@ Built, not run. All of these change his life and need the population check:
   - about 2 active at 60
 - **Grief after losses** (`9251518`): resilience is now read from the course his grief actually took, beside the mood measure. On 12 lives it was 57% resilient, 35% recovering and 8% prolonged, close to the pattern Bonanno reported.
 - **Wording** (`1dff4f2`): the daily cannabis line now states what happens, not a verdict.
+
+**The hybrid objective (round 3 A2), built off** (`git log --grep "Hybrid objective"`):
+- **What it is:** GPT-BERT's masked next-byte prediction (Charpentier & Samuel 2024, arXiv 2410.24159, read on the arXiv page), beside plain next-byte prediction, in the same network:
+  - a share of language steps hides 30% of bytes, falling to 15% by 30, with PAD standing in for the mask
+  - those steps let attention see the whole sequence
+  - the byte at k+1 is predicted from position k
+- **What is not settled:** the paper does not say in words that masked batches use full attention; that is our reading of its figure. It reports beating the 2023 winner, not winning 2024.
+- **To try it:** set `"sim": {"hybrid_masked_share": 0.94}` in a new life's config (their final model's 1 causal to 15 masked), and compare it with a plain life on the same seed. The default is 0, so no existing run changes.

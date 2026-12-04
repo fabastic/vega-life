@@ -208,6 +208,7 @@ Built, not run. All of these change his life and need the population check:
   - about 2 active at 60
 - **Grief after losses** (`9251518`): resilience is now read from the course his grief actually took, beside the mood measure. On 12 lives it was 57% resilient, 35% recovering and 8% prolonged, close to the pattern Bonanno reported.
 - **Wording** (`1dff4f2`): the daily cannabis line now states what happens, not a verdict.
+- **The hybrid objective** (round 3 A2): GPT-BERT's masked next-byte prediction, off by default (`hybrid_masked_share`).
 
 ---
 
