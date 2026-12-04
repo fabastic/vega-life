@@ -143,8 +143,8 @@ function stepText(s){const d=s.do,rep=s.every?` every ${s.every} mo to ${s.until
  else if(d==='probe')t=`probe ${s.name}: ${s.situation}`;
  return `<li><span>m${s.at}</span><div><em>${esc(t)}</em>${esc(rep)}</div></li>`}
 function showList(){const q=$('q').value.toLowerCase();const xs=CAT.experiments.filter(x=>(x.title+' '+x.key+' '+x.source+' '+x.summary).toLowerCase().includes(q));
- const g={both:[],mind:[],population:[]};xs.forEach(x=>g[x.modes.length>1?'both':x.modes[0]].push(x));
- const lab={both:'Either way',mind:'Needs the trained mind',population:'Simulated lives only'};
+ const g={societies:[],both:[],mind:[],population:[]};xs.forEach(x=>g[/^(swap_|society_swap)/.test(x.key)?'societies':x.modes.length>1?'both':x.modes[0]].push(x));
+ const lab={societies:'Societies compared',both:'Either way',mind:'Needs the trained mind',population:'Simulated lives only'};
  $('list').innerHTML=Object.entries(g).filter(([,v])=>v.length).map(([k,v])=>`<h3>${lab[k]}</h3>`+v.map(x=>
   `<button data-k="${x.key}" class="${CUR&&CUR.key===x.key?'on':''}">${esc(x.title)}<small>${esc(x.year)}</small></button>`).join('')).join('')||'<p class="empty">Nothing matches.</p>';
  document.querySelectorAll('#list [data-k]').forEach(b=>b.onclick=()=>pick(b.dataset.k))}
