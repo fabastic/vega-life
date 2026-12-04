@@ -69,3 +69,21 @@ Round 9.6 closed the lifespan gap between the sexes with one hazard ratio. This 
 
 ## Commits
 
+All built 2026-12-04; none run on the population check yet. Run in this order after round 13's commits (`round12.md`):
+
+| Round | Commits | What to watch, and what is judgement |
+|---|---|---|
+| fixes | `cd37602`, `92b5899` | A life resumed from older code keeps the orientation older code drew; subjugation is fed only by a strict home and plain words of control. |
+| 14 | `17f81d8`, `2f037ba` | Mortality by society: `Society.mortality()` is exp(0.085 × (76.3 − the country's life expectancy)). It runs from about 6.3× hazard in Lagos to 0.52× in a Japanese city, with zero mean in log terms. The overall average shifts a little: by Jensen, the mean hazard goes up. Expect per-society life expectancy to move toward its country, and the region effects already in `world.py` to double-count part of it. Unemployment benefit is 0.003 × welfare (judgement). |
+| 15 | `ac3bea0`, `cf3d9a6` | Arranged marriage, dowry, work abroad, kin duty and withdrawal. The rates and the society each belongs to are judgement (`society.CUSTOMS`). Watch `ever_married` in South Asia: arranged marriages wed at once. |
+| 16 | `4561dc9`, `083ba31`, `60a1821`, `a3f1ca1` | His own suicide risk, with `hardships.SUICIDE = 7e-6` set so the average adult lands near 14 per 100,000 a year (estimated on 12 lives: 11.3 at 5.5e-6). Men's risk is 4× women's (NCHS Data Brief 572: 22.3 against 5.6 in 2024). New targets are the share of deaths (1.6%) and men's share of suicides (80%). Accidents lean male about 2.5× (not checked). `SEX_HR` drops to 1.13. |
+| 17 | `70c3261` | Identity status (Marcia), cognitive distortions and measured resilience. On 8 lives the statuses ran diffusion → moratorium → achievement, but resilience read as about 90% "resilient": mood in the model returns fast after blows. Bonanno's figure for real people after loss is lower, so this is a finding about the model's mood dynamics, not tuned away. |
+| 18 | `577813d`, `f33b6e0`, `41a3a6a` | `population.py N --blocks 5`, `tools/sources.py` and `tools/predict.py N`. Each is tested on synthetic or tiny inputs only. |
+| 19 | `4137364`, `5c16779` | The `family_acceptance`, `ace_dose` and `structural_costs_off` experiments, in population mode. Run them from the arena page. |
+| 20 | `79483b4`, `08a94ce`, `8e404c4`, `c962e94` | "They" for non-binary lives after social transition. The verb agreement is a heuristic and will miss some irregular lines. The identity timeline is on the life page. |
+
+**Still open after round 20:**
+- The per-society levels other than violence are still judgement.
+- Which causes carry the rest of the male excess, beyond suicide.
+- Scoring his network's own story and answers needs a trained life that has reached 18.
+- Nothing from rounds 9–20 has been through the population check; that is tomorrow's run.

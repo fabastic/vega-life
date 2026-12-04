@@ -171,5 +171,5 @@ Today's work is code only. To see which change moved which rate, run the populat
    money stress and the depression triggers already count them.
 4. **Round 11:** `c553a15` (psyche in the monthly step) and `4b8d77a` (schema thoughts). Coping moves anxiety and
    allostatic load a little; expect small shifts in depression.
-5. **Rounds 12-13:** the commits listed in `round12.md`, in order.
+5. **Rounds 12-13:** the commits listed in `round12.md`, in order; then **rounds 14-20** in `round14.md`.
 6. **Overnight:** `python tools/check_all.py --sweep 400` runs the full tests, the population check and the 9.5 sweep.
