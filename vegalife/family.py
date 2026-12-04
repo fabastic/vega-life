@@ -489,11 +489,16 @@ class Family:
             out.append({"text": f"becomes {parent} baby {name} is born", "valence": 0.9, "arousal": 0.95,
                         "who": [name], "key": "child", "deltas": d})
         elif self.expecting is None and 18 <= y < 46:
+            soc = getattr(p, "society", None)          # round 23: the country's births per woman against the average
+            from . import worlddata
+            births = worlddata.of(soc.name, "fertility", 1.8) if soc else 1.8
+            births_mean = worlddata.mean("fertility")
             chose = s["children"] >= 0.5 and not kids                    # he decided to have a child (scenarios)
             if chose:
                 chance = 0.12 * (0.3 + s["fertility"])
-            elif partner and len(kids) < 3:
-                chance = 0.035 * (0.3 + s["fertility"]) * (1.0 - 0.45 * len(kids)) * (0.4 + F["partner_support"])
+            elif partner and len(kids) < (5 if births > 2.5 else 3):
+                chance = 0.035 * (0.3 + s["fertility"]) * max(0.1, 1.0 - 0.45 * len(kids) * 2.0 / births) \
+                    * (0.4 + F["partner_support"]) * births / births_mean
             else:
                 chance = 0.0
             if not hasattr(self, "subfertile"):
