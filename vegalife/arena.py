@@ -53,7 +53,8 @@ from .society import SOCIETIES
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "runs" / "_arena"
-STEP_KINDS = ("factor", "state", "restore", "remove", "friend", "isolate", "reunite", "letter", "probe", "society")
+STEP_KINDS = ("factor", "state", "restore", "remove", "friend", "isolate", "reunite", "letter", "probe", "society",
+              "identity", "ace", "groups_off")        # round 19: population mode only
 ABLATIONS = ("conscience", "memory", "replay", "beliefs", "implicit", "drives", "tom")
 MEASURES = ["wellbeing", "mood", "anxiety", "felt_loneliness", "attachment", "resilience", "nihilism", "grief",
             "cortisol", "identity_crisis", "autonomy", "health", "aggression", "grudge", "sleep"]
@@ -148,6 +149,16 @@ def X(key, title, year, source, summary, arms, months=12, start=30.0, fidelity="
     return {"key": key, "title": title, "year": year, "source": source, "summary": summary, "months": months,
             "start_age": start, "fidelity": fidelity, "modes": list(modes), "arms": arms,
             "measures": measures or MEASURES}
+
+
+def Ident(at, accept):
+    """He is gay (or lesbian), has named it and tells his family now; they accept or reject (round 19.1)."""
+    return {"at": at, "do": "identity", "accept": bool(accept)}
+
+
+def Ace_(at, n):
+    """n adverse childhood experiences land this month (round 19.2)."""
+    return {"at": at, "do": "ace", "n": int(n)}
 
 
 def Soc(at, name):
@@ -472,6 +483,18 @@ CATALOGUE: List[dict] = [
       "Someone close keeps telling him that what he remembers did not happen.",
       [CONTROL, A("gaslit", L(0, "His partner", "That never happened. You are remembering it wrong again.", -0.5, 1, 11))],
       months=12),
+    X("family_acceptance", "Family acceptance", 2009, "Ryan et al. 2009 (direction only, not page-checked); Meyer 2003",
+      "At 16 he comes out to his family. In one arm they accept him, in the other they reject him.",
+      [A("accepted", Ident(0, True)), A("rejected", Ident(0, False))], months=120, start=16.0, modes=("population",),
+      measures=MEASURES + ["allostatic_load", "schema_load"]),
+    X("ace_dose", "Adversity and schemas", 1998, "Felitti et al. 1998; Young et al. 2003",
+      "At 6, four adverse childhood experiences, or none; followed to 36.",
+      [CONTROL, A("four_aces", Ace_(0, 4))], months=360, start=6.0, modes=("population",),
+      measures=MEASURES + ["allostatic_load", "schema_load", "approach_coping"]),
+    X("structural_costs_off", "Structural costs off", 2026, "Round 10.4 groups.py (an ablation)",
+      "The same lives with the structural costs of the groups they belong to switched off, from birth to 50.",
+      [CONTROL, A("no_structural_costs", {"at": 0, "do": "groups_off"})], months=600, start=0.0,
+      modes=("population",), measures=MEASURES + ["allostatic_load", "employed"]),
     X("society_swap", "Two societies", 2026, "Round 13.3; society.py, violence from World Bank homicide rates",
       "The same child from birth under the rules of a Nordic city or a US inner city. His region, faith, schooling "
       "and what his identity may say stay his own; the society's events, law and group costs change.",
@@ -517,8 +540,8 @@ def validate(exp: dict) -> List[str]:
                 errs.append(f"{n}: unknown state {[k for k in s['set'] if k not in keys]}")
             elif d == "society" and not any(s.get("name") == o["name"] for v in SOCIETIES.values() for o in v):
                 errs.append(f"{n}: unknown society {s.get('name')!r}")
-            elif d == "society" and "mind" in exp.get("modes", []):
-                errs.append(f"{n}: a society step runs in population mode only")
+            elif d in ("society", "identity", "ace", "groups_off") and "mind" in exp.get("modes", []):
+                errs.append(f"{n}: a {d} step runs in population mode only")
             elif d == "probe" and not (s.get("situation") and 2 <= len(s.get("choices", [])) <= 4):
                 errs.append(f"{n}: a probe needs a situation and 2-4 choices")
             elif d == "probe":
@@ -596,6 +619,26 @@ class SimLife:
         elif d == "society":
             p.society.s = dict(next(o for v in SOCIETIES.values() for o in v if o["name"] == s["name"]))
             p.society.name = s["name"]
+        elif d == "identity":
+            idt = p.identity
+            idt.orientation = "gay" if self.F["sex"] >= 0.5 else "lesbian"
+            idt.queer = idt.identifies = idt.out = True
+            idt.rejected = not s["accept"]
+            for b in p.bonds.bonds.values():
+                if b.relation in ("mother", "father") and idt.rejected:
+                    b.conflict, b.trust = min(1.0, b.conflict + 0.35), max(0.0, b.trust - 0.25)
+            p.prejudice.queer, p.prejudice.out, p.prejudice.closeted = True, True, False
+            p.note("comes out to his family, and they " + ("hug him" if s["accept"] else "do not take it well"),
+                   0.8 if s["accept"] else -0.6, 0.9, key="out")
+        elif d == "ace":
+            from .ace import CATS
+            for k in [c for c in CATS if c not in p.ace.had][:s["n"]]:
+                p.ace.had.append(k)
+                text, deltas = CATS[k][1], CATS[k][2]
+                p.apply(deltas, fades=True)
+                p.note(text, -0.8, 0.8, key="ace", deltas=deltas)
+        elif d == "groups_off":
+            p.groups.off = True
         elif d == "reunite":
             reunite(self.circle)
         elif d == "letter":
@@ -608,7 +651,8 @@ class SimLife:
 def sample(life: SimLife, measures: List[str]) -> Dict[str, float]:
     out = {}
     for m in measures:
-        out[m] = life.p.wellbeing() if m == "wellbeing" else float(life.p.s.get(m, float("nan")))
+        out[m] = life.p.wellbeing() if m == "wellbeing" else life.p.psyche.load() if m == "schema_load" \
+            else life.p.psyche.approach_share() if m == "approach_coping" else float(life.p.s.get(m, float("nan")))
     return out
 
 
