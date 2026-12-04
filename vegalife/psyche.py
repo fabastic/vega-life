@@ -118,7 +118,7 @@ THOUGHT = {
 # What feeds each schema: event keys (or words in the event) and state levels. Judgement, to be checked against the
 # schema measures in round 11's tests and the population report.
 EVENT_FEED = {
-    "abandonment": ("divorce", "breakup", "own_divorce", "loss", "estranged", "abandoned"),
+    "abandonment": ("divorce", "breakup", "own_divorce", "death", "estranged", "abandoned"),   # "loss" was never emitted
     "mistrust": ("affair", "betray", "abuse", "hit at home", "sexually abused", "assault"),
     "emotional deprivation": ("too unwell in their mind", "worthless"),
     "defectiveness": ("worthless", "bullied", "prejudice", "do not take it well"),
@@ -290,7 +290,11 @@ class Psyche:
     # ------------------------------------------------------------------ identity status, distortions, resilience
     def _identity(self, p, F) -> None:
         s, keys = p.s, {h.get("key", "") for h in p.happenings}
-        tried = len(keys & {"partner", "study", "work", "moving_in", "emigrated", "faith", "identity", "out", "abroad"})
+        texts = " ".join(h.get("text", "") for h in p.happenings)
+        # Keys as the modules emit them (an audit found "abroad", "emigrated" and "faith" never arrive as keys), plus
+        # the texts of leaving the country and of faith found or lost.
+        tried = len(keys & {"partner", "study", "work", "moving_in", "identity", "out", "move"}) \
+            + sum(w in texts for w in ("a new life in", "contract work abroad", "faith", "converts", "believe"))
         explore = 0.5 * s["openness"] + 0.8 * s.get("identity_crisis", 0.0)
         bonds = getattr(p, "bonds", None)
         married = any(x.relation == "partner" and x.married and not x.gone for x in p.family.people)

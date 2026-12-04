@@ -67,3 +67,20 @@ def test_after_emigrating_every_part_follows_him():
     assert "migrant" in p.groups.member
     from vegalife.mental import STIGMA
     assert p.hardships.region == there and p.mind.stigma == STIGMA.get(there, 0.4)
+
+
+def test_the_psyche_listens_for_keys_the_modules_emit():
+    """Generativity and identity status once waited for event keys no module emits; keep the listened-for keys real."""
+    import collections
+    from vegalife.psyche import EVENT_FEED
+    keys = collections.Counter()
+    for seed in range(900, 915):
+        F = fx.sample(seed)
+        p = Person(F, seed, Circle(F, seed))
+        while p.alive and p.age < 70 * 12:
+            p.step_month(F)
+            keys.update(h.get("key", "") for h in p.happenings)
+            p.happenings.clear()
+    for listened in ("partner", "study", "work", "moving_in", "identity", "out", "move", "divorce", "death",
+                     "breakup", "estranged"):
+        assert listened in keys, f"psyche listens for '{listened}', which nothing emitted in 15 lives"
