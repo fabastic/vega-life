@@ -117,6 +117,7 @@ DISTORTION = {"vulnerability": ("catastrophising", "This is going to end in disa
 # rise, neuroticism falls). The simulator had none (24 lives: C 0.431 to 0.436). Totals over the 40 years, about half
 # a standard deviation for C; the sizes are judgement, the directions are the paper's (not checked on a source page).
 MATURE = {"conscientiousness": 0.075, "agreeableness": 0.045, "neuroticism": -0.06}
+AVOID_WEAR = 0.0005      # allostatic load per avoidance (2026-12-04: 0.002 saturated the load by 12); judgement
 STATUSES = ("diffusion", "foreclosure", "moratorium", "achievement")
 CONTROLLABLE = ("work", "school", "money", "debt", "exam", "argue", "conflict", "job")
 
@@ -219,7 +220,7 @@ class Psyche:
             self.v_approach += 0.1 * (reward - self.v_approach)
         else:
             s["anxiety"] = clip(s["anxiety"] - 0.015)                       # relief now
-            s["allostatic_load"] = clip(s["allostatic_load"] + 0.0005)     # wear later, not in what he learns from
+            s["allostatic_load"] = clip(s["allostatic_load"] + AVOID_WEAR)  # wear later, not in what he learns from
             self.v_avoid += 0.1 * (0.3 - self.v_avoid)
         self.coped = (self.coped + [int(approach)])[-200:]
 

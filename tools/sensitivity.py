@@ -38,6 +38,14 @@ KNOBS = {
     "trigger: neuroticism": ("vegalife.mental", "DEP_TRIGGERS", ("neuroticism",), "depression log-hazard per unit"),
     "trigger: unemployed": ("vegalife.mental", "DEP_TRIGGERS", ("unemployed",), "depression log-hazard"),
     "trigger: schemas": ("vegalife.mental", "DEP_TRIGGERS", ("schemas",), "depression log-hazard per unit of load"),
+    # Round 55: the judgement constants of rounds 14-53.
+    "suicide base": ("vegalife.hardships", "SUICIDE", None, "monthly suicide hazard before risk factors"),
+    "coping wear": ("vegalife.psyche", "AVOID_WEAR", None, "allostatic load per avoidance"),
+    "maturation: conscientiousness": ("vegalife.psyche", "MATURE", ("conscientiousness",), "rise from 20 to 60"),
+    "maturation: neuroticism": ("vegalife.psyche", "MATURE", ("neuroticism",), "fall from 20 to 60"),
+    "group cost: lower caste": ("vegalife.groups", "GROUPS", ("lower caste", 0), "structural cost"),
+    "group cost: disabled": ("vegalife.groups", "GROUPS", ("disabled", 0), "structural cost"),
+    "sex hazard ratio": ("vegalife.world", "SEX_HR", None, "men's hazard over women's"),
     "layoff rate": ("vegalife.world", "LAYOFF", None, "monthly chance of losing a job"),
     "separation, first 10 years": ("vegalife.family", "SPLIT_EARLY", None, "monthly chance a partner leaves"),
 }
