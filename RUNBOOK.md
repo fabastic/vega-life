@@ -1,0 +1,85 @@
+# Run book: checking rounds 9–50
+
+Rounds 9–50 were built on 2026-12-04 as code and tests only. No population check has run on anything after `6d024a8`.
+This file says what to run, in what order, what each step should move, and which numbers are judgement rather than
+data. Round details are in `round9.md`, `round12.md`, `round14.md` and `round21.md`.
+
+## 1. The quick way (one night)
+
+```
+python tools/check_all.py --sweep 400
+```
+
+This runs the full tests, the 400-life population check and the 9.5 sweep, written to `runs/_checks/latest.md`. It
+tells you where the code stands now, but not which round moved which rate.
+
+## 2. The careful way (commit by commit)
+
+To keep the main checkout untouched, run each commit in its own worktree:
+
+```
+git worktree add ../vl-check <commit>
+cd ../vl-check
+python tools/population.py 400
+cd ../vega-life
+git worktree remove ../vl-check
+```
+
+| Step | Commit | Rounds | Expect |
+|---|---|---|---|
+| 0 | `6d024a8` | 9.1–9.2 (measured) | 28 of 31 targets inside their range; cancer deaths 24.7% ("unsure"). |
+| 1 | `34dbf49` | 9.3–9.6 | Cancer deaths back under 24%; the sex gap 4–7 years; six held-out rates. |
+| 2 | `c6798c9` | 10 | Depression and allostatic load may rise: identity and group costs add load. |
+| 3 | `4b8d77a` | 11 | Small shifts in depression from coping. |
+| 4 | `450010d` | 12 | Life expectancy by society against its country: expect fails, since mortality was not yet by society. |
+| 5 | `f37b56d` | 13–20, with the two fixes | Lagos and Nigeria-like societies should fall toward their countries; the suicide share near 1.6%. |
+| 6 | `bc42e56` | 21–26 | Births per woman and deaths before 5 by society move toward their countries; the Russian sex gap widens. |
+| 7 | `96388af` | 32–37 | Conscientiousness and agreeableness rise and neuroticism falls with age. Watch depression: neuroticism feeds it. |
+| 8 | `HEAD` | everything | Then run `python tools/population.py 400 --blocks 5` for the spread between seed blocks. |
+
+The next steps, beyond the population check:
+- **Predict held-out lives:** `python tools/predict.py 400` gives an AUC for depression and break-ups.
+- **The arena experiments,** from the arena page or `arena.py`:
+  - `society_swap`
+  - `family_acceptance`
+  - `ace_dose`
+  - `structural_costs_off`
+  - `coping_practice`
+  - `work_abroad`
+- **Once a life has run past 18 on this code,** score his own answers and the dictionary:
+  - `python tools/psyche_score.py runs/<name>`
+  - `python tools/budget.py runs/<name>`
+  - `python tools/compare_minds.py <a>/hidden_30.pt <b>/hidden_30.pt`
+
+## 3. Numbers that are judgement, not data
+
+These are the first places to look when a rate fails:
+
+| Where | Value | Why it is there |
+|---|---|---|
+| `illness._wear` cancer base | 0.26 (was 0.33) | Offsets the longer smoking from 9.2. Set by arithmetic. |
+| `world.SEX_HR` | 1.13 | The sex gap left after named causes; from the Gompertz slope. |
+| `mental.DEP_TRIGGERS["schemas"]` | 0.8 | Schemas feed depression (Bishop 2022 seen only in search results). |
+| `identity.DISPOSITION`, `TRANS`, `BROTHER_OR` | 0.22, 0.03, 1.33 | Set so the most open generation lands near Gallup and Williams. Birth order not checked. |
+| `groups.GROUPS` | costs 0–0.6 | The structural cost of each membership. |
+| `society.SOCIETIES` levels | 0–1 | All except violence, which follows World Bank homicide rates. |
+| `society.CUSTOMS` | rates | Arranged marriage, dowry, work abroad, kin duty, withdrawal. |
+| `hardships.SUICIDE` risk weights | 6 (depression), 1.5 (alcohol), 2 (hopelessness) | The base rate matches the US; the weights are judgement. |
+| `psyche` rates | various | Schema learning, coping wear 0.0005, attachment cut-offs, maturation sizes (`MATURE`). |
+| `world.LAYOFF`, `family.SPLIT_EARLY` | 0.004, 0.003 | Older calibration, now named for the sweep. |
+
+## 4. Known failures to expect
+
+- **Cannabis ever tried, held out:** 34% against Gallup's 50% of US adults. The sample covers all regions.
+- **Life expectancy by society:** some societies will still miss. Mortality by society is a uniform multiplier plus child deaths, and the region effects in `world.py` overlap with it.
+- **Resilience reads about 90% "resilient":** mood in the model recovers fast. This is a finding about the model, not a target.
+
+## 5. Resuming an existing life
+
+A life saved before these rounds, such as `runs/vega-10`, gains every new part when resumed:
+- society
+- identity, which keeps the orientation older code drew
+- groups
+- psyche
+
+From the resume point on, that life follows this code, so it is no longer the same life it would have been.

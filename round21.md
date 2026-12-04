@@ -43,3 +43,16 @@ not set from data.
 
 ## Commits
 
+All built 2026-12-04, none run. The order to run them, and what each should move, is in `RUNBOOK.md`.
+- **Rounds 21-26:** `9d86f44`, `f6cee3d`, `b4c4892`, `d2ac853`, `ebeff71`, `bc42e56`.
+- **Report v3 (27-31):** `ddb5b82`.
+- **Psyche (32-37):** `96388af`, `23956d1`.
+  - The model had no personality maturation (24 lives: conscientiousness 0.431 to 0.436 from 20 to 60), so round 37 added a drift (`psyche.MATURE`).
+  - Avoidant attachment came out at 4%, so its weight was raised (judgement).
+- **Loneliness by decade and status fields (38-39):** `bec9689`, `2f839f8`.
+- **Network tools (40-45):** `fdffa23`, `9aed49b`, `936c055`, `c3d451d`, `2fec789`. A place probe needs many lives, so only the age probe is built.
+- **Experiments (46-47):** `47cc57b`, `af14838`. Loneliness while abroad had been recomputed away, so it is now applied monthly.
+- **The rest:**
+  - life page (48): `d4f4295`, checked on a local preview
+  - bibliography (49): `92c5b58`
+  - run book (50): `RUNBOOK.md`
