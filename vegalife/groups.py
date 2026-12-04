@@ -73,6 +73,8 @@ class Groups:
 
     def hiring(self) -> float:
         """Structural barriers to being hired, on top of prejudice.callback (1 = none)."""
+        if getattr(self, "off", False):
+            return 1.0
         keep = 1.0
         for g in self.member:
             keep *= 1 - GROUPS[g][1]
@@ -83,6 +85,8 @@ class Groups:
             self.refresh(p, F)
             self.seen = True
         s = p.s
+        if getattr(self, "off", False):             # switched off by an arena ablation (round 19.3)
+            return []
         s["allostatic_load"] = clip(s["allostatic_load"] + 0.0006 * self.cost)
         give = max((GROUPS[g][2] for g in self.member), default=0.0)
         if give:
