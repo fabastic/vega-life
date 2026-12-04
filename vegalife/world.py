@@ -42,6 +42,7 @@ from .timeline import Timeline
 from .genome import Genome
 from . import traits, worlddata
 from .society import Society
+from .timeline import birth_year as timeline_birth_year
 from .identity import Identity
 from .groups import Groups
 from .psyche import Psyche
@@ -201,6 +202,10 @@ class Person:
         if not hasattr(self, "society"):
             self.society = Society(F, seed, self.school.region)        # the rules where he lives (round 10.1)
             self.society.partners_seen = sum(x.relation == "partner" for x in self.family.people)   # resumed lives
+            if self.age == 0:                           # round 58: faith from the society too, and fading by generation
+                born = timeline_birth_year(F)
+                self.hardships.faith = max(0.0, min(1.0, self.hardships.faith
+                                                    + 0.5 * (self.society["faith"] - 0.55) - 0.004 * (born - 1980)))
         if not hasattr(self, "identity"):                              # orientation and gender identity (10.3)
             self.identity = Identity(F, seed, self.school.region, self.society, self.family, self.age)
             if self.age > 0:                                           # resumed from older code: keep who he was
