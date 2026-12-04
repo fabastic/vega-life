@@ -412,6 +412,10 @@ class Person:
         if self.tertiary_until and self.age == self.tertiary_until and not self.school.dropped_out:
             s["credential"] = self.tertiary_degree
             self.note("finishes his studies", 0.6, 0.6, key="study")
+            went_on = self.school.transfer(self) if self.tertiary_degree == 0.5 else None
+            if went_on:                     # two years of college, then a bachelor's (schooling.TRANSFER)
+                self.tertiary_degree, self.tertiary_until = 1.0, self.age + 24
+                self.note(f"transfers to a four-year college to study {went_on}", 0.5, 0.6, key="study")
         # Studying is paid for: a degree costs more than vocational training, and the debt takes years to clear.
         if self.age < self.tertiary_until and self.tertiary_degree == 1.0:
             s["wealth"] = clip(s["wealth"] - 0.004 * F["student_debt"])
