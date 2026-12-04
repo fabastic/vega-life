@@ -117,6 +117,10 @@ HELDOUT = {
     "macular_degeneration_40plus": (0.08, 0.18, "share of years aged 40+ (yearly sample) with macular degeneration",
                                     "11.6% early plus 0.9% late AMD in US adults 40+, 2019 (Rein et al. 2022, JAMA "
                                     "Ophthalmology)"),
+    # Round 3 C2: poverty that passes down. Never used to set a rule; 0.314 on 288 lives in a diagnostic (2026-12-04).
+    "income_rank_slope": (0.25, 0.45, "slope of his income rank at 35-44 on his family's rank at birth",
+                          "a 10 percentile rise in parent income goes with a 3.4 percentile rise in the child's (Chetty "
+                          "et al. 2014, NBER w19843 abstract)"),
     "tooth_decay_by_64": (0.80, 0.97, "share of lives reaching 64 who ever needed a filling", "89.9% of US adults "
                           "20-64 have had decay in permanent teeth (NIDCR, NHANES 2011-2016)"),
 }
@@ -138,6 +142,7 @@ def one(seed: int, max_years: int = 105) -> dict:
     lgbtq30 = trans30 = None
     friends, esteem, ladder = {}, {}, {}
     wealth50, strained = None, [0, 0]
+    income40 = []
     byage = collections.defaultdict(lambda: [0, 0])
     lonely = collections.defaultdict(lambda: [0, 0])
     while p.alive and p.age < max_years * 12:
@@ -178,6 +183,8 @@ def one(seed: int, max_years: int = 105) -> dict:
             ladder[int(y)] = p.psyche.ladder(p)
         if p.age == 50 * 12:
             wealth50 = p.s["wealth"]
+        if 35 * 12 <= p.age < 45 * 12 and p.age % 12 == 0:
+            income40.append(p.s["income"] * (p.s["employed"] > 0.5) + 0.3 * p.s["wealth"])
         if p.age == 30 * 12:
             degree30 = p.tertiary_degree > 0.5
             idt = p.identity
@@ -208,7 +215,8 @@ def one(seed: int, max_years: int = 105) -> dict:
         # rounds 27-31
         "kids": sum(1 for x in p.family.people if x.relation == "child"), "under5": p.alive is False and p.years < 5,
         "diabetes": "type 2 diabetes" in p.illness.done, "alcohol": bool(p.mind.had.get("alcohol use")),   # round 51
-        "friends": friends, "wealth50": wealth50, "strained": strained,                                      # 74, 78, 79
+        "friends": friends, "wealth50": wealth50, "strained": strained, "parent_ses": F["ses"],
+        "income40": sum(income40) / len(income40) if income40 else None,                                      # 74, 78, 79
         "esteem": esteem, "ladder": ladder,                                                                 # 69-70
         "born": birth_year(F), "lonely": dict(lonely),
         "psy": {"load": round(p.psyche.load(), 3), "approach": round(p.psyche.approach_share(), 3),
@@ -320,7 +328,9 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
                       "unit": unit, "source": src, "ok": inside, "status": "pass" if inside and a >= lo and b <= hi
                       else "pass, near the edge" if inside else "unsure" if overlap else "fail"})
     held = []
+    mob = [r for r in rows if r.get("income40") is not None]
     hv = {"cannabis_ever": share(rows, "cannabis", lambda r: r["years"] >= 40)[0],
+          "income_rank_slope": rank_slope([r["parent_ses"] for r in mob], [r["income40"] for r in mob]),
           "tinnitus_adult": sum(r["tinnitus"][0] for r in rows) / max(1, sum(r["tinnitus"][1] for r in rows)),
           "macular_degeneration_40plus": sum(r["amd"][0] for r in rows) / max(1, sum(r["amd"][1] for r in rows)),
           "tooth_decay_by_64": share(rows, "dental", lambda r: r["years"] >= 64)[0],
@@ -516,6 +526,21 @@ def gini(xs: list):
     if n < 5 or total <= 0:
         return None
     return round(100 * (2 * sum((i + 1) * x for i, x in enumerate(xs)) / (n * total) - (n + 1) / n), 1)
+
+
+def rank_slope(xs: list, ys: list) -> float:
+    """OLS slope of the rank of ys on the rank of xs (both 0-1), as Chetty et al. measure mobility."""
+    if len(xs) < 5:
+        return 0.0
+    def ranks(v):
+        order = sorted(range(len(v)), key=lambda i: v[i])
+        out = [0.0] * len(v)
+        for k, i in enumerate(order):
+            out[i] = k / (len(v) - 1)
+        return out
+    a, b = ranks(xs), ranks(ys)
+    ma, mb = sum(a) / len(a), sum(b) / len(b)
+    return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / sum((x - ma) ** 2 for x in a)
 
 
 def rank_r(xs: list, ys: list):
