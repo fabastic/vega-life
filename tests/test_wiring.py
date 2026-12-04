@@ -65,3 +65,5 @@ def test_after_emigrating_every_part_follows_him():
     assert p.society.region == there and p.prejudice.region == there
     assert p.identity.accept == ACCEPT.get(there, 0.5)
     assert "migrant" in p.groups.member
+    from vegalife.mental import STIGMA
+    assert p.hardships.region == there and p.mind.stigma == STIGMA.get(there, 0.4)

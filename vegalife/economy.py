@@ -261,6 +261,9 @@ class Economy:
             idt = getattr(p, "identity", None)
             if idt is not None:                          # M2: the new country's acceptance and law apply to him now
                 idt.accept, idt.illegal = ACCEPT.get(there, 0.5), bool(p.society["same_sex_illegal"])
+        from .mental import STIGMA                       # detail pass: stigma, prison, opioid and war rates follow him
+        p.mind.stigma = STIGMA.get(there, 0.4)
+        p.hardships.region = there
         self._say(p, f"leaves {here} for a new life in {there}, with two suitcases and a lot of hope", 0.2, out)
 
     def _say(self, p, text: str, valence: float, out: List[dict]) -> None:
