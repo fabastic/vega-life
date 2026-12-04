@@ -137,3 +137,16 @@ def test_a_resumed_life_keeps_the_orientation_older_code_drew():
     p.prejudice.queer, p.prejudice.out = False, False
     idt.adopt(p.prejudice, True)
     assert idt.orientation == "straight" and not idt.queer
+
+
+def test_society_mortality_spreads_lifespans_around_the_mean():
+    import math
+    from vegalife.society import COUNTRY, MEAN_LE, SOCIETIES
+    soc = Society(fx.sample(1), 1, "Sub-Saharan Africa")
+    soc.name = "Lagos"
+    assert soc.mortality() > 1.0
+    soc.name = "a Japanese city"
+    assert soc.mortality() < 1.0
+    mean_log = sum(o["weight"] * math.log(math.exp(0.085 * (MEAN_LE - COUNTRY[o["name"]][3])))
+                   for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
+    assert abs(mean_log) < 1e-9
