@@ -241,6 +241,13 @@ class Schooling:
             if r.random() < 0.8 * clip((price - can) / 0.6):
                 why.append(f"his family could not afford {best}")
                 best = None
+        if best and self.region != "North America":      # round 25: places, as the country's enrolment allows
+            soc = getattr(p, "society", None)
+            from . import worlddata
+            room = clip(worlddata.of(soc.name, "tertiary", 79.4) / 79.4) if soc else 1.0     # against the US (2022)
+            if r.random() > room:
+                why.append(f"there were too few university places for {best}")
+                best = None
         if plan < 0.4 and best and r.random() < 0.6:
             why.append("he needed to start earning")
             best = None
