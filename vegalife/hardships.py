@@ -28,6 +28,7 @@ from __future__ import annotations
 import random
 from typing import Dict, List, Optional
 
+from . import worlddata
 from .factors import FactorSet
 
 FAITH = {"Middle East and North Africa": 0.85, "Sub-Saharan Africa": 0.85, "South Asia": 0.8, "Southeast Asia": 0.7,
@@ -144,7 +145,9 @@ class Hardships:
         if y >= 12:
             mind = p.mind
             dep, alc = "depression" in mind.active, "alcohol use" in mind.active
-            h = SUICIDE * (2.0 if F["sex"] >= 0.5 else 0.5) * (1 + 6 * dep + 1.5 * alc + 2 * s.get("nihilism", 0.0)) \
+            male = F["sex"] >= 0.5             # round 51: the country's own rate for his sex, against the US's
+            here = worlddata.ratio(p, "suicide_men", 24.7) if male else worlddata.ratio(p, "suicide_women", 6.5)
+            h = SUICIDE * (2.0 if male else 0.5) * here * (1 + 6 * dep + 1.5 * alc + 2 * s.get("nihilism", 0.0)) \
                 * (0.6 if dep and mind.treated.get("depression") else 1.0)
             if r.random() < h:
                 self.fatal = "suicide"
