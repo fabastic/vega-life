@@ -45,6 +45,13 @@ from .factors import FactorSet
 from .society import MEAN_CORESIDENCE
 
 
+def _value(p, name: str) -> float:
+    """How much one of his values (psyche.values, Schwartz) tilts a choice: 1 at the middle, 0.5 to 1.5. Detail pass:
+    the values were measured but changed nothing."""
+    ps = getattr(p, "psyche", None)
+    return 0.5 + ps.values(p)[name] if ps is not None else 1.0
+
+
 def _coresidence(p) -> float:
     soc = getattr(p, "society", None)
     return soc.coresidence() if soc is not None else MEAN_CORESIDENCE
@@ -389,7 +396,8 @@ MOMENTS: List[Moment] = [
            ["learns to video-call his grandchildren and waves too close to the camera"], 0.7, once=True),
     Moment("big_trip", (60, 80), lambda p, F: 0.006 * p.s["wealth"], ["takes the trip he always said he would"], 0.9,
            chem={"dopamine": 0.08}, once=True),
-    Moment("volunteer", (60, 85), lambda p, F: 0.008 * (0.3 + p.s["agreeableness"]), ["starts volunteering and feels useful again"],
+    Moment("volunteer", (60, 85), lambda p, F: 0.008 * (0.3 + p.s["agreeableness"]) * _value(p, "benevolence"),
+           ["starts volunteering and feels useful again"],
            0.7, {"identity_crisis": -0.03, "community_support": 0.03}, once=True),
     Moment("learns_late", (62, 90), lambda p, F: 0.005 * (0.3 + p.s["openness"]), ["starts learning a language at 70"], 0.7,
            once=True),

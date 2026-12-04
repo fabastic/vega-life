@@ -161,3 +161,13 @@ def test_m2_heavy_schemas_bring_depression_sooner_on_the_same_random_draws():
     finally:
         mental.DEP_TRIGGERS["schemas"] = keep
     assert h > l_ and h >= 1
+
+
+def test_detail_values_tilt_volunteering():
+    from vegalife.seasons import _value
+    F = fx.sample(50)
+    p = Person(F, 50, Circle(F, 50))
+    p.s["agreeableness"] = 0.9
+    kind = _value(p, "benevolence")
+    p.s["agreeableness"] = 0.1
+    assert kind > _value(p, "benevolence")

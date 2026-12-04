@@ -59,7 +59,8 @@ Generativity (35)
 
 Values (36)
   Schwartz's ten basic values, read from his traits and his society's tightness. The links follow Roccas et al.
-  (2002) in direction only (not checked on a source page); no value changes anything else.
+  (2002) in direction only (not checked on a source page). Benevolence tilts volunteering and tradition tilts
+  religious practice (seasons._value, hardships); nothing else.
 
 Emotion regulation (68)
   After Gross & John (2003): when something bad happens he reappraises (sees it another way) or suppresses (holds the

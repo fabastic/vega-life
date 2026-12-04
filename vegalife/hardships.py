@@ -285,7 +285,8 @@ class Hardships:
                 self._say(p, "catches the virus and dies in hospital", -1.0, "", out)
                 return out
         # --- faith ---------------------------------------------------------------------------------------------------
-        self.attends = self.faith > 0.55 and y >= 3
+        ps = getattr(p, "psyche", None)                # detail pass: tradition makes practice likelier at a given faith
+        self.attends = self.faith > 0.55 - 0.2 * ((ps.values(p)["tradition"] if ps is not None else 0.5) - 0.5) and y >= 3
         if self.attends:
             s["community_support"] = clip(s["community_support"] + 0.002)
             if r.random() < 0.01:
