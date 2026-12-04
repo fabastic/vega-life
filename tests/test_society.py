@@ -140,16 +140,18 @@ def test_a_resumed_life_keeps_the_orientation_older_code_drew():
 
 
 def test_society_mortality_spreads_lifespans_around_the_mean():
-    import math
-    from vegalife.society import COUNTRY, MEAN_LE, SOCIETIES
+    from vegalife.society import SOCIETIES
     soc = Society(fx.sample(1), 1, "Sub-Saharan Africa")
     soc.name = "Lagos"
     assert soc.mortality() > 1.0
     soc.name = "a Japanese city"
     assert soc.mortality() < 1.0
-    mean_log = sum(o["weight"] * math.log(math.exp(0.085 * (MEAN_LE - COUNTRY[o["name"]][3])))
-                   for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
-    assert abs(mean_log) < 1e-9
+    total = 0.0
+    for v in SOCIETIES.values():
+        for o in v:
+            soc.name = o["name"]
+            total += o["weight"] * soc.mortality()
+    assert abs(total / len(SOCIETIES) - 1.0) < 1e-9          # the average hazard is unchanged
 
 
 def test_customs_happen_where_they_belong():

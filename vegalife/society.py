@@ -174,6 +174,10 @@ for _options in SOCIETIES.values():                 # the checked rate replaces 
 # average, which the population report already checks, stays where it was.
 MEAN_LE = sum(o["weight"] * COUNTRY[o["name"]][3] for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
 GOMPERTZ = 0.085            # world.py: the hazard of death doubles about every 8 years of adult age
+# Centred on the average hazard, not the average log: centring on the log raised the mean hazard (Jensen) and cut the
+# overall life expectancy below its target (test_calibration, 2026-12-04).
+MEAN_HAZARD = sum(o["weight"] * math.exp(GOMPERTZ * (MEAN_LE - COUNTRY[o["name"]][3]))
+                  for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
 
 
 # Events that belong to some societies (round 10.2): key -> (ages from, to, yearly rate, the setting that gates and
@@ -212,7 +216,7 @@ class Society:
         (Nigeria) is approximated by more adult deaths. Region effects already in world.py (care, pollution) overlap
         with it in part; tomorrow's per-society check shows by how much."""
         row = COUNTRY.get(self.name)
-        return math.exp(GOMPERTZ * (MEAN_LE - row[3])) if row else 1.0
+        return math.exp(GOMPERTZ * (MEAN_LE - row[3])) / MEAN_HAZARD if row else 1.0
 
     def __getitem__(self, key: str):
         return self.s[key]
