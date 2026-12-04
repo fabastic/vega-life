@@ -192,4 +192,4 @@ def test_a_non_binary_life_is_written_in_they_and_keeps_birth_sex_for_partners()
     idt = p.identity
     idt.queer, idt.identifies = True, True
     idt._ev("admits to himself that he is gay", 0.2, "identity", {}, p)
-    assert idt.to_json()["timeline"][-1][1].startswith("admits")
+    assert idt.to_json()["timeline"][-1][1] == "admit to themself that they are gay"     # in the life's voice
