@@ -28,7 +28,10 @@ import random
 from dataclasses import dataclass, field
 from typing import Callable, Dict, List, Optional
 
+from . import worlddata
 from .factors import FactorSet
+
+COUNTRY_RATE = {"type 2 diabetes": "diabetes"}          # disease -> worlddata key (round 51)
 
 
 def clip(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
@@ -355,6 +358,8 @@ class Illness:
                 continue
             sexm = d.male if (male and d.male > 0) else 1.0
             h = d.base * w * sexm * math.exp(max(-4.0, min(3.0, d.risk(p, F, self))))
+            if d.key in COUNTRY_RATE:                  # round 51: the country's prevalence against the average
+                h *= worlddata.ratio(p, COUNTRY_RATE[d.key])
             if r.random() >= h:
                 continue
             self.done.add(d.key)
