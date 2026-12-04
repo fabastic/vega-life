@@ -342,6 +342,11 @@ def markdown(rep: dict) -> str:
         for x in rep["heldout"]:
             out.append(f"| {x['name'].replace('_', ' ')} | {x['value']}{'' if x['ok'] else ' ✗'} | {x['lo']}–{x['hi']} "
                        f"{x['unit']} | {x['n']} | {x['source']} |")
+    if rep.get("blocks"):
+        b = rep["blocks"]
+        out += ["", f"## Between {b['k']} seed blocks of {b['size']} lives", "", "| Rate | Lowest block | Highest block "
+                "| Spread (sd) |", "|---|---|---|---|"]
+        out += [f"| {k.replace('_', ' ')} | {v['min']} | {v['max']} | {v['sd']} |" for k, v in b["rates"].items()]
     for what, table in rep.get("breakdown", {}).items():
         if table:
             real = what == "society"
@@ -354,6 +359,19 @@ def markdown(rep: dict) -> str:
     return "\n".join(out) + "\n"
 
 
+def between_blocks(rows: list, k: int) -> dict:
+    """Round 18.1 (6.1, after OpenM++ replicates): split the lives into k separate seed blocks, compute every rate in
+    each, and report the spread between blocks beside the bootstrap interval. A rate whose blocks disagree more than
+    its interval suggests is sensitive to who happened to be born."""
+    size = len(rows) // k
+    per = [summarise(rows[i * size:(i + 1) * size], boot=0)["lines"] for i in range(k)]
+    out = {}
+    for j, x in enumerate(per[0]):
+        vals = [b[j]["value"] for b in per]
+        out[x["name"]] = {"min": min(vals), "max": max(vals), "sd": round(st.pstdev(vals), 4)}
+    return {"k": k, "size": size, "rates": out}
+
+
 def main() -> None:
     n = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 200
     max_years = 90 if "--quick" in sys.argv else 105
@@ -361,6 +379,8 @@ def main() -> None:
     with mp.Pool(max(1, mp.cpu_count() - 2)) as pool:
         rows = pool.starmap(one, [(s, max_years) for s in seeds])
     rep = summarise(rows)
+    if "--blocks" in sys.argv:
+        rep["blocks"] = between_blocks(rows, int(sys.argv[sys.argv.index("--blocks") + 1]))
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     (OUT / "report.md").write_text(markdown(rep), encoding="utf-8")
