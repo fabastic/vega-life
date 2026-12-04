@@ -174,7 +174,7 @@ def one(seed: int, max_years: int = 105) -> dict:
             old += 1
             frail += "frailty" in p.illness.active
             home += getattr(p, "residence", "home") == "care_facility"
-            alone += p.family.partner(p.age) is None and getattr(p, "residence", "home") != "care_facility"
+            alone += p.family.partner(p.age) is None and getattr(p, "residence", "home") == "home"
         if p.family.partner(p.age) is not None:
             partnered = True
         if y < 40 and ("short-sightedness" in p.illness.active or "short-sightedness" in p.illness.done):

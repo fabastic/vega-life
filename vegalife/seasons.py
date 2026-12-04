@@ -42,6 +42,14 @@ from typing import Callable, Dict, List, Optional
 from .factors import FactorSet
 
 
+from .society import MEAN_CORESIDENCE
+
+
+def _coresidence(p) -> float:
+    soc = getattr(p, "society", None)
+    return soc.coresidence() if soc is not None else MEAN_CORESIDENCE
+
+
 def clip(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
     return lo if x < lo else hi if x > hi else x
 
@@ -301,7 +309,13 @@ MOMENTS: List[Moment] = [
     Moment("pills", (65, 100), lambda p, F: 0.02 * (len(p.illness.active) >= 3), ["sorts out his weekly pill organiser: nine tablets a day"],
            -0.2, once=True),
     Moment("elderspeak", (75, 100), lambda p, F: 0.01, ["is spoken to like a child by a receptionist"], -0.4),
-    Moment("care_home", (78, 100), lambda p, F: 0.003 * (1 + 3 * p.s["neurodegeneration"]) * (p.s["autonomy"] < 0.4),
+    # Round 57: where old parents live with a grown child, fewer move into care homes; the average is unchanged.
+    Moment("with_family", (75, 100), lambda p, F: 0.004 * (1 + 3 * p.s["neurodegeneration"]) * (p.s["autonomy"] < 0.5)
+           * _coresidence(p) * any(x.relation == "child" and x.alive for x in p.family.people),
+           ["moves in with his son's family; the grandchildren give up a room for him"], 0.1, {"loneliness": -0.05},
+           once=True, act=lambda p, F: setattr(p, "residence", "with_family")),
+    Moment("care_home", (78, 100), lambda p, F: 0.003 * (1 + 3 * p.s["neurodegeneration"]) * (p.s["autonomy"] < 0.4)
+           * (1 - _coresidence(p)) / (1 - MEAN_CORESIDENCE) * (getattr(p, "residence", "home") == "home"),
            ["moves into a care home with one suitcase and a photo of his family"], -0.7, {"autonomy": -0.1}, once=True,
            act=lambda p, F: setattr(p, "residence", "care_facility")),
     Moment("elder_abuse", (65, 100), lambda p, F: 0.0015 * (0.5 + p.s["neurodegeneration"]) * (1 - p.s["community_support"]),

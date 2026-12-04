@@ -544,7 +544,7 @@ function seasonUpdate(L){const z=L.seasons;if(!z)return;
 function econUpdate(L){const e=L.economy;if(!e)return;
   let h=e.title?`<p><b>${esc(e.title[0].toUpperCase()+e.title.slice(1))}</b> <small class="muted">${esc(e.field)} · ${esc(e.tier_name)}</small></p>`:'<p class="muted">No occupation yet.</p>';
   h+=`<div class="meter"><span>Money stress</span><div class="t"><i style="width:${Math.round(e.stress*100)}%"></i></div><em>${e.stress>0.55?'high':e.stress>0.3?'tight':'okay'}</em></div>`;
-  const tags=[];if(e.cheap_housing)tags.push('cheaper housing, worse air');if(e.emigrated)tags.push(`moved ${e.emigrated.from} → ${e.emigrated.to} at ${e.emigrated.at}`);if(L.residence==='care_facility')tags.push('lives in a care home');
+  const tags=[];if(e.cheap_housing)tags.push('cheaper housing, worse air');if(e.emigrated)tags.push(`moved ${e.emigrated.from} → ${e.emigrated.to} at ${e.emigrated.at}`);if(L.residence==='care_facility')tags.push('lives in a care home');if(L.residence==='with_family')tags.push('lives with his children');
   if(tags.length)h+=`<p style="margin:6px 0">${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</p>`;
   if(e.recent.length)h+=e.recent.slice(-4).reverse().map(([a,t])=>`<p style="margin:3px 0;font-size:13px"><small class="mono muted">${Math.floor(a)}y</small> ${esc(t)}</p>`).join('');
   const z=L.surroundings;if(z){const d=z.day||{};h+=`<div class="legend">A weekday</div><p class="mono" style="font-size:11.5px;margin:4px 0">${Object.entries(d).filter(([k,v])=>v>0).map(([k,v])=>`${esc(k)} ${v}h`).join(' · ')}</p>`;
