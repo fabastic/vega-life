@@ -378,6 +378,7 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
                  "group": {k: years_ci(v) for k, v in sorted(by_grp.items()) if len(v) >= 8}}
     return {"lives": len(rows), "when": time.strftime("%Y-%m-%d %H:%M"), "lines": lines, "heldout": held,
             "breakdown": breakdown, "causes_by_sex": sex_causes, "psyche": psyche,
+            "scorecard": scorecard(breakdown.get("country", {})),
             "lonely_by_age": {d: round(sum(x.get("lonely", {}).get(d, [0, 0])[0] for x in rows)
                                        / max(1, sum(x.get("lonely", {}).get(d, [0, 0])[1] for x in rows)), 3)
                               for d in range(20, 100, 10)},
@@ -409,6 +410,9 @@ def markdown(rep: dict) -> str:
         out += ["", f"## Between {b['k']} seed blocks of {b['size']} lives", "", "| Rate | Lowest block | Highest block "
                 "| Spread (sd) |", "|---|---|---|---|"]
         out += [f"| {k.replace('_', ' ')} | {v['min']} | {v['max']} | {v['sd']} |" for k, v in b["rates"].items()]
+    if rep.get("scorecard"):
+        out += ["", "Country scorecard (societies within tolerance of their country): " + ", ".join(
+            f"{k.replace('_', ' ')} {v['close']} of {v['of']}" for k, v in rep["scorecard"].items() if v["of"]) + "."]
     if rep.get("lonely_by_age"):
         out += ["", "Lonely (felt loneliness above 0.5), share of adult months by decade (no target): "
                 + ", ".join(f"{d}s {v:.0%}" for d, v in rep["lonely_by_age"].items()) + "."]
@@ -444,6 +448,22 @@ def markdown(rep: dict) -> str:
                     for k, v in table.items()]
     out += ["", "Top causes of death: " + ", ".join(f"{c} {v:.0%}" for c, v in rep["causes"].items())]
     return "\n".join(out) + "\n"
+
+
+# Round 54: how close each society comes to its country, per indicator. A society counts as close when it is within
+# the tolerance below (years for lifespans, a share of the country's figure otherwise). Societies with few lives are
+# noisy, so this is a map of where to look, not a pass mark.
+TOLERANCE = {"le_men": ("years", 3.0), "le_women": ("years", 3.0), "births": ("share", 0.25),
+             "under5": ("share", 0.5), "suicide": ("share", 0.5)}
+
+
+def scorecard(country: dict) -> dict:
+    out = {}
+    for key, (kind, tol) in TOLERANCE.items():
+        pairs = [v[key] for v in country.values() if v and v.get(key) and v[key][0] is not None]
+        close = [abs(a - b) <= (tol if kind == "years" else tol * max(b, 1e-9)) for a, b in pairs]
+        out[key] = {"close": sum(close), "of": len(close)}
+    return out
 
 
 def between_blocks(rows: list, k: int) -> dict:
