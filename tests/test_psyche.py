@@ -1,0 +1,49 @@
+"""Round 11: schemas, coping, narrative identity, self-concept clarity."""
+from vegalife import factors as fx
+from vegalife.people import Circle
+from vegalife.psyche import ITEMS, SCHEMAS, Psyche, clarity_of, story_score
+from vegalife.world import Person
+
+
+def _ev(text, valence, key=""):
+    return {"text": text, "valence": valence, "key": key or text.split(" ")[0], "who": [], "deltas": {}}
+
+
+def test_childhood_events_build_schemas_that_show_in_his_answers():
+    F = fx.sample(3)
+    p = Person(F, 3, Circle(F, 3))
+    p.psyche = Psyche(3)
+    for age in range(6 * 12, 12 * 12):
+        p.age = age
+        p.happenings = [_ev("is told again and again at home that he is worthless", -0.8)] if age % 6 == 0 else []
+        p.psyche.step(p, F)
+    sc = p.psyche.schema
+    assert sc["defectiveness"] > 0.3 > sc["unrelenting standards"]
+    answers = p.psyche.survey()
+    assert answers["defectiveness"] > answers["unrelenting standards"]
+    assert set(answers) == set(SCHEMAS) == set(ITEMS)
+
+
+def test_avoidance_becomes_a_habit_when_problems_cannot_be_changed():
+    F = fx.sample(4)
+    p = Person(F, 4, Circle(F, 4))
+    a, b = Psyche(4), Psyche(4)
+    for _ in range(300):
+        a._cope(p, _ev("loses his job", -0.7, "work"))           # something he can act on
+        b._cope(p, _ev("a storm passes over", -0.7, "weather"))   # mostly something he cannot
+    assert a.approach_share() > b.approach_share()
+
+
+def test_story_scores_and_record_sequences():
+    s = story_score("My father died when I was nine. Years later I found a family that loved me. Then I lost my job.")
+    assert s == {"redemption": 1, "contamination": 1}
+    ps = Psyche(1)
+    ps.salient = [(10.0, -0.8, "a"), (12.0, 0.7, "b"), (30.0, -0.6, "c"), (31.0, 0.9, "d")]
+    assert ps.sequences(40) == {"redemption": 2, "contamination": 0}
+    assert ps.sequences(20) == {"redemption": 1, "contamination": 0}
+
+
+def test_clarity_is_high_for_a_steady_self_and_low_for_a_shifting_one():
+    steady = ["I am kind. I am a teacher.", "I am kind. I am a teacher.", "I am kind and a teacher."]
+    shifting = ["I am shy.", "Football is my life.", "Nobody knows me really."]
+    assert clarity_of(steady) > 0.6 > clarity_of(shifting)
