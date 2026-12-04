@@ -43,6 +43,7 @@ from .genome import Genome
 from . import traits
 from .society import Society
 from .identity import Identity
+from .groups import Groups
 
 LAYOFF = 0.004          # monthly chance of losing a job before multipliers (named for the sweep, round 9.5)
 # Men's all-cause hazard over women's, beyond what their diseases already carry (round 9.6). With diseases alone the gap
@@ -145,7 +146,7 @@ class Person:
         self._new_parts(F, seed)
 
     PARTS = ("school", "mind", "online", "bonds", "prejudice", "seasons", "illness", "hormones", "hardships", "economy",
-             "surroundings", "beliefs", "others", "unconscious", "drives", "society", "identity")
+             "surroundings", "beliefs", "others", "unconscious", "drives", "society", "identity", "groups")
 
     def _new_parts(self, F: FactorSet, seed: int) -> None:
         """School as it runs where he lives, his mental health, his phone, how each relationship goes, and the
@@ -199,6 +200,8 @@ class Person:
             self.identity = Identity(F, seed, self.school.region, self.society, self.family, self.age)
             self.prejudice.queer = self.identity.queer or self.identity.trans     # identity owns coming out now
             self.prejudice.out = self.identity.out
+        if not hasattr(self, "groups"):
+            self.groups = Groups(F, seed, self.society)                # the groups he belongs to (10.4)
         if not hasattr(self, "residence"):
             self.residence = "home"                                    # or "care_facility" (seasons.py)
 
@@ -489,7 +492,7 @@ class Person:
         if 18 <= y < 66:
             # Background labour market: some work turns up without a scenario; jobs are also lost.
             if s["employed"] < 0.5 and r.random() < 0.01 * (0.3 + s["academic"] + 0.4 * s["credential"]) \
-                    * (1 - 0.5 * F["algorithmic_hiring"]) * self.prejudice.callback(F) and s["schooling"] < 0.5:
+                    * (1 - 0.5 * F["algorithmic_hiring"]) * self.prejudice.callback(F) * self.groups.hiring()                     and s["schooling"] < 0.5:
                 s["employed"] = 1.0
                 self.note("finds work", 0.5, 0.5, key="work")
             elif s["employed"] > 0.5 and r.random() < LAYOFF * (1 + F["skill_obsolescence"] * (y > 36)) \
@@ -549,7 +552,7 @@ class Person:
                   + self.seasons.step(self, F) + self.illness.step(self, F) + self.hormones.step(self, F)
                   + self.hardships.step(self, F) + self.economy.step(self, F)
                   + self.surroundings.step(self, F) + self.timeline.step(self, F) + self.society.step(self, F)
-                  + self.identity.step(self, F)):
+                  + self.identity.step(self, F) + self.groups.step(self, F)):
             self.note(h["text"], h["valence"], h["arousal"], who=h["who"], key=h["key"], deltas=h["deltas"])
         self.ace.step(self)                    # adverse childhood experiences, after this month's family events (ace.py)
         bright = self.chem.step(self, F, self.family, self.work)    # the month's chemistry, and its best moment
