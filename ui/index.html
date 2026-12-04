@@ -436,6 +436,7 @@ $('chatForm').onsubmit=async ev=>{ev.preventDefault();const text=$('chatIn').val
   try{let r=await api('/api/chat',{run:RUN,message:text,history:TALK.slice(-8)});TALK.push({who:'you',text});
     for(let i=0;r.pending&&i<90;i++){wait.textContent='…'+(r.message||'thinking');await new Promise(z=>setTimeout(z,2000));r=await api(`/api/chat?run=${encodeURIComponent(RUN)}&id=${r.id}`)}
     wait.remove();if(r.pending){bubble('him wait','(no answer yet: try again in a moment)');return}
+    if(r.error){bubble('him wait','(he could not answer: '+r.error+')');return}
     bubble('him',r.reply,replyMeta(r));TALK.push({who:'him',text:r.reply})}
   catch(e){wait.remove();bubble('him wait','(could not reach him: '+e.message+')')}finally{$('chatSend').disabled=false;$('chatIn').focus()}};
 
