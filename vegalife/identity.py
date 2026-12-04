@@ -152,14 +152,18 @@ class Identity:
             return [self._ev("finds the feeling that he was in the wrong body has faded", 0.2, "identity", {}, p)]
         care = p.care(F)
         rich = clip(p.s["wealth"] + 0.5 * F["ses"])
-        nxt = {0: ("told", 0.05, True), 1: ("social", 0.02, self.out and not self.rejected),
-               2: ("legal", 0.01, y >= 18 and not self.illegal and p.society["equal"] > 0.7),
-               3: ("hormones", 0.01, y >= 18 and care > 0.4 and not self.illegal),
-               4: ("surgery", 0.003, y >= 18 and rich > 0.4 and "hormones" in self.steps)}
-        done = len([x for x in self.steps if x in ("told", "social", "legal", "hormones", "surgery")])
-        if done < 5:
-            step, rate, open_ = nxt[done]
-            if open_ and r.random() < rate:
+        # Monthly rates (detail pass): the first ones put nearly every trans adult through surgery within decades.
+        # Now about 5% a year for hormones and 1% for surgery where open, so a minority have surgery, in line with
+        # US surveys in direction (USTS 2015, not checked). Judgement.
+        steps = [("told", 0.05, True), ("social", 0.02, self.out and not self.rejected),
+                 ("legal", 0.006, y >= 18 and not self.illegal and p.society["equal"] > 0.7),
+                 ("hormones", 0.004, y >= 18 and care > 0.4 and not self.illegal),
+                 ("surgery", 0.0008, y >= 18 and rich > 0.4 and "hormones" in self.steps)]
+        # The first step not yet taken whose way is open: a step the law blocks no longer blocks every later one.
+        nxt = next(((st, rate) for st, rate, open_ in steps if st not in self.steps and open_), None)
+        if nxt is not None:
+            step, rate = nxt
+            if r.random() < rate:
                 self.steps.append(step)
                 if step == "social":                       # from here the life is written in the pronoun that fits
                     p.female = (F["sex"] >= 0.5) if self.kind == "transgender" else "they"
