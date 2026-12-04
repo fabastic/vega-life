@@ -137,6 +137,7 @@ def one(seed: int, max_years: int = 105) -> dict:
     degree30 = None
     lgbtq30 = trans30 = None
     byage = collections.defaultdict(lambda: [0, 0])
+    lonely = collections.defaultdict(lambda: [0, 0])
     while p.alive and p.age < max_years * 12:
         p.step_month(F)
         ch.step(p, F)
@@ -149,6 +150,8 @@ def one(seed: int, max_years: int = 105) -> dict:
             good += p.s["mood"] > 0.5
             byage[int(y // 10) * 10][0] += p.s["mood"] > 0.5
             byage[int(y // 10) * 10][1] += 1
+            lonely[int(y // 10) * 10][0] += p.s["felt_loneliness"] > 0.5        # round 38
+            lonely[int(y // 10) * 10][1] += 1
             dec = int(y // 10) * 10
             stress[dec][0] += p.economy.stress > 0.5
             stress[dec][1] += 1
@@ -191,7 +194,7 @@ def one(seed: int, max_years: int = 105) -> dict:
         "lgbtq30": lgbtq30, "trans30": trans30, "society": p.society.name, "groups": list(p.groups.member),
         # rounds 27-31
         "kids": sum(1 for x in p.family.people if x.relation == "child"), "under5": p.alive is False and p.years < 5,
-        "born": birth_year(F),
+        "born": birth_year(F), "lonely": dict(lonely),
         "psy": {"load": round(p.psyche.load(), 3), "approach": round(p.psyche.approach_share(), 3),
                 "status30": next((s_ for a_, s_ in getattr(p.psyche, "statuses", []) if a_ == 30), None),
                 "resilience": p.psyche.resilience(), "top": max(p.psyche.schema, key=p.psyche.schema.get)},
@@ -367,6 +370,9 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
                  "group": {k: years_ci(v) for k, v in sorted(by_grp.items()) if len(v) >= 8}}
     return {"lives": len(rows), "when": time.strftime("%Y-%m-%d %H:%M"), "lines": lines, "heldout": held,
             "breakdown": breakdown, "causes_by_sex": sex_causes, "psyche": psyche,
+            "lonely_by_age": {d: round(sum(x.get("lonely", {}).get(d, [0, 0])[0] for x in rows)
+                                       / max(1, sum(x.get("lonely", {}).get(d, [0, 0])[1] for x in rows)), 3)
+                              for d in range(20, 100, 10)},
             "causes": {c: round(n / max(1, len(dead)), 3) for c, n in causes.most_common(15)},
             "money_stress_by_decade": {d: round(stress(d), 3) for d in range(20, 100, 10)}}
 
@@ -395,6 +401,9 @@ def markdown(rep: dict) -> str:
         out += ["", f"## Between {b['k']} seed blocks of {b['size']} lives", "", "| Rate | Lowest block | Highest block "
                 "| Spread (sd) |", "|---|---|---|---|"]
         out += [f"| {k.replace('_', ' ')} | {v['min']} | {v['max']} | {v['sd']} |" for k, v in b["rates"].items()]
+    if rep.get("lonely_by_age"):
+        out += ["", "Lonely (felt loneliness above 0.5), share of adult months by decade (no target): "
+                + ", ".join(f"{d}s {v:.0%}" for d, v in rep["lonely_by_age"].items()) + "."]
     if rep.get("causes_by_sex"):
         out += ["", "## Causes of death by sex", "", "| Cause | Men | Women |", "|---|---|---|"]
         out += [f"| {c} | {m:.1%} | {w:.1%} |" for c, (m, w) in rep["causes_by_sex"].items()]
