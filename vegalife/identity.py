@@ -21,7 +21,7 @@ Figures used:
                   childhood eases by adulthood, and how often is contested (Cass Review 2024 on the evidence for
                   minors); desistance and detransition are modelled as real paths with judgement rates.
 After social transition a transgender life's events are written in the pronoun that fits (voice.in_voice, round
-12.2); in_voice has no "they", so non-binary lives keep the pronoun of their birth sex for now.
+12.2), and a non-binary life's in "they" (round 20.1).
 
 Its own random generator.
 """
@@ -33,6 +33,7 @@ from typing import Dict, List, Optional
 from .factors import FactorSet
 from .prejudice import ACCEPT
 from .timeline import birth_year
+from .voice import in_voice
 
 DISPOSITION = 0.22        # share with a same-sex attraction strong enough to identify by, if fully free to (calibration)
 BISEXUAL = 0.58           # of those who identify (Gallup 2025)
@@ -92,7 +93,8 @@ class Identity:
     def to_json(self) -> dict:
         return {"orientation": self.orientation if self.identifies or not self.queer else "unsure",
                 "gender": self.kind if self.trans and self.identifies else "", "out": self.out,
-                "rejected": self.rejected, "steps": self.steps, "counts": self.counts}
+                "rejected": self.rejected, "steps": self.steps, "counts": self.counts,
+                "timeline": getattr(self, "timeline", []) if self.identifies else []}
 
     def line(self) -> str:
         if (self.queer or self.trans) and self.identifies and not self.out:
@@ -159,8 +161,8 @@ class Identity:
             step, rate, open_ = nxt[done]
             if open_ and r.random() < rate:
                 self.steps.append(step)
-                if step == "social" and self.kind == "transgender":
-                    p.female = F["sex"] >= 0.5             # from here his life is written in the pronoun that fits
+                if step == "social":                       # from here the life is written in the pronoun that fits
+                    p.female = (F["sex"] >= 0.5) if self.kind == "transgender" else "they"
                 text = {"told": "tells a friend that he is " + self.kind,
                         "social": "starts living as who he is: a new name, new clothes",
                         "legal": "changes the name and gender on his documents",
@@ -177,6 +179,7 @@ class Identity:
 
     def _ev(self, text: str, val: float, key: str, d: dict, p) -> dict:
         self.counts[key] = self.counts.get(key, 0) + 1
+        self.timeline = (getattr(self, "timeline", []) + [[round(p.years, 1), in_voice(text, getattr(p, "female", False))]])[-30:]   # 20.2
         if d:
             p.apply(d, fades=True)
         return {"text": text, "valence": val, "arousal": 0.5 + 0.4 * abs(val), "who": [], "key": key, "deltas": d}
