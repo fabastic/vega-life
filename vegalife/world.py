@@ -199,6 +199,8 @@ class Person:
             self.society = Society(F, seed, self.school.region)        # the rules where he lives (round 10.1)
         if not hasattr(self, "identity"):                              # orientation and gender identity (10.3)
             self.identity = Identity(F, seed, self.school.region, self.society, self.family, self.age)
+            if self.age > 0:                                           # resumed from older code: keep who he was
+                self.identity.adopt(self.prejudice, F["sex"] >= 0.5)
             self.prejudice.queer = self.identity.queer or self.identity.trans     # identity owns coming out now
             self.prejudice.out = self.identity.out
         if not hasattr(self, "groups"):

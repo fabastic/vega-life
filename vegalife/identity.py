@@ -76,6 +76,19 @@ class Identity:
             self.identifies = (self.queer or self.trans) and r.random() < self.open
             self.out = self.identifies and r.random() < 0.3 + 0.7 * accept
 
+    def adopt(self, pj, male: bool) -> None:
+        """A life begun under older code, where prejudice.py drew orientation (10%) and ran coming out: keep what was
+        drawn and lived, so a man who already came out is not redrawn straight. Older code had no gender identity."""
+        self.trans, self.kind, self.onset = False, "", ""
+        if not pj.queer:
+            self.orientation, self.queer, self.identifies, self.out = "straight", False, False, False
+            return
+        if self.orientation == "straight":
+            self.orientation = "bisexual" if self.rng.random() < BISEXUAL else ("gay" if male else "lesbian")
+        self.queer = True
+        self.out = bool(pj.out)
+        self.identifies = bool(pj.out or pj.closeted)
+
     def to_json(self) -> dict:
         return {"orientation": self.orientation if self.identifies or not self.queer else "unsure",
                 "gender": self.kind if self.trans and self.identifies else "", "out": self.out,
