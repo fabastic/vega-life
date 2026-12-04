@@ -369,3 +369,16 @@ def test_detail_generation_decides_whether_he_names_it():
             named += p.identity.identifies
         share[by] = named / max(1, tot)
     assert share[0.0] < 0.06 < share[1.0]                # Gallup 2025: 3% or less over 50, 23% under 30
+
+
+def test_detail_he_makes_friends_as_an_adult_and_they_grow_closer():
+    made = closer = 0
+    for seed in range(300, 312):
+        F = fx.sample(seed)
+        p = Person(F, seed, Circle(F, seed))
+        while p.alive and p.age < 40 * 12:
+            p.step_month(F)
+            p.happenings.clear()
+        made += getattr(p.circle, "made", 0)
+        closer += sum(f.closeness > 0.7 for f in p.circle.present(p.age))
+    assert made >= 12 and closer >= 6                    # new friends after 18, and some close ones by 40

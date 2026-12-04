@@ -98,6 +98,18 @@ class Circle:
         Returns (text, valence, arousal, [names]) for each thing that happened."""
         out = []
         r = self.rng
+        # Friends made as an adult (detail pass): at university and work, through a partner or his children's school,
+        # most often in his twenties. Before this every friend was seeded in childhood, so by 40 he had under one
+        # close friend on average. Rates are judgement; the network still shrinks with age, as it does in surveys.
+        if age >= 216 and getattr(self, "made", 0) < 12:
+            meet = (0.018 if age < 360 else 0.009 if age < 720 else 0.004) * (0.5 + F["community_ties"])
+            if r.random() < meet:
+                self.made = getattr(self, "made", 0) + 1
+                f = Friend(name=self._name(), joined=age, closeness=clip(r.gauss(0.45, 0.15)),
+                           kindness=clip(r.gauss(0.6 + 0.2 * (F["friend_diversity"] - 0.5), 0.2)),
+                           risk=clip(r.gauss(0.3 * F["peer_risk_culture"], 0.15)),
+                           studiousness=clip(r.gauss(0.5, 0.2)), online=r.random() < 0.5 * F["online_friend_share"])
+                self.friends.append(f)
         for f in self.friends:
             if not f.present(age):
                 continue
@@ -113,6 +125,8 @@ class Circle:
                     out.append((f"{f.name} {r.choice(['moves away', 'drifts away', 'goes to a different school'])}", -0.5, 0.5, [f.name]))
             if age > 228 and f.seeded:
                 f.closeness = max(0.1, f.closeness - 0.0012 * (1 - F["community_ties"]))
+            if f.seeded and not f.online:             # time together deepens a friendship (detail pass, judgement)
+                f.closeness = min(0.9, f.closeness + 0.006 * (1 - f.closeness))
         return out
 
     def present(self, age: int) -> List[Friend]:
