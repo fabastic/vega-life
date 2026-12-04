@@ -41,6 +41,7 @@ from .ace import Ace
 from .timeline import Timeline
 from .genome import Genome
 from . import traits
+from .society import Society
 
 LAYOFF = 0.004          # monthly chance of losing a job before multipliers (named for the sweep, round 9.5)
 # Men's all-cause hazard over women's, beyond what their diseases already carry (round 9.6). With diseases alone the gap
@@ -143,7 +144,7 @@ class Person:
         self._new_parts(F, seed)
 
     PARTS = ("school", "mind", "online", "bonds", "prejudice", "seasons", "illness", "hormones", "hardships", "economy",
-             "surroundings", "beliefs", "others", "unconscious", "drives")
+             "surroundings", "beliefs", "others", "unconscious", "drives", "society")
 
     def _new_parts(self, F: FactorSet, seed: int) -> None:
         """School as it runs where he lives, his mental health, his phone, how each relationship goes, and the
@@ -191,6 +192,8 @@ class Person:
             self.timeline = Timeline(F)                                # the world's dated events (round 3 C3)
         if not hasattr(self, "ace"):
             self.ace = Ace(F, seed, self.age)                                  # adverse childhood experiences (round 3 C5)
+        if not hasattr(self, "society"):
+            self.society = Society(F, seed, self.school.region)        # the rules where he lives (round 10.1)
         if not hasattr(self, "residence"):
             self.residence = "home"                                    # or "care_facility" (seasons.py)
 
@@ -540,7 +543,7 @@ class Person:
                   + self.mind.step(self, F) + self.online.step(self, F) + self.prejudice.step(self, F)
                   + self.seasons.step(self, F) + self.illness.step(self, F) + self.hormones.step(self, F)
                   + self.hardships.step(self, F) + self.economy.step(self, F)
-                  + self.surroundings.step(self, F) + self.timeline.step(self, F)):
+                  + self.surroundings.step(self, F) + self.timeline.step(self, F) + self.society.step(self, F)):
             self.note(h["text"], h["valence"], h["arousal"], who=h["who"], key=h["key"], deltas=h["deltas"])
         self.ace.step(self)                    # adverse childhood experiences, after this month's family events (ace.py)
         bright = self.chem.step(self, F, self.family, self.work)    # the month's chemistry, and its best moment
