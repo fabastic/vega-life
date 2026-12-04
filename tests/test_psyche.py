@@ -94,3 +94,25 @@ def test_identity_status_distortions_and_resilience():
     assert ps.distortions == {"catastrophising": 5} and ps.last_distortion
     ps.blows = [[30.0, 0.6, 2, True], [31.0, 0.6, 8, True], [32.0, 0.6, 24, True]]
     assert ps.resilience() == {"resilient": 0.333, "recovered": 0.333, "chronic": 0.333, "blows": 3}
+
+
+def test_personality_matures_and_attachment_meaning_values_exist():
+    import statistics as st
+    rise = {"conscientiousness": [], "agreeableness": [], "neuroticism": []}
+    for seed in range(40, 52):
+        F = fx.sample(seed)
+        p = Person(F, seed, Circle(F, seed))
+        at20 = None
+        while p.alive and p.age < 60 * 12:
+            p.step_month(F)
+            p.happenings.clear()
+            if p.age == 20 * 12:
+                at20 = {k: p.s[k] for k in rise}
+        if at20 and p.alive:
+            for k in rise:
+                rise[k].append(p.s[k] - at20[k])
+        if seed == 40:
+            assert p.psyche.attachment in ("secure", "anxious", "avoidant")
+            assert set(p.psyche.meaning(p)) == {"presence", "search"} and len(p.psyche.values(p)) == 10
+    assert st.mean(rise["conscientiousness"]) > 0 and st.mean(rise["agreeableness"]) > 0
+    assert st.mean(rise["neuroticism"]) < 0
