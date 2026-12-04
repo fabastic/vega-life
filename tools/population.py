@@ -74,6 +74,11 @@ TARGETS = {
     # Held out until round 9.1 tuned the path into university to it (enrollment, completion and transfer rates).
     "degree_by_30_na": (0.28, 0.46, "share of North American lives reaching 30 with a university degree", "37.7% of "
                         "US adults 25+ hold a bachelor's degree or higher (US Census Bureau, 2022)"),
+    # Round 10.5: identity, North American lives only (the sources are US). identity.DISPOSITION and TRANS are set to them.
+    "lgbtq_identify_na": (0.05, 0.14, "share of North American lives at 30 who identify as LGBTQ+", "about 9% of US "
+                          "adults identify as LGBTQ+ (Gallup 2025)"),
+    "transgender_na": (0.003, 0.02, "share of North American lives at 30 who identify as transgender or non-binary",
+                       "0.8% of US adults (Williams Institute 2025)"),
     "life_expectancy_gap": (4.0, 7.0, "years, women minus men", "5.4 years in the US in 2022 (NCHS Data Brief 492)"),
     # Held out until round 9.2 set quitting and relapse from published rates (hardships.QUIT, RELAPSE).
     "current_smoker_adult": (0.08, 0.16, "share of adult years (yearly sample) smoking now", "11.6% of US adults "
@@ -120,6 +125,7 @@ def one(seed: int, max_years: int = 105) -> dict:
     smoke = [0, 0]
     tinnitus, amd = [0, 0], [0, 0]
     degree30 = None
+    lgbtq30 = trans30 = None
     byage = collections.defaultdict(lambda: [0, 0])
     while p.alive and p.age < max_years * 12:
         p.step_month(F)
@@ -148,6 +154,9 @@ def one(seed: int, max_years: int = 105) -> dict:
             amd[1] += 1
         if p.age == 30 * 12:
             degree30 = p.tertiary_degree > 0.5
+            idt = p.identity
+            lgbtq30 = idt.identifies and (idt.queer or idt.trans)
+            trans30 = idt.identifies and idt.trans and "eased" not in idt.steps
         if y >= 65:
             old += 1
             frail += "frailty" in p.illness.active
@@ -169,6 +178,7 @@ def one(seed: int, max_years: int = 105) -> dict:
         "ace": p.ace.score if p.years >= 18 else None, "depressed": bool(p.mind.had.get("depression")), "phq": phq, "smoke": smoke, "degree30": degree30, "region": p.school.region,
         "cannabis": p.hardships.counts.get("cannabis", 0) > 0, "tinnitus": tinnitus, "amd": amd,
         "dental": "dental" in p.illness.done,
+        "lgbtq30": lgbtq30, "trans30": trans30, "society": p.society.name, "groups": list(p.groups.member),
         "anxious": bool(p.mind.had.get("anxiety")) or "anxiety" in p.mind.active, "byage": dict(byage),
     }
 
@@ -215,6 +225,10 @@ def rates(rows: list, tw: dict) -> tuple:
         "care_home_65plus": sum(r["home"] for r in rows) / max(1, sum(r["old"] for r in rows)),
         "money_stress_20s": stress(20),
         "money_stress_60s": stress(60),
+        "lgbtq_identify_na": share([r for r in rows if r.get("region") == "North America"
+                                    and r.get("lgbtq30") is not None], "lgbtq30")[0],
+        "transgender_na": share([r for r in rows if r.get("region") == "North America"
+                                 and r.get("trans30") is not None], "trans30")[0],
         "life_expectancy_gap": st.mean([r["years"] for r in rows if not r.get("male")] or [0])
         - st.mean([r["years"] for r in rows if r.get("male")] or [0]),
         "current_smoker_adult": sum(r["smoke"][0] for r in rows) / max(1, sum(r["smoke"][1] for r in rows)),
@@ -271,7 +285,22 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
     for k, (lo, hi, unit, src) in HELDOUT.items():
         held.append({"name": k, "value": round(hv[k], 3), "lo": lo, "hi": hi, "unit": unit, "source": src,
                      "ok": lo <= hv[k] <= hi, "n": len(rows)})
+    def years_ci(pool):
+        m = st.mean(x["years"] for x in pool)
+        bs = sorted(st.mean(pool[r.randrange(len(pool))]["years"] for _ in pool) for _ in range(max(boot, 1)))
+        return [round(m, 1), round(bs[int(0.025 * len(bs))], 1), round(bs[int(0.975 * len(bs)) - 1], 1), len(pool)]
+
+    # Round 10.5: life expectancy by society and by group, with intervals; no targets yet (each needs a checked source).
+    by_soc = collections.defaultdict(list)
+    by_grp = collections.defaultdict(list)
+    for x in rows:
+        by_soc[x.get("society", "?")].append(x)
+        for g in x.get("groups", []):
+            by_grp[g].append(x)
+    breakdown = {"society": {k: years_ci(v) for k, v in sorted(by_soc.items()) if len(v) >= 8},
+                 "group": {k: years_ci(v) for k, v in sorted(by_grp.items()) if len(v) >= 8}}
     return {"lives": len(rows), "when": time.strftime("%Y-%m-%d %H:%M"), "lines": lines, "heldout": held,
+            "breakdown": breakdown,
             "causes": {c: round(n / max(1, len(dead)), 3) for c, n in causes.most_common(15)},
             "money_stress_by_decade": {d: round(stress(d), 3) for d in range(20, 100, 10)}}
 
@@ -295,6 +324,11 @@ def markdown(rep: dict) -> str:
         for x in rep["heldout"]:
             out.append(f"| {x['name'].replace('_', ' ')} | {x['value']}{'' if x['ok'] else ' ✗'} | {x['lo']}–{x['hi']} "
                        f"{x['unit']} | {x['n']} | {x['source']} |")
+    for what, table in rep.get("breakdown", {}).items():
+        if table:
+            out += ["", f"## Life expectancy by {what} (no targets yet)", "", f"| {what.capitalize()} | Years (95% interval) "
+                    "| Lives |", "|---|---|---|"]
+            out += [f"| {k} | {v[0]} ({v[1]}–{v[2]}) | {v[3]} |" for k, v in table.items()]
     out += ["", "Top causes of death: " + ", ".join(f"{c} {v:.0%}" for c, v in rep["causes"].items())]
     return "\n".join(out) + "\n"
 
