@@ -93,6 +93,20 @@ class Block(nn.Module):
         x = x + self.proj(y.transpose(1, 2).reshape(B, T, C))
         return x + self.out(F.gelu(self.fc(self.n2(x))))
 
+    def step(self, x, cos, sin, cache, pos: int):
+        """forward for generation with a key/value cache: x holds the new positions only, starting at pos."""
+        B, T, C = x.shape
+        h = C // HEAD
+        q, k, v = self.qkv(self.n1(x)).split(C, dim=2)
+        q, k, v = (t.view(B, T, h, HEAD).transpose(1, 2) for t in (q, k, v))
+        c, s_ = cos[pos:pos + T].to(q.dtype), sin[pos:pos + T].to(q.dtype)
+        q, k = rope(q, c, s_), rope(k, c, s_)
+        if cache is not None:
+            k, v = torch.cat([cache[0], k], 2), torch.cat([cache[1], v], 2)
+        y = F.scaled_dot_product_attention(q, k, v, is_causal=cache is None and T > 1)
+        x = x + self.proj(y.transpose(1, 2).reshape(B, T, C))
+        return x + self.out(F.gelu(self.fc(self.n2(x)))), (k, v)
+
 
 class Mind(nn.Module):
     def __init__(self, shape: Shape):
@@ -145,7 +159,11 @@ class Mind(nn.Module):
     @torch.no_grad()
     def generate(self, idx, max_new: int, temperature: float = 1.0, stop: tuple = (10, EOS), generator=None):
         """Samples continuations for a batch. Returns (new_tokens [B, n], lengths [B]) where length counts up to
-        and including the first stop token."""
+        and including the first stop token. When prompt and answer fit in the context (chat prompts are built to),
+        keys and values are cached so each new byte costs one position, not the whole context again; otherwise the
+        older sliding-window path runs."""
+        if idx.shape[1] + max_new <= self.shape.ctx:
+            return self._generate_cached(idx, max_new, temperature, stop, generator)
         B = idx.shape[0]
         out = []
         done = torch.zeros(B, dtype=torch.bool, device=idx.device)
@@ -168,6 +186,38 @@ class Mind(nn.Module):
             done |= hit
             if bool(done.all()):
                 break
+        return torch.stack(out, 1), lengths
+
+    @torch.no_grad()
+    def _generate_cached(self, idx, max_new: int, temperature: float, stop: tuple, generator):
+        B = idx.shape[0]
+        cos, sin = self._rotary(idx.device)
+        caches = [None] * len(self.blocks)
+        x, pos = self.emb(idx), 0
+        out = []
+        done = torch.zeros(B, dtype=torch.bool, device=idx.device)
+        lengths = torch.full((B,), max_new, device=idx.device)
+        for step in range(max_new):
+            for i, b in enumerate(self.blocks):
+                x, caches[i] = b.step(x, cos, sin, caches[i], pos)
+            pos += x.shape[1]
+            logits = (self.norm(x[:, -1]) @ self.emb.weight.t())[:, :VOCAB].float()
+            logits[:, PAD] = -1e9
+            logits[:, BOS] = -1e9
+            if temperature <= 0:
+                nxt = logits.argmax(-1)
+            else:
+                nxt = torch.multinomial(F.softmax(logits / temperature, -1), 1, generator=generator).squeeze(1)
+            out.append(nxt)
+            hit = torch.zeros_like(done)
+            for s in stop:
+                hit |= nxt == s
+            newly = hit & ~done
+            lengths[newly] = step + 1
+            done |= hit
+            if bool(done.all()):
+                break
+            x = self.emb(nxt[:, None])
         return torch.stack(out, 1), lengths
 
     # ------------------------------------------------------------------ growth
