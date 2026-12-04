@@ -69,3 +69,26 @@ def test_a_life_at_rest_is_woken_from_its_checkpoint(tmp_path, monkeypatch):
     assert chat.Inbox(d).serve(lambda: t, source) == 1
     assert _replies(d)[-1]["id"] == "q2"
     assert chat.Inbox(d).serve(lambda: t, source) == 0           # answered once, never twice
+
+
+def test_chat_reports_errors_under_the_message_id_and_cleans_replies(tmp_path):
+    import json
+    import time
+    from vegalife.chat import Inbox, chat_thought, clean
+    (tmp_path / "chat_in.jsonl").write_text(json.dumps({"id": "abc", "t": time.time(), "message": "hi"}) + "\n",
+                                            encoding="utf-8")
+
+    class Broken:
+        def reply(self, message, history):
+            raise RuntimeError("out of memory")
+    assert Inbox(tmp_path).serve(lambda: Broken(), "test") == 1
+    out = json.loads((tmp_path / "chat_out.jsonl").read_text(encoding="utf-8").splitlines()[-1])
+    assert out["id"] == "abc" and "out of memory" in out["error"]
+    assert clean("I went to the park.You: and then?", "Vega") == "I went to the park."
+    from vegalife import factors as fx
+    from vegalife.people import Circle
+    from vegalife.world import Person
+    F = fx.sample(3)
+    p = Person(F, 3, Circle(F, 3))
+    p.psyche.schema["defectiveness"] = 0.8
+    assert "There is something wrong with me." in chat_thought(p)
