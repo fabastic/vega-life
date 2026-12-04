@@ -41,7 +41,7 @@ def clip(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
 
 D = dict(tight=0.5, welfare=0.5, law=0.5, violence=0.3, faith=0.5, equal=0.6, exam=0.2, arranged=0.0,
          same_sex_illegal=False, same_sex_marriage=False, conscription=0.0, caste=False, monsoon=False, land=False,
-         dowry=False, gulf=0.0, gulf_women=0.0, kin_duty=0.0, withdrawal=0.0)
+         dowry=False, gulf=0.0, gulf_women=0.0, kin_duty=0.0, withdrawal=0.0, conscription_women=0.0)
 
 
 def S(name: str, weight: float, **kw) -> dict:
@@ -66,8 +66,10 @@ SOCIETIES: Dict[str, List[dict]] = {
         S("a British city", 0.2, tight=0.45, welfare=0.8, law=0.8, violence=0.12, faith=0.3, equal=0.9, same_sex_marriage=True),
         S("a French banlieue", 0.15, tight=0.5, welfare=0.75, law=0.6, violence=0.3, faith=0.5, equal=0.85, same_sex_marriage=True)],
     "Nordic countries": [
-        S("a Nordic city", 0.8, tight=0.45, welfare=0.95, law=0.95, violence=0.08, faith=0.15, equal=0.95, same_sex_marriage=True, conscription=0.3),
-        S("a northern Nordic town", 0.2, tight=0.55, welfare=0.9, law=0.9, violence=0.1, faith=0.25, equal=0.95, same_sex_marriage=True, conscription=0.4)],
+        S("a Nordic city", 0.8, tight=0.45, welfare=0.95, law=0.95, violence=0.08, faith=0.15, equal=0.95, same_sex_marriage=True, conscription=0.3,
+          conscription_women=0.1),           # detail pass: Norway calls up women too (judgement level)
+        S("a northern Nordic town", 0.2, tight=0.55, welfare=0.9, law=0.9, violence=0.1, faith=0.25, equal=0.95, same_sex_marriage=True, conscription=0.4,
+          conscription_women=0.1)],
     "Eastern Europe": [
         S("a Russian provincial town", 0.45, tight=0.6, welfare=0.45, law=0.3, violence=0.5, faith=0.45, equal=0.6, conscription=0.6),
         S("a Polish city", 0.35, tight=0.6, welfare=0.65, law=0.65, violence=0.12, faith=0.7, equal=0.85),
@@ -294,9 +296,10 @@ class Society:
         r, y, s = self.rng, p.years, p.s
         out: List[dict] = []
         male = F["sex"] >= 0.5
-        if male and not self.served and 18 <= y < 19 and self.s["conscription"] > 0:
+        call = self.s["conscription"] if male else self.s.get("conscription_women", 0.0)
+        if not self.served and 18 <= y < 19 and call > 0:
             self.served = True                       # decided once, in the year he turns 18
-            if r.random() < self.s["conscription"]:
+            if r.random() < call:
                 d = {"allostatic_load": 0.03, "peer_support": 0.05}
                 p.apply(d, fades=True)
                 self._count("conscription")
