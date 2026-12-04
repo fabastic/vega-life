@@ -100,6 +100,7 @@ function stand(L){const S=L.society,I=L.identity,G=L.groups,P=L.psyche;$('standC
   const sc=P?Object.entries(P.schemas).filter(([,v])=>v>=0.15).sort((a,b)=>b[1]-a[1]):[];
   $('stand').innerHTML=(S?`<p>He grew up in ${esc(S.name)}${rules.length?': '+esc(rules.join('; ')):''}.</p>`:'')+
     (who?`<p>${esc(who[0].toUpperCase()+who.slice(1))}.</p>`:'')+
+    (I&&(I.timeline||[]).length?`<table>${I.timeline.map(([a,t])=>`<tr><td class="mono">${Math.floor(a)}</td><td>${esc(t)}</td></tr>`).join('')}</table>`:'')+
     (G&&G.groups.length?`<p class="muted">Groups: ${G.groups.map(esc).join(', ')} · what they cost him where he lives ${p(G.cost)}</p>`:'')+
     (sc.length?`<table>${sc.map(([k,v])=>`<tr><td>${esc(SCHEMA_THOUGHT[k]||k)}</td><td class="mono">${p(v)}</td><td class="muted">${esc(k)}</td></tr>`).join('')}</table>`:(P?'<p class="muted">No belief about himself has set hard.</p>':''))+
     (P?`<p class="muted">Meets trouble head-on ${p(P.coping)} of the time · knows who he is ${p(P.clarity)}</p>`:'')}
