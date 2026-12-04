@@ -175,3 +175,21 @@ def test_round_19_experiments_validate_and_stay_out_of_mind_mode():
         exp = next(x for x in arena.CATALOGUE if x["key"] == key)
         assert arena.validate(exp) == []
         assert arena.validate(dict(exp, modes=["mind"]))
+
+
+def test_a_non_binary_life_is_written_in_they_and_keeps_birth_sex_for_partners():
+    import random
+    from vegalife.family import he_is_male
+    from vegalife.voice import in_voice
+    assert in_voice("smokes his first cigarette and keeps going", "they") == "smoke their first cigarette and keep going"
+    assert in_voice("is told that he is worthless", "they") == "are told that they are worthless"
+    F = fx.sample(30, {"sex": 1.0})
+    p = Person(F, 30, Circle(F, 30))
+    p.female = "they"
+    assert he_is_male(p, F)
+    p.note("finds his keys")
+    assert p.history[-1][1] == "find their keys"
+    idt = p.identity
+    idt.queer, idt.identifies = True, True
+    idt._ev("admits to himself that he is gay", 0.2, "identity", {}, p)
+    assert idt.to_json()["timeline"][-1][1].startswith("admits")
