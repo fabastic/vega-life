@@ -42,6 +42,8 @@ LOSS_WEIGHT = {"mother": 1.0, "father": 0.95, "partner": 1.0, "child": 1.15, "si
 MISCARRIAGE, STILLBIRTH, MATERNAL_DEATH = 0.15, 0.006, 0.0002
 # Among sudden deaths of people aged 15-64, the share that are suicides (suicide is a leading cause of death under 45).
 SUICIDE_SHARE = 0.3
+# Monthly separation hazard for a partner, before and after ten years together (named for the sweep, round 9.5).
+SPLIT_EARLY, SPLIT_LATE = 0.003, 0.0007
 OTHER_LOSS = {"divorce": 0.45, "breakup": 0.6, "dementia": 0.4, "own_divorce": 0.75}
 NAMES = ["Rose", "Arthur", "Mira", "Tomas", "Leela", "Omar", "Ines", "Kai", "Noor", "Felix", "Hana", "Jonah", "Asha",
          "Lev", "Maya", "Ravi", "Zoe", "Elio", "Sana", "Theo"]
@@ -343,7 +345,7 @@ class Family:
         elif partner is not None and partner.seeded:
             years = (m - partner.joined) / 12
             # Separation risk is highest in the first years and falls after; marriage raises the cost of leaving.
-            hazard = (0.003 if years < 10 else 0.0007) * (1.3 - F["partner_support"]) * (0.5 if partner.married else 1.0)
+            hazard = (SPLIT_EARLY if years < 10 else SPLIT_LATE) * (1.3 - F["partner_support"]) * (0.5 if partner.married else 1.0)
             if r.random() < hazard:
                 out.append(self.separate(p, partner))
                 return out

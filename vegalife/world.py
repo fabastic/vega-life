@@ -42,6 +42,8 @@ from .timeline import Timeline
 from .genome import Genome
 from . import traits
 
+LAYOFF = 0.004          # monthly chance of losing a job before multipliers (named for the sweep, round 9.5)
+
 GROUPS = {
     "body": ["health", "inflammation", "microbiome", "autoimmune_risk", "methylation_risk", "telomere", "cardio",
              "motor", "puberty", "pfc_maturity", "allostatic_load", "insulin_resistance", "fertility",
@@ -477,7 +479,7 @@ class Person:
                     * (1 - 0.5 * F["algorithmic_hiring"]) * self.prejudice.callback(F) and s["schooling"] < 0.5:
                 s["employed"] = 1.0
                 self.note("finds work", 0.5, 0.5, key="work")
-            elif s["employed"] > 0.5 and r.random() < 0.004 * (1 + F["skill_obsolescence"] * (y > 36)) \
+            elif s["employed"] > 0.5 and r.random() < LAYOFF * (1 + F["skill_obsolescence"] * (y > 36)) \
                     * (1.6 - 1.2 * F["workplace_security"]) * self.economy.layoff_mult(F, self.age):
                 s["employed"] = 0.0
                 self.note("loses his job", -0.7, 0.7, key="work")
