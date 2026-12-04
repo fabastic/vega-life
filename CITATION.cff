@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use Vega Life, please cite it as below."
+title: "Vega Life: a language model raised by a simulated life"
+abstract: >-
+  An agent-based life-course microsimulation of one person, month by month, across 39 society archetypes calibrated
+  to published rates, that raises a small byte-level language model on the language of that life. Includes a
+  population validation report with held-out targets, a sensitivity sweep, an experiment arena and probes of the
+  model's hidden states.
+authors:
+  - alias: FABASTIC
+repository-code: "https://github.com/fabastic/vega-life"
+version: "round-100"
+date-released: "2026-12-04"
+keywords:
+  - microsimulation
+  - agent-based model
+  - life course
+  - language model
+  - developmental AI
