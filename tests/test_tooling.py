@@ -85,3 +85,36 @@ def test_evidence_tools_round_18():
     rows = [P.one(s, 40) for s in range(9000, 9006)]
     b = P.between_blocks(rows, 2)
     assert b["k"] == 2 and b["size"] == 3 and "ace_any" in b["rates"]
+
+
+def test_network_tools_round_40_to_45(tmp_path):
+    import json
+    import sys
+    import types
+    import torch
+    sys.path.insert(0, "tools")
+    import budget
+    import compare_minds
+    import psyche_score
+    from vegalife.psyche import ITEMS, SCHEMAS
+    from vegalife.trainer import Life
+    g = torch.Generator().manual_seed(0)
+    a = torch.randn(80, 8, generator=g)
+    b = a.clone()
+    b[:, 0] += 3.0                                    # the second mind leans hard on one direction
+    rows = compare_minds.compare(a, b, n=16, steps=300)
+    assert rows and abs(rows[0]["d"]) > 0.5
+    st = {"curves": {"params": [[10.0, 1000], [20.0, 2000]], "bytes_heard": [[10.0, 5000], [20.0, 40000]]}}
+    assert [r["per_param"] for r in budget.table(st)] == [5.0, 20.0]
+    items = {i: "4" for k in SCHEMAS for i in ITEMS[k]}
+    recs = [{"age": 18, "who": "I am kind.", "story": "I lost my dog. Then I found a friend who loved me.",
+             "items": items, "truth": {"schemas": {k: 0.1 * n for n, k in enumerate(SCHEMAS)}, "record": {}}},
+            {"age": 18, "repeat": True, "items": items}]
+    s = psyche_score.score(recs)
+    assert s["repeat_agreement"] == 1.0 and s["at 18"]["story"]["redemption"] == 1
+    probe = types.SimpleNamespace(x=[torch.randn(8, generator=g) for _ in range(70)],
+                                  y=[[float(v) for v in torch.rand(len(SCHEMAS), generator=g)] for _ in range(70)])
+    fake = types.SimpleNamespace(p=types.SimpleNamespace(years=20.0), schema_probe=probe, features_done=set(),
+                                 dir=tmp_path)
+    Life._dictionary(fake)
+    assert 20 in fake.features_done and "20" in json.loads((tmp_path / "features.json").read_text())
