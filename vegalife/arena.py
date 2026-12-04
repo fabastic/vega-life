@@ -746,7 +746,26 @@ def paired(xs: List[float], ys: List[float]) -> dict:
             "d": round(m / sd0, 3) if sd0 > 1e-9 else None}
 
 
-def run_population(exp: dict, n: int, seed0: int = 1000, workers: int = 0) -> dict:
+def block_spread(lives: list, base: str, arm: str, m: str, k: int):
+    """Round 96 (6.1 for experiments): the mean paired difference in each of k separate seed blocks, and their spread.
+    An effect whose blocks disagree in sign is not one to report."""
+    size = len(lives) // k if k else 0
+    if size < 3:
+        return None
+    diffs = []
+    for i in range(k):
+        part = lives[i * size:(i + 1) * size]
+        d = [l["arms"][arm]["mean"][m] - l["arms"][base]["mean"][m] for l in part]
+        d = [x for x in d if x == x]
+        if d:
+            diffs.append(st.mean(d))
+    if len(diffs) < 2:
+        return None
+    return {"means": [round(x, 4) for x in diffs], "sd": round(st.stdev(diffs), 4),
+            "same_sign": all(x > 0 for x in diffs) or all(x < 0 for x in diffs)}
+
+
+def run_population(exp: dict, n: int, seed0: int = 1000, workers: int = 0, blocks: int = 5) -> dict:
     t0 = time.time()
     jobs = [(exp, seed0 + i) for i in range(n)]
     with mp.Pool(workers or max(1, mp.cpu_count() - 1)) as pool:
@@ -765,6 +784,7 @@ def run_population(exp: dict, n: int, seed0: int = 1000, workers: int = 0) -> di
             if a != base:
                 row["measures"][m]["vs_" + base] = paired([l["arms"][base]["mean"][m] for l in lives],
                                                           [l["arms"][a]["mean"][m] for l in lives])
+                row["measures"][m]["blocks"] = block_spread(lives, base, a, m, blocks)   # round 96
         arms[a] = row
     return {"mode": "population", "lives": len(lives), "asked": n, "baseline": base, "arms": arms,
             "elapsed_s": round(time.time() - t0, 1),
