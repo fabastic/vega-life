@@ -49,6 +49,20 @@ def test_degree_costs_money_and_helps_work():
     assert uni.s["schooling"] == 0.0
 
 
+def test_transfer_from_college_only_where_the_route_exists():
+    from vegalife.schooling import Schooling
+    p, F, _ = live_to(1, 3)
+    na = Schooling(F, 3)
+    na.region, na.course, na.wanted = "North America", "vocational training", "a trade apprenticeship"
+    went = [Schooling.transfer(na, p) for _ in range(200) if not setattr(na, "course", "vocational training")]
+    share = sum(w is not None for w in went) / len(went)
+    assert 0.3 < share < 0.6, share                        # TRANSFER["North America"] = 0.45
+    assert all(w != "a trade apprenticeship" for w in went if w)
+    eu = Schooling(F, 3)
+    eu.region, eu.course = "Western Europe", "vocational training"
+    assert eu.transfer(p) is None
+
+
 def test_listed_friends_are_used_and_close_friends_help():
     friends = [{"name": "Maya", "joined_years": 4, "closeness": 0.9, "kindness": 0.9, "risk": 0.1, "studiousness": 0.8},
                {"name": "Jonas", "joined_years": 5, "closeness": 0.8, "kindness": 0.8, "risk": 0.9, "studiousness": 0.2}]
