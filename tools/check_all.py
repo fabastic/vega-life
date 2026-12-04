@@ -2,6 +2,7 @@
 
     python tools/check_all.py            # writes runs/_checks/YYYY-MM-DD_HHMM.md (and latest.md)
     python tools/check_all.py --lives 400
+    python tools/check_all.py --sweep 400  # then the sensitivity sweep on the triggers, layoffs and separation
 
 The full suite takes hours when the CPU is shared with a life, so it is meant to be left running; it never touches
 the GPU."""
@@ -41,6 +42,12 @@ def main() -> None:
     md += ["", f"## Population ({psecs / 60:.0f} min)", ""]
     md.append(pop.read_text(encoding="utf-8").split("\n", 2)[-1] if pcode == 0 and pop.exists()
               else "The population check failed:\n\n```\n" + pout[-2000:] + "\n```")
+    if "--sweep" in sys.argv:
+        n = sys.argv[sys.argv.index("--sweep") + 1]
+        scode, sout, ssecs = run([sys.executable, str(ROOT / "tools" / "sensitivity.py"), n, "trigger", "layoff",
+                                  "separation"], env)
+        md += ["", f"## Sensitivity ({ssecs / 60:.0f} min)", "", sout[-8000:]]
+        pcode = pcode or scode
     if failed:
         md += ["", "## Test output (tail)", "", "```", out[-6000:], "```"]
     text = "\n".join(md) + "\n"
