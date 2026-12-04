@@ -192,7 +192,7 @@ class Psyche:
             self.v_approach += 0.1 * (reward - self.v_approach)
         else:
             s["anxiety"] = clip(s["anxiety"] - 0.015)                       # relief now
-            s["allostatic_load"] = clip(s["allostatic_load"] + 0.002)      # wear later, not in what he learns from
+            s["allostatic_load"] = clip(s["allostatic_load"] + 0.0005)     # wear later, not in what he learns from
             self.v_avoid += 0.1 * (0.3 - self.v_avoid)
         self.coped = (self.coped + [int(approach)])[-200:]
 
@@ -207,11 +207,13 @@ class Psyche:
             if abs(v) >= 0.7:
                 self.salient = (self.salient + [(round(y, 1), v, h.get("text", ""))])[-600:]
             if v <= -0.5 and y >= 8:
-                self._cope(p, h)
                 self._distort()
             if v <= -0.7 and y >= 6:
                 before = getattr(self, "mood_ema", p.s["mood"])
                 self.blows = (getattr(self, "blows", []) + [[round(y, 1), before, 0, False]])[-60:]
+        worst = min((h for h in p.happenings if h.get("valence", 0.0) <= -0.5), key=lambda h: h["valence"], default=None)
+        if worst is not None and y >= 8:
+            self._cope(p, worst)                          # one coping choice a month, for the worst thing in it
         self._recover(p)
         if 12 <= y <= 30:
             self._identity(p, F)
