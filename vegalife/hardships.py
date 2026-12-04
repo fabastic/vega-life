@@ -204,7 +204,8 @@ class Hardships:
         # --- crime: suffered ---------------------------------------------------------------------------------------
         if y >= 10:
             unsafe = 1.4 - F["neighbourhood_safety"]
-            if r.random() < 0.0005 * unsafe * (1.5 if 15 <= y < 30 else 1.0):
+            crime = p.society.crime() if getattr(p, "society", None) is not None else 1.0     # round 61
+            if r.random() < 0.0005 * unsafe * crime * (1.5 if 15 <= y < 30 else 1.0):
                 self._say(p, r.choice(["is mugged at knifepoint on the way home", "is punched by a stranger outside a bar",
                                        "is threatened and robbed in the street"]), -0.7, "assault", out)
                 p.apply({"anxiety": 0.06}, fades=True)
@@ -230,7 +231,8 @@ class Hardships:
                 * (1.6 if F["sex"] >= 0.5 else 0.4) * (1 - 0.5 * p.conscious.moral_sense(p, F)) \
                 * (p.drives.pressure(p) if hasattr(p, "drives") else 1.0)   # needs, urges, grudge (drives.py)
             if r.random() < off:
-                caught = r.random() < 0.45
+                law = p.society["law"] if getattr(p, "society", None) is not None else 0.6
+                caught = r.random() < 0.45 * (0.5 + 0.8 * law) / 0.98            # round 61: policing follows the rule of law
                 self._say(p, r.choice(["shoplifts with friends and gets caught" if caught else "shoplifts with friends",
                                        "gets into a fight and the police come" if caught else "gets into a fight",
                                        "is caught dealing" if caught else "sells some weed to friends"]), -0.3, "offence", out)
