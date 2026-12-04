@@ -157,6 +157,9 @@ class Economy:
             pooled = p.family.pooled(m)
             pt = p.family.partner(m)
             pay = 0.006 * s["income"] * employed + 0.008 * s["pension"] * (y >= 60)
+            soc = getattr(p, "society", None)
+            if soc is not None and not employed and 18 <= y < 66 and s["schooling"] < 0.5:
+                pay += 0.003 * soc["welfare"]      # an unemployment benefit as strong as the safety net (14.2, judgement)
             if pooled:                                     # his half of the household's pay
                 pay = 0.5 * (pay + 0.0045 * (pt is not None and pt.works))
             at_home = y < getattr(self, "leaves_home", 18) and pt is None and s["housing"] < 0.5 and any(
