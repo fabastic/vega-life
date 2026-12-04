@@ -64,3 +64,15 @@ def test_feature_dictionary_recovers_planted_features_and_finds_a_schema():
     labels = {"abandonment": on[:, 2].tolist(), "noise": torch.rand(n, generator=g).tolist()}
     m = match(sae, x, labels)
     assert m["abandonment"][0][1] > 0.8 > abs(m["noise"][0][1])
+
+
+def test_heavy_schemas_raise_the_depression_hazard():
+    from vegalife import mental
+    F = fx.sample(8)
+    p = Person(F, 8, Circle(F, 8))
+    p.age = 30 * 12
+    light = Psyche(8)
+    heavy = Psyche(8)
+    heavy.schema.update({"defectiveness": 0.8, "social isolation": 0.7, "abandonment": 0.6})
+    assert heavy.load() > light.load()
+    assert mental.DEP_TRIGGERS["schemas"] > 0

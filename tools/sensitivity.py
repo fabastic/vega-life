@@ -37,6 +37,7 @@ KNOBS = {
     "trigger: loneliness": ("vegalife.mental", "DEP_TRIGGERS", ("loneliness",), "depression log-hazard"),
     "trigger: neuroticism": ("vegalife.mental", "DEP_TRIGGERS", ("neuroticism",), "depression log-hazard per unit"),
     "trigger: unemployed": ("vegalife.mental", "DEP_TRIGGERS", ("unemployed",), "depression log-hazard"),
+    "trigger: schemas": ("vegalife.mental", "DEP_TRIGGERS", ("schemas",), "depression log-hazard per unit of load"),
     "layoff rate": ("vegalife.world", "LAYOFF", None, "monthly chance of losing a job"),
     "separation, first 10 years": ("vegalife.family", "SPLIT_EARLY", None, "monthly chance a partner leaves"),
 }
