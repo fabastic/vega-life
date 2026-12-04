@@ -195,5 +195,21 @@ where its full log is. **Status key:** rounds 1–8 were measured; everything af
 
 ---
 
+## More on him, after the publishing work
+
+Built, not run. All of these change his life and need the population check:
+- **Identity by generation** (`cda60fe`): his generation now decides whether he names his orientation, not only when. On North American lives at 30, 0.4% of those born in 1950 identify, and 18.7% of those born in 2010.
+- **Friends as an adult** (`fc06a9a`): he makes friends at university, at work and through his family, and friendships deepen with time. Through adulthood he has about 1–1.4 close friends and 5 in all on 40 lives; before, he had under one close friend. Watch loneliness and depression.
+- **Values that act** (`2ad6b15`): benevolence tilts volunteering, and tradition tilts religious practice.
+- **Hobbies** (`f46af61`, new `hobbies.py`):
+  - taken up from what he liked at school, and practised
+  - paused by long hours or a baby, taken up again later
+  - they ease chronic stress, and group hobbies bring community
+  - about 2 active at 60
+- **Grief after losses** (`9251518`): resilience is now read from the course his grief actually took, beside the mood measure. On 12 lives it was 57% resilient, 35% recovering and 8% prolonged, close to the pattern Bonanno reported.
+- **Wording** (`1dff4f2`): the daily cannabis line now states what happens, not a verdict.
+
+---
+
 **Next:** run the population check in the order of `RUNBOOK.md`. Until then, every rate quoted for rounds 9 onward
 comes from a small diagnostic, not the full check.

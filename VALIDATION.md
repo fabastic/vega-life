@@ -22,7 +22,7 @@ is built but not run**, and the gaps are stated.
   - the lifetime-rate tests on the customs (`tests/test_society.py`)
 - **Last full-suite results:**
   - on `26f79ba`: 278 passed and 1 failed. That test was fixed in `f959b36`.
-  - later runs were interrupted before finishing; the current result is recorded below when it completes.
+  - on `e5369a9` and the commits during the run: 286 passed, 0 failed (2026-12-04). Commits after `1dff4f2` have not had a full run.
 - **Reproducibility:** seeds reproduce lives. A resumed life equals an uninterrupted one (`tests/test_resume.py`).
 - **Small diagnostics run during development** (scripts, not the population check):
   - adult smoking 11.2% on 300 lives

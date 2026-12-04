@@ -97,6 +97,7 @@ Run these after step 8, in the same worktree way:
 | 12 | `467dde5` | 62–67 | Emigrants take on their new society; early marriage and child labour appear in poor, arranged-marriage societies. |
 | 13 | `3dc323e` | 68–80 | Suppressed feelings add a little load; weight shifts with the country's income and with conscientiousness. |
 | 14 | `HEAD` | 81–100 | Network, experiments and pages only; no change to simulated outcomes beyond step 13. |
+| 16 | `HEAD` | more on him | friends as an adult (loneliness, depression), hobbies (load, community), identity by generation; see `docs/history/round51.md` |
 | 15 | `HEAD` after mega round 2 | M2 | Fewer men abroad and far fewer withdrawals in Japan and Korea; caste slights only for lower-caste lives; rejected LGBTQ+ lives a little lonelier; attachment near 56/25/19. |
 
 Then run the arena experiments, which report the spread between seed blocks per effect (round 96):
