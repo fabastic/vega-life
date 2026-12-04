@@ -290,14 +290,25 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
         bs = sorted(st.mean(pool[r.randrange(len(pool))]["years"] for _ in pool) for _ in range(max(boot, 1)))
         return [round(m, 1), round(bs[int(0.025 * len(bs))], 1), round(bs[int(0.975 * len(bs)) - 1], 1), len(pool)]
 
-    # Round 10.5: life expectancy by society and by group, with intervals; no targets yet (each needs a checked source).
+    # Round 10.5: life expectancy by society and by group, with intervals. Round 12.5: each society is checked against
+    # its representative country's 2024 life expectancy (World Bank, society.COUNTRY), within 3 years either side; the
+    # country figure is national and the society is one place in it, so a miss is a lead, not a verdict.
+    from vegalife.society import COUNTRY
     by_soc = collections.defaultdict(list)
     by_grp = collections.defaultdict(list)
     for x in rows:
         by_soc[x.get("society", "?")].append(x)
         for g in x.get("groups", []):
             by_grp[g].append(x)
-    breakdown = {"society": {k: years_ci(v) for k, v in sorted(by_soc.items()) if len(v) >= 8},
+    def judged(k, v):
+        m, a, b, n = years_ci(v)
+        if k not in COUNTRY:
+            return [m, a, b, n]
+        real = COUNTRY[k][3]
+        lo, hi = real - 3, real + 3
+        return [m, a, b, n, real, "pass" if lo <= m <= hi else "unsure" if a <= hi and b >= lo else "fail"]
+
+    breakdown = {"society": {k: judged(k, v) for k, v in sorted(by_soc.items()) if len(v) >= 8},
                  "group": {k: years_ci(v) for k, v in sorted(by_grp.items()) if len(v) >= 8}}
     return {"lives": len(rows), "when": time.strftime("%Y-%m-%d %H:%M"), "lines": lines, "heldout": held,
             "breakdown": breakdown,
@@ -326,9 +337,12 @@ def markdown(rep: dict) -> str:
                        f"{x['unit']} | {x['n']} | {x['source']} |")
     for what, table in rep.get("breakdown", {}).items():
         if table:
-            out += ["", f"## Life expectancy by {what} (no targets yet)", "", f"| {what.capitalize()} | Years (95% interval) "
-                    "| Lives |", "|---|---|---|"]
-            out += [f"| {k} | {v[0]} ({v[1]}–{v[2]}) | {v[3]} |" for k, v in table.items()]
+            real = what == "society"
+            out += ["", f"## Life expectancy by {what}" + ("" if real else " (no targets yet)"), "",
+                    f"| {what.capitalize()} | Years (95% interval) | Lives |" + (" Country, 2024 | Status |" if real else ""),
+                    "|---|---|---|" + ("---|---|" if real else "")]
+            out += [f"| {k} | {v[0]} ({v[1]}–{v[2]}) | {v[3]} |" + (f" {v[4]} | {v[5]} |" if len(v) > 4 else "")
+                    for k, v in table.items()]
     out += ["", "Top causes of death: " + ", ".join(f"{c} {v:.0%}" for c, v in rep["causes"].items())]
     return "\n".join(out) + "\n"
 
