@@ -231,6 +231,10 @@ class Life:
         self.probe = Probe()                                # does his network carry his state without being told?
         self.schema_probe = Probe()                         # ... and his schemas (round 13.1); kept apart so old
         self.psyche_asked = set()                           # checkpoints' probe keeps its shape
+        self.age_probe = Probe()                            # round 41: does his network know how old he is?
+        self.features_done = set()                          # round 40: decades whose dictionary has been fitted
+        self.psyche_repeat = None                           # round 43: the schema items asked again a month later
+        self.bytes_heard = 0                                # round 44: everything he has heard, for the data budget
         self._talker = None
         if ck is None:
             self.say(f"born. network: {self._shape_text()}")
@@ -697,6 +701,10 @@ class Life:
             if r2s is not None:
                 self.curves.setdefault("schema_knowledge", []).append([round(self.p.years, 2), round(r2s, 4)])
             self._ask_psyche()
+            self._dictionary()
+        r2a = self.age_probe.add(h, [self.p.years])            # round 41 (B2); place does not change within a life,
+        if r2a is not None:                                    # so a place probe needs many lives, not one
+            self.curves.setdefault("age_knowledge", []).append([round(self.p.years, 2), round(r2a, 4)])
         self.cortex.attach(self.model)
         self.cortex.recording = True
         with torch.no_grad(), self.amp():
@@ -704,22 +712,49 @@ class Life:
         self.cortex.recording = False
         write_json(self.dir / "cortex.json", self.cortex.snapshot(self.model, self.p.years))
 
+    def _dictionary(self) -> None:
+        """Round 40 (round 3 B1 in the trainer): at each decade from 10, fit the feature dictionary to the hidden states
+        the schema probe has kept and save the features that track each schema, with the states themselves for
+        tools/compare_minds.py. A few hundred states and a short fit: a first look, not a full dictionary."""
+        from .features import match, train
+        decade = int(self.p.years) // 10 * 10
+        xs = self.schema_probe.x
+        if decade < 10 or decade in self.features_done or len(xs) < 60:
+            return
+        X = torch.stack(xs).float()
+        sae = train(X, min(4 * X.shape[1], 2048), l1=1e-3, steps=800)
+        Y = list(zip(*self.schema_probe.y))
+        found = match(sae, X, {k: list(Y[i]) for i, k in enumerate(SCHEMAS)})
+        torch.save(X, self.dir / f"hidden_{decade}.pt")
+        path = self.dir / "features.json"
+        rec = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        rec[str(decade)] = {"states": len(xs), "features": sae.dec.shape[1], "schemas": found}
+        write_json(path, rec)
+        self.features_done.add(decade)
+
+    def _ask(self, q: str, n: int) -> str:
+        toks = torch.tensor([[BOS] + encode(f"{ASKER}: {q}\n{self.speech.name}:")[-(self.model.shape.ctx - 1):]],
+                            device=self.device)
+        with torch.no_grad(), self.amp():
+            gen, n_ = self.model.generate(toks, n, 0.7, stop=(10, 258))
+        return decode(gen[0, : int(n_[0])].tolist()).strip()
+
     @torch.no_grad()
     def _ask_psyche(self) -> None:
         """Round 13.1: at 18, 30 and 50 ask him who he is, his life story and the schema items, and save his own words
         beside the simulator's truth, for psyche.story_score and psyche.clarity_of. Extra sampling moves the device
         random stream, so later babble differs from a run without this; the life itself does not."""
+        ask = self._ask
+        rep = self.psyche_repeat
+        if rep and self.p.age >= rep["at"]:            # round 43 (8.2): the same items again, a measurement later
+            again = {"age": rep["age"], "repeat": True,
+                     "items": {i: ask(f"From 1 (not like me) to 6 (exactly like me): {i}", 8) for k in SCHEMAS for i in ITEMS[k]}}
+            with open(self.dir / "psyche_answers.jsonl", "a", encoding="utf-8") as f:
+                f.write(json.dumps(again) + "\n")
+            self.psyche_repeat = None
         due = [a for a in (18, 30, 50) if self.p.years >= a and a not in self.psyche_asked]
         if not due:
             return
-
-        def ask(q: str, n: int) -> str:
-            toks = torch.tensor([[BOS] + encode(f"{ASKER}: {q}\n{self.speech.name}:")[-(self.model.shape.ctx - 1):]],
-                                device=self.device)
-            with self.amp():
-                gen, n_ = self.model.generate(toks, n, 0.7, stop=(10, 258))
-            return decode(gen[0, : int(n_[0])].tolist()).strip()
-
         ps = self.p.psyche
         rec = {"age": due[-1], "who": ask("Who are you?", 60), "story": ask("Tell me the story of your life.", 200),
                "items": {i: ask(f"From 1 (not like me) to 6 (exactly like me): {i}", 8) for k in SCHEMAS for i in ITEMS[k]},
@@ -728,6 +763,7 @@ class Life:
         with open(self.dir / "psyche_answers.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(rec) + "\n")
         self.psyche_asked |= set(due)
+        self.psyche_repeat = {"age": due[-1], "at": self.p.age + 1}
 
     def check_interventions(self) -> bool:
         path = self.dir / "interventions.jsonl"
@@ -820,6 +856,7 @@ class Life:
         lessons, life = self.speech.month_parts(self.p, self.F, events, budget, self.pick_tier)
         life = self.read_letters() + life                      # what people wrote or said to him this month
         self.heard = "\n".join(life)[:400]
+        self.bytes_heard += sum(len(x) for x in life)
         loss = self.learn_language(lessons, life)
         rewards, distinct, informative = [], [], []
         items = draw(self.p, self.F, self.r, int(self.sim["max_items_per_month"]), self.pick_tier)
@@ -859,6 +896,7 @@ class Life:
         if self.p.age % 3 == 0:
             self.curves.setdefault("beliefs", []).append([y, self.p.beliefs.vector()])
         self.curves["params"].append([y, self.model.n_params()])
+        self.curves.setdefault("bytes_heard", []).append([y, self.bytes_heard])
 
     def live(self, status: str) -> None:
         write_json(self.dir / "live.json", {
@@ -912,7 +950,8 @@ class Life:
     # ------------------------------------------------------------------ checkpoint and resume
     PY_STATE = ("F", "circle", "p", "character", "chosen", "speech", "r", "mem", "present", "lessons", "life_months",
                 "best_eval", "ps_ema", "tier_ema", "tier_n", "curves", "items", "log", "babble", "heard",
-                "interventions_seen", "dreams", "probe", "letters_seen", "schema_probe", "psyche_asked")
+                "interventions_seen", "dreams", "probe", "letters_seen", "schema_probe", "psyche_asked",
+                "age_probe", "features_done", "psyche_repeat", "bytes_heard")
     BRAIN_STATE = ("nodes", "out", "inn", "counter", "pending_estimates", "pending_counts", "pending_scale")
     LOGS = ("events.jsonl", "brain_nodes.jsonl", "brain_edges.jsonl", "lifelog.jsonl")
 
