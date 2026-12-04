@@ -440,3 +440,34 @@ Entries are grouped by area. Within each area they are alphabetical.
 - **Young, J. E., Klosko, J. S., & Weishaar, M. E. (2003). *Schema Therapy*.**
   - Use: the schema list; nine of its 18 schemas are used.
   - Where: `psyche.py`.
+
+### Rounds 14–50 (added 2026-12-04)
+
+**Checked:**
+- **NCHS, *FastStats: Deaths* and *FastStats: Suicide* (2024 data).**
+  - Findings: 3,072,666 deaths, of which 48,824 were suicides.
+  - Where: `hardships.SUICIDE`, `tools/population.py` (`death_suicide`).
+- **NCHS Data Brief 572 (2026). *Changes in Suicide Rates in the United States From 2023 to 2024*.**
+  - Findings: age-adjusted suicide rates of 22.3 per 100,000 for men and 5.6 for women; 38,977 of the 48,824 suicides were men.
+  - Where: `hardships.py`, `tools/population.py` (`suicide_male_share`).
+- **World Bank, World Development Indicators, read through the API on 2026-12-04.**
+  - Indicators: SP.DYN.TFRT.IN, SH.DYN.MORT, SL.TLF.CACT.FE.ZS, SE.TER.ENRR, SP.DYN.LE00.MA.IN and SP.DYN.LE00.FE.IN, for 35 countries.
+  - Where: `vegalife/worlddata.py`, `society.py`, `family.py`, `schooling.py`, `world.py`, `tools/population.py`.
+
+**Not checked (concepts or directions only; the code says so):**
+- **Beck, A. T. (1976); Burns, D. D. (1980).** Cognitive distortions. Where: `psyche.DISTORTION`.
+- **Bonanno, G. A. (2004). Loss, trauma, and human resilience. *American Psychologist*.** Trajectories after a blow. Where: `psyche.resilience`.
+- **Erikson, E. H. (1950); McAdams, D. P.** Generativity. Where: `psyche.py`.
+- **Hazan, C., & Shaver, P. (1987). Romantic love conceptualized as an attachment process. *JPSP*.**
+  - Findings: about 56% secure, 25% avoidant and 19% anxious.
+  - Where: `psyche._adult`.
+- **Hoffmann, J., et al. (2022). Training compute-optimal large language models.**
+  - Findings: about 20 tokens per parameter, as a rule of thumb.
+  - Where: `tools/budget.py`.
+- **Marcia, J. E. (1966). Development and validation of ego-identity status. *JPSP*.** Where: `psyche.status`.
+- **Roberts, B. W., Walton, K. E., & Viechtbauer, W. (2006). Patterns of mean-level change in personality traits across the life course. *Psychological Bulletin*.**
+  - Findings: conscientiousness and agreeableness rise and neuroticism falls; sizes here are judgement.
+  - Where: `psyche.MATURE`.
+- **Roccas, S., Sagiv, L., Schwartz, S. H., & Knafo, A. (2002); Schwartz, S. H. (1992).** Basic values and their links to the Big Five. Where: `psyche.values`.
+- **Steger, M. F., et al. (2006). The Meaning in Life Questionnaire. *Journal of Counseling Psychology*.** Where: `psyche.meaning`.
+- **Vaillant, G. E.** The maturation of defences. Where: `psyche.defences`.
