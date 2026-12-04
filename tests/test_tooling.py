@@ -152,3 +152,19 @@ def test_network_rounds_81_to_85():
     Life._dictionary(fake2)
     rec = json.loads((d / "features.json").read_text())["30"]["schemas"]
     assert all("fires_on" in f for feats in rec.values() for f in feats)
+
+
+def test_rounds_94_to_96_cross_society_regions_blocks():
+    import sys
+    sys.path.insert(0, "tools")
+    import population as P
+    from vegalife import arena
+    assert P.rank_r([1, 2, 3, 4, 5], [2, 4, 6, 8, 10]) == 1.0
+    country = {f"s{i}": {"gini": [float(i), float(i)], "strain": [float(i), float(5 - i)]} for i in range(6)}
+    cs = P.cross_society(country)
+    assert cs["wealth Gini vs income Gini"]["r"] == 1.0 and cs["money strain vs poverty"]["r"] == -1.0
+    rows = [{"region": "Oceania", "years": 80.0} for _ in range(9)]
+    assert P.regions(rows)["Oceania"][2] == 9
+    lives = [{"arms": {"control": {"mean": {"x": 0.0}}, "arm": {"mean": {"x": 1.0 + 0.1 * i}}}} for i in range(15)]
+    b = arena.block_spread(lives, "control", "arm", "x", 5)
+    assert b["same_sign"] and len(b["means"]) == 5
