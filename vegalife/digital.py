@@ -26,6 +26,7 @@ import math
 import random
 from typing import Dict, List, Optional
 
+from . import worlddata
 from .factors import FactorSet
 
 # topic: (bait: how strongly feeds push it, what it does to him per unit of dwell)
@@ -117,7 +118,9 @@ class Online:
     def step(self, p, F: FactorSet) -> List[dict]:
         r, s, y, m = self.rng, p.s, p.years, p.age
         out: List[dict] = []
-        if not self.has_phone and m >= self.phone_at:
+        if not self.has_phone and m >= self.phone_at and r.random() > worlddata.ratio(p, "internet", 94.7, 0.0, 1.0):
+            self.phone_at = m + 12                   # round 53: fewer people online in his country; try again in a year
+        elif not self.has_phone and m >= self.phone_at:
             self.has_phone = True
             out.append({"text": "gets his first smartphone", "valence": 0.6, "arousal": 0.7, "who": [], "key": "phone",
                         "deltas": {"dopamine": 0.1}})
