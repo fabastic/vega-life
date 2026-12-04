@@ -349,7 +349,8 @@ class Person:
                     self.genes_on[g] = True
                     self.note(f"risk gene {g + 1} switched on by methylation", memorable=False, key="gene")
         s["methylation_risk"] = sum(self.genes_on) / GENES
-        if r.random() < 0.02 * F["extreme_weather"]:
+        warming = min(2.0, max(0.6, 1 + 0.02 * (timeline_birth_year(F) + y - 2000)))   # round 63, judgement
+        if r.random() < 0.02 * F["extreme_weather"] * warming:
             kind = r.choice(["a heat wave", "a flood", "a storm", "wildfire smoke"])
             s["allostatic_load"] = clip(s["allostatic_load"] + 0.02)
             s["anxiety"] = clip(s["anxiety"] + 0.05)
