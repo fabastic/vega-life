@@ -315,7 +315,8 @@ class Illness:
              "liver disease": 0.6 * alcohol,
              "frailty of old age": max(0.0, (y - 82) / 8) * (1.3 - s["motor"]),
              "a fall at home": max(0.0, (y - 70) / 20) * (1.3 - s["motor"]) * 0.4,
-             "an accident": 0.12,                       # unintentional injury, ~7% of US deaths (CDC 2022)
+             "an accident": 0.12 * (1.5 if F["sex"] >= 0.5 else 0.6),   # ~7% of US deaths (CDC 2022); men's share
+                                                        # set about 2.5x women's (round 16.2, judgement, not checked)
              "sepsis": 0.1 + 0.1 * max(0.0, (y - 70) / 10),
              "high blood pressure": 0.15 * ("high blood pressure" in a)}
         return {k: max(0.0, v) for k, v in w.items()}
