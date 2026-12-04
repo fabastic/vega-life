@@ -170,7 +170,7 @@ class Hardships:
             self.cannabis = clip(self.cannabis + 0.01 * (stress + risky - 0.6) + r.gauss(0, 0.01))
             if self.cannabis > 0.7 and "daily" not in self.counts:
                 self.counts["daily"] = 1
-                self._say(p, "is smoking cannabis every day and losing whole months to it", -0.4, "", out)
+                self._say(p, "now smokes cannabis every day; work and friends start to slip", -0.4, "", out)
         if 18 <= y < 70 and self.gambling == 0 and p.online.has_phone and r.random() < 0.0008 * (0.5 + risky + 0.5 * (F["sex"] >= 0.5)):
             self.gambling = 0.2
             self._say(p, "puts a bet on the football through an app", 0.2, "gambling", out)
