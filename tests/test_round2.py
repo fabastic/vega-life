@@ -257,3 +257,24 @@ def test_housing_ladder_rent_buy_and_the_ways_down():
             owners += p.economy.tenure == "owner"
             renters += p.economy.tenure == "renting"
     assert owners >= 5 and renters >= 2                  # most own by 45, some still rent
+
+
+def test_workplace_boss_and_colleagues():
+    from vegalife.people import Circle
+    from vegalife.world import Person
+    from vegalife.workplace import Workplace
+    F = fx.sample(701)
+    p = Person(F, 701, Circle(F, 701))
+    p.age, p.s["employed"] = 30 * 12, 1.0
+    p.work.tenure = 0
+    w = Workplace(701)
+    w.step(p, F)
+    assert w.boss is not None and 2 <= len(w.colleagues) <= 4 and w.jobs == 1
+    w.boss["style"] = "harsh"
+    before = p.work.burnout
+    p.work.tenure = 10
+    for _ in range(12):
+        if w.boss is None:
+            break
+        w.step(p, F)
+    assert p.work.burnout > before or w.quit_boss == 1

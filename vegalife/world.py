@@ -47,6 +47,7 @@ from .identity import Identity
 from .groups import Groups
 from .psyche import Psyche
 from .hobbies import Hobbies
+from .workplace import Workplace
 
 LAYOFF = 0.004          # monthly chance of losing a job before multipliers (named for the sweep, round 9.5)
 # Round 52: job loss scales with the country's unemployment rate against the average society, job finding with the
@@ -152,7 +153,7 @@ class Person:
         self._new_parts(F, seed)
 
     PARTS = ("school", "mind", "online", "bonds", "prejudice", "seasons", "illness", "hormones", "hardships", "economy",
-             "surroundings", "beliefs", "others", "unconscious", "drives", "society", "identity", "groups", "psyche", "hobbies")
+             "surroundings", "beliefs", "others", "unconscious", "drives", "society", "identity", "groups", "psyche", "hobbies", "workplace")
 
     def _new_parts(self, F: FactorSet, seed: int) -> None:
         """School as it runs where he lives, his mental health, his phone, how each relationship goes, and the
@@ -215,6 +216,8 @@ class Person:
             self.prejudice.out = self.identity.out
         if not hasattr(self, "groups"):
             self.groups = Groups(F, seed, self.society)                # the groups he belongs to (10.4)
+        if not hasattr(self, "workplace"):
+            self.workplace = Workplace(seed)                           # a boss and colleagues (round 3 C8)
         if not hasattr(self, "hobbies"):
             self.hobbies = Hobbies(seed)                               # what he does for the love of it
         if not hasattr(self, "psyche"):
@@ -581,7 +584,8 @@ class Person:
                   + self.seasons.step(self, F) + self.illness.step(self, F) + self.hormones.step(self, F)
                   + self.hardships.step(self, F) + self.economy.step(self, F)
                   + self.surroundings.step(self, F) + self.timeline.step(self, F) + self.society.step(self, F)
-                  + self.identity.step(self, F) + self.groups.step(self, F) + self.hobbies.step(self, F)):
+                  + self.identity.step(self, F) + self.groups.step(self, F) + self.hobbies.step(self, F)
+                  + self.workplace.step(self, F)):
             self.note(h["text"], h["valence"], h["arousal"], who=h["who"], key=h["key"], deltas=h["deltas"])
         self.ace.step(self)                    # adverse childhood experiences, after this month's family events (ace.py)
         self.psyche.step(self, F)              # what this month's events teach him about himself (psyche.py)
