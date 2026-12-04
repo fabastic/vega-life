@@ -56,6 +56,10 @@ EPISODIC: Dict[str, tuple] = {
     "alcohol use": (0.00017, (15, 18, 35, 70), 0.025, 0.07, 1.8, 0.0015),
     "psychosis": (0.00003, (15, 18, 30, 45), 0.05, 0.12, 2.0, 0.01),
 }
+# What moves depression onset (log-hazard per unit). The sensitivity sweep showed these, not the base hazard, set how
+# many become depressed (round 9.4), so they are named here to be swept and calibrated.
+DEP_TRIGGERS = {"neuroticism": 1.6, "allostatic_load": 2.2, "grief": 1.8, "loneliness": 1.2, "unemployed": 0.6,
+                "family_history": 0.7, "female": 0.4, "comparison": 0.5, "cortisol": 0.4}
 STIGMA = {"North America": 0.3, "Latin America": 0.5, "Western Europe": 0.3, "Nordic countries": 0.2,
           "Eastern Europe": 0.55, "Middle East and North Africa": 0.7, "Sub-Saharan Africa": 0.7, "South Asia": 0.75,
           "East Asia": 0.6, "Southeast Asia": 0.6, "Oceania": 0.3}
@@ -229,9 +233,12 @@ class MentalHealth:
                 w = window(y, win)
                 if w == 0:
                     continue
-                risk = {"depression": 1.6 * (s["neuroticism"] - 0.5) + 2.2 * s["allostatic_load"] + 1.8 * s.get("grief", 0)
-                        + 1.2 * s["felt_loneliness"] + 0.6 * unemployed + 0.7 * self.family_history
-                        + 0.4 * (not male) + 0.5 * compare + 0.4 * (s.get("cortisol", 0.3) - 0.3) + body,
+                T = DEP_TRIGGERS
+                risk = {"depression": T["neuroticism"] * (s["neuroticism"] - 0.5) + T["allostatic_load"] * s["allostatic_load"]
+                        + T["grief"] * s.get("grief", 0) + T["loneliness"] * s["felt_loneliness"]
+                        + T["unemployed"] * unemployed + T["family_history"] * self.family_history
+                        + T["female"] * (not male) + T["comparison"] * compare
+                        + T["cortisol"] * (s.get("cortisol", 0.3) - 0.3) + body,
                         "anxiety": 1.6 * (s["neuroticism"] - 0.5) + 1.5 * s["anxiety"] + 1.0 * s["allostatic_load"]
                         + 0.5 * (not male) + 0.4 * self.autism + 0.4 * compare + 0.6 * body,
                         "eating disorder": 1.2 * compare + 0.8 * s["conscientiousness"] - 1.1 * male,
