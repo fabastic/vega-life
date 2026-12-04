@@ -47,9 +47,27 @@ SPLIT_EARLY, SPLIT_LATE = 0.003, 0.0007
 OTHER_LOSS = {"divorce": 0.45, "breakup": 0.6, "dementia": 0.4, "own_divorce": 0.75}
 NAMES = ["Rose", "Arthur", "Mira", "Tomas", "Leela", "Omar", "Ines", "Kai", "Noor", "Felix", "Hana", "Jonah", "Asha",
          "Lev", "Maya", "Ravi", "Zoe", "Elio", "Sana", "Theo"]
+FEMALE_NAMES = {"Rose", "Mira", "Leela", "Ines", "Noor", "Hana", "Asha", "Maya", "Zoe", "Sana"}
 PETS = ["Biscuit", "Pepper", "Mango", "Shadow", "Luna", "Toffee"]
 TITLE = {"pregnancy": "their baby", "mother": "his mother", "father": "his father", "grandparent": "his grandparent", "sibling": "his sibling",
          "partner": "his partner", "pet": "the family pet", "friend": "his friend", "child": "his child"}
+
+
+def partner_male(p, F: FactorSet, r) -> bool:
+    """A new partner's sex, from his orientation (identity.py, round 12.1). Attraction is to the sex his life is now
+    written in (p.female follows a transition). Where he is not free to live it (he has not named it, or it is
+    hidden and illegal), a gay man has an opposite-sex partner half the time and a bisexual man always: judgement."""
+    me_male = not getattr(p, "female", F["sex"] < 0.5)
+    idt = getattr(p, "identity", None)
+    orient = idt.orientation if idt is not None else "straight"
+    free = idt is not None and idt.identifies and (idt.out or not idt.illegal)
+    if orient == "straight":
+        same = False
+    elif orient == "bisexual":
+        same = free and r.random() < 0.5
+    else:
+        same = free or r.random() < 0.5
+    return me_male if same else not me_male
 
 
 def clip(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
@@ -78,6 +96,7 @@ class Relative:
     cohabiting: bool = False        # a partner he lives with: one household, pooled money
     married: bool = False
     works: bool = True              # a partner's income counts toward the household
+    male: Optional[bool] = None     # a partner's sex, set by his orientation (round 12.1); None for older lives
 
     def age(self, month: int) -> float:
         return (month - self.born) / 12
@@ -337,8 +356,11 @@ class Family:
         partner = next((x for x in self.people if x.relation == "partner" and x.alive and not x.gone), None)
         if partner is None and 20 <= y < 60 and not any(x.relation == "partner" and x.seeded is False for x in self.people):
             if r.random() < 0.018 * (0.4 + F["partner_support"]) * (1.0 if y < 40 else 0.4):   # ~90% partner by 45 (CPS)
-                name = r.choice([n for n in NAMES if n not in {x.name for x in self.people}] or NAMES)
-                partner = Relative(name, "partner", m - int(r.gauss(0, 3) * 12), clip(r.gauss(0.75, 0.1)), joined=m)
+                male = partner_male(p, F, r)
+                pool = [n for n in NAMES if (n in FEMALE_NAMES) != male]
+                name = r.choice([n for n in pool if n not in {x.name for x in self.people}] or pool)
+                partner = Relative(name, "partner", m - int(r.gauss(0, 3) * 12), clip(r.gauss(0.75, 0.1)), joined=m,
+                                   male=male)
                 self.people.append(partner)
                 out.append({"text": f"falls in love with {name}", "valence": 0.7, "arousal": 0.7, "who": [name],
                             "key": "partner", "deltas": {}})
@@ -370,8 +392,11 @@ class Family:
             return out
         t = m - pt.joined
         strict = F["cultural_strictness"] > 0.6
-        if not pt.married and t >= 6 and r.random() < (0.03 if strict else 0.02) * (0.5 + F["partner_support"]) \
-                * (1.0 if pt.cohabiting or strict else 0.0):
+        soc = getattr(p, "society", None)
+        barred = soc is not None and getattr(pt, "male", None) is not None and pt.male == (not p.female) \
+            and not soc["same_sex_marriage"]                       # the law does not let them marry (round 12.1)
+        if not pt.married and not barred and t >= 6 and r.random() < (0.03 if strict else 0.02) \
+                * (0.5 + F["partner_support"]) * (1.0 if pt.cohabiting or strict else 0.0):
             pt.married = True
             if not pt.cohabiting:
                 pt.cohabiting = True
