@@ -523,11 +523,11 @@ CATALOGUE: List[dict] = [
                                                                      "kindness": 0.9, "influence": 0.7}})],
       months=192, start=14.0, modes=("population",), measures=MEASURES + ["academic", "school_belonging", "schema_load"]),
     X("early_education", "Early education", 1962, "Round 89; Perry Preschool and Abecedarian (design idea only)",
-      "From 3 to 6, a warm, rich early programme, approximated by teaching that is warm and strong on language "
-      "and feelings.",
+      "From 5 to 8, the first school years with teaching that is warm and strong on language and feelings. It stands "
+      "in for preschool, which the simulator does not have: school factors act only once school starts (M2).",
       [CONTROL, A("preschool", Fc(0, teacher_warmth=1.0, curr_language=1.0, curr_social_emotional=1.0),
                   R(36, "teacher_warmth", "curr_language", "curr_social_emotional"))],
-      months=324, start=3.0, modes=("population",), measures=MEASURES + ["academic", "schema_load"]),
+      months=300, start=5.0, modes=("population",), measures=MEASURES + ["academic", "schema_load"]),
     X("therapy_access", "Therapy access", 2026, "Round 90",
       "From 14, care that is easy to reach, or hard to reach; followed to 40.",
       [A("easy_care", Fc(0, healthcare_access=1.0)), A("hard_care", Fc(0, healthcare_access=0.15))], months=312,
