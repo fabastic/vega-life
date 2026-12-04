@@ -150,3 +150,20 @@ def test_society_mortality_spreads_lifespans_around_the_mean():
     mean_log = sum(o["weight"] * math.log(math.exp(0.085 * (MEAN_LE - COUNTRY[o["name"]][3])))
                    for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
     assert abs(mean_log) < 1e-9
+
+
+def test_customs_happen_where_they_belong():
+    from vegalife.family import Relative
+    F = fx.sample(21, {"sex": 1.0})
+    p = Person(F, 21, Circle(F, 21))
+    p.society.s = dict(next(o for o in SOCIETIES["South Asia"] if o["name"] == "rural Bihar"), arranged=1.0)
+    p.society.name = "rural Bihar"
+    p.age = 24 * 12
+    p.family.people.append(Relative("Leela", "partner", -280, 0.8, joined=p.age, male=False))
+    keys = p.society.counts
+    p.society._customs(p, F)
+    assert keys.get("arranged") == 1 and keys.get("dowry") == 1
+    assert p.family.people[-1].married
+    p.society.s["gulf"] = 1.0
+    p.society._customs(p, F)
+    assert p.society.away_until > p.age
