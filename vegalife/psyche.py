@@ -332,7 +332,7 @@ class Psyche:
         lean = 3 * (v_re - v_sup) + 1.5 * (s["openness"] - 0.5) - 1.0 * (s["neuroticism"] - 0.5) \
             - 0.8 * (getattr(self, "attachment", "") == "avoidant")
         if r.random() < 1 / (1 + math.exp(-lean)):
-            s["mood"] = clip(s["mood"] + 0.02)
+            p.apply({"anxiety": -0.015}, fades=True)        # M2: mood is recomputed monthly, so ease worry instead
             self.v_reappraise = v_re + 0.1 * (0.6 - v_re)
             pick = 1
         else:

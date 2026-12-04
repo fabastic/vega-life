@@ -134,8 +134,8 @@ class Identity:
                 self.out_at = m + 12 * r.randint(3, 10)              # maybe later, maybe somewhere safer
         if pj is not None:
             pj.queer, pj.out, pj.closeted = True, self.out, not self.out
-        if self.rejected:
-            s["felt_loneliness"] = clip(s["felt_loneliness"] + 0.0008)
+        if self.rejected:                     # M2: felt loneliness is recomputed monthly from loneliness, which fades
+            p.apply({"loneliness": 0.01}, fades=True)
         if self.illegal and y >= 16 and p.age % 12 == 0 and r.random() < 0.02:
             out.append(self._ev("is threatened by someone who says they will tell the police who he is", -0.8,
                                 "threat", {"anxiety": 0.12, "allostatic_load": 0.03}, p))
