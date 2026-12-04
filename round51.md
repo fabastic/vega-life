@@ -94,3 +94,24 @@ The audit covers rounds 9–99, sorted by what stands behind each part.
 **Test state:**
 - **Round 50 code:** the full suite gave 260 passed and 2 failed. Both failures came from mid-run loading while files were being edited, and both pass on rerun.
 - **After round 50:** the round tests, the consistency tests and the tooling tests pass. The full suite has not been rerun since round 50.
+
+## Mega round 2: going back over every round's details (2026-12-04)
+
+A pass over rounds 9–100, looking for rules that do not do what they say or imply implausible lifetime rates. Each fix
+is a commit of its own and is built, not run.
+
+| Fix | Commit | What was wrong |
+|---|---|---|
+| Lifetime rates of customs | `853c079` | Work abroad implied about 42% of men in sending societies, now 5–10%. Withdrawal (hikikomori) used a monthly rate ×12 in a yearly draw, so about 70% of young people in Japan; now about 2–6%. Child labour reached 68% of poor children, now about 30%. |
+| Caste slights | `853c079` | They applied to everyone in a caste society, not only lower-caste lives. |
+| Lifetime-rate tests | `48b0f68` | New tests hold the customs to plausible lifetime shares. The child-labour test now looks across twelve lives. |
+| Why society levels stay judgement | `4af7d2f` | The World Bank proxies were tried and rejected: health spending ranks the US first for welfare, and women's work ranks Nigeria above Norway for equality. |
+| Living with family | `ebe4b64` | "His son's family" assumed a son. |
+| Schema test | `1e29d9e` | The old test never touched the hazard. The new one runs twin copies of a life on the same random draws. |
+| Reappraisal and rejection | `f0244a6` | Both changed states that are recomputed every month (mood, felt loneliness), so they did nothing. They now act on anxiety and base loneliness, which fade and persist. |
+| Emigration and identity | see the log | After emigrating, his identity kept his birth country's acceptance and law. |
+| Early education | see the log | It acted at ages 3–6, before school factors work. It now runs from 5 to 8 and says it stands in for preschool. |
+| Attachment shares | see the log | They had become 48/42/10 (secure/avoidant/anxious); now 53/23/22 on 60 lives, near Hazan & Shaver's 56/25/19. |
+
+The rest of the pass found nothing to change. For example, community support and peer isolation move toward their
+targets slowly, so their pushes last.
