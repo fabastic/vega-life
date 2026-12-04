@@ -40,7 +40,7 @@ listed at the end. Items marked **decision** need the owner's call; the rest are
 - ~~Add `*.log` to `.gitignore`.~~ Done.
 - ~~Add `CONTRIBUTING.md` and `SECURITY.md`.~~ Done.
 - Check the STRESS-ABS checklist (Monks et al. 2019). Its paper could not be opened, so its items are unverified.
-- Reword the moralising cannabis line ("losing whole months to it").
+- ~~Reword the moralising cannabis line ("losing whole months to it").~~ Done.
 
 ## 4. Done during this check (2026-12-04)
 
