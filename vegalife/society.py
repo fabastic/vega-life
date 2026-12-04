@@ -18,6 +18,12 @@ round 10.5; until then treat them as priors:
 Flags: same_sex_illegal and same_sex_marriage follow ILGA World's 2024 lists as remembered, not page-checked per
 country; conscription is the share of young men called up, judgement; caste, monsoon and land mark where those apply.
 
+Why the other levels are still judgement (mega round 2, M2.2): the World Bank series in worlddata.py were tried as
+proxies and rejected. Health spending as a share of GDP ranks the US first for welfare, though much of it is private;
+women's labour force participation ranks Nigeria above Norway for equality, because poverty pushes women into work.
+Fair sources exist (WHO UHC, WJP, Gelfand, Pew, Women Business and the Law) but were not read; until they are, the
+levels stay judgement and the ledger lists them.
+
 Its own random generator.
 """
 from __future__ import annotations
