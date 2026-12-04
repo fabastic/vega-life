@@ -141,6 +141,13 @@ class Hardships:
         if self.vapes and y >= 20 and r.random() < 0.006 * (0.4 + s["conscientiousness"] + s["children"]):
             self.vapes = False
             self._say(p, "finally quits vaping, on the fifth try", 0.7, "quit", out)
+        # --- medical debt (round 64): in the US a serious illness can mean bills that never get paid -------------
+        soc = getattr(p, "society", None)
+        if soc is not None and soc.name in ("a US suburb", "a US inner city", "the rural US South") and not self.debt_crisis \
+                and y >= 25 and any(k in p.illness.active for k in ("cancer", "heart disease", "stroke damage")) \
+                and r.random() < 0.004 * (1.2 - F["ses"]):
+            self.debt_crisis = True
+            self._say(p, "is buried in medical bills he cannot pay", -0.7, "medical_debt", out)
         # --- suicide ---------------------------------------------------------------------------------------------------
         if y >= 12:
             mind = p.mind
