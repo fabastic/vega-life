@@ -43,6 +43,11 @@ from .genome import Genome
 from . import traits
 
 LAYOFF = 0.004          # monthly chance of losing a job before multipliers (named for the sweep, round 9.5)
+# Men's all-cause hazard over women's, beyond what their diseases already carry (round 9.6). With diseases alone the gap
+# was 2.1 years against a real 5.4 (NCHS Data Brief 492, 2022); US age-adjusted death rates run 1.40-1.55x higher for
+# men within each race group there. Set from the Gompertz slope: 3.3 more years needs about exp(3.3 * 0.085) = 1.32
+# between the sexes, split evenly so the average stays put. Not yet checked on a population run.
+SEX_HR = 1.15
 
 GROUPS = {
     "body": ["health", "inflammation", "microbiome", "autoimmune_risk", "methylation_risk", "telomere", "cardio",
@@ -554,6 +559,7 @@ class Person:
         hazard *= 1 + 0.26 * (F["local_pollution"] + self.economy.extra_pollution())   # cheap housing: worse air
         hazard *= self.family.extra_hazard        # widowhood, and the heart in the month of a close death
         hazard *= self.work.hazard()              # long hours (Kivimäki 2015)
+        hazard *= SEX_HR if F["sex"] >= 0.5 else 1 / SEX_HR
         hazard *= self.mind.hazard()              # depression ~1.5x, alcohol ~1.8x, psychosis ~2x, untreated ADHD
         # Named diseases: the life table already holds them, so they shift risk onto the sick rather than adding it.
         hazard *= self.illness.hazard() / mortality_norm(y)
