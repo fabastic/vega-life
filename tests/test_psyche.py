@@ -181,3 +181,18 @@ def test_detail_loss_paths_read_the_grief_his_losses_took():
                        Loss("C", "grandparent", "dementia", 130, 0.5, "recovering")]
     lp = p.psyche.loss_paths(p)
     assert lp == {"resilient": 0.5, "recovering": 0.0, "prolonged": 0.5, "losses": 2}
+
+
+def test_detail_volunteering_and_grandchildren_count_toward_generativity():
+    F = fx.sample(61)
+    a = Person(F, 61, Circle(F, 61))
+    b = Person(F, 61, Circle(F, 61))
+    a.age = b.age = 50 * 12
+    b.seasons.counts["volunteer"] = 1
+    b.family.grandchildren = 2
+    for _ in range(120):
+        a.psyche._adult(a, F)
+        b.psyche._adult(b, F)
+        a.age += 1
+        b.age += 1
+    assert b.psyche.generativity > a.psyche.generativity

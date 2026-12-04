@@ -251,6 +251,11 @@ MOMENTS: List[Moment] = [
            ["forgets the name of someone he has known for decades, and it frightens him"], -0.5, {"anxiety": 0.02}),
     Moment("peace", (60, 100), lambda p, F: 0.02, ["sits in the garden in the sun and feels, unexpectedly, at peace",
            "notices he worries less than he used to"], 0.8, {"anxiety": -0.02}, {"serotonin": 0.05}),
+    # Grandparenting as a regular role (round 3 C8): looking after grandchildren, more where families live together.
+    Moment("grandchild_care", (50, 90), lambda p, F: 0.03 * (p.family.grandchildren > 0) * (0.5 + _coresidence(p)),
+           ["looks after the grandchildren for the afternoon and is worn out and happy by bedtime",
+            "picks the grandchildren up from school and hears every detail of their day"], 0.6, {"loneliness": -0.04},
+           chem={"oxytocin": 0.06}),
     Moment("stories", (60, 100), lambda p, F: 0.012 * (p.family.grandchildren > 0),
            ["tells his grandchildren a story from when he was young, and they beg for another"], 0.9, chem={"oxytocin": 0.08}),
     Moment("savings", (64, 95), lambda p, F: 0.01 * (1 - p.s["wealth"]),

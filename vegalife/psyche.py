@@ -322,7 +322,9 @@ class Psyche:
         if 35 <= y < 70:
             kids = sum(1 for x in p.family.people if x.relation == "child")
             keys = {h.get("key", "") for h in p.happenings}
-            give = 0.3 * min(kids, 2) / 2 + 0.3 * bool(keys & {"mentor", "volunteer", "teach"}) \
+            seen = getattr(getattr(p, "seasons", None), "counts", {})    # seasons tags events joy/sorrow, so read its counts
+            gives = bool(seen.get("volunteer") or seen.get("grandchild_care")) or bool(keys & {"mentor", "teach"})
+            give = 0.3 * min(kids, 2) / 2 + 0.3 * gives + 0.1 * (getattr(p.family, "grandchildren", 0) > 0) \
                 + 0.2 * s["agreeableness"] + 0.2 * (s.get("goal_horizon", 0.5) > 0.6)
             self.generativity = clip(getattr(self, "generativity", 0.0) + 0.01 * (give - getattr(self, "generativity", 0.0)))
 
