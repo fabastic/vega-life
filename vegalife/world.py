@@ -211,6 +211,14 @@ class Person:
         if not hasattr(self, "residence"):
             self.residence = "home"                                    # or "care_facility" (seasons.py)
 
+    def women_work(self, F: FactorSet) -> float:
+        """Round 24: a woman's chance of finding work, scaled by her country's female labour force participation
+        against the average society (worlddata); 1 for men."""
+        if F["sex"] >= 0.5 or not hasattr(self, "society"):
+            return 1.0
+        from . import worlddata
+        return worlddata.of(self.society.name, "women_work", 51.25) / worlddata.mean("women_work")
+
     def care(self, F: FactorSet) -> float:
         """Access to care he can actually use: the health system where he lives, cut by money worries where care is
         paid for out of pocket."""
@@ -498,7 +506,7 @@ class Person:
         if 18 <= y < 66:
             # Background labour market: some work turns up without a scenario; jobs are also lost.
             if s["employed"] < 0.5 and r.random() < 0.01 * (0.3 + s["academic"] + 0.4 * s["credential"]) \
-                    * (1 - 0.5 * F["algorithmic_hiring"]) * self.prejudice.callback(F) * self.groups.hiring() \
+                    * (1 - 0.5 * F["algorithmic_hiring"]) * self.prejudice.callback(F) * self.groups.hiring() * self.women_work(F) \
                     and s["schooling"] < 0.5:
                 s["employed"] = 1.0
                 self.note("finds work", 0.5, 0.5, key="work")
@@ -579,7 +587,8 @@ class Person:
         hazard *= 1 + 0.26 * (F["local_pollution"] + self.economy.extra_pollution())   # cheap housing: worse air
         hazard *= self.family.extra_hazard        # widowhood, and the heart in the month of a close death
         hazard *= self.work.hazard()              # long hours (Kivimäki 2015)
-        hazard *= SEX_HR if F["sex"] >= 0.5 else 1 / SEX_HR
+        sex_hr = SEX_HR * self.society.sex_ratio()   # the country's own gap between the sexes (round 26)
+        hazard *= sex_hr if F["sex"] >= 0.5 else 1 / sex_hr
         hazard *= self.society.mortality()        # his country's life expectancy against the average (round 14.1)
         hazard *= self.mind.hazard()              # depression ~1.5x, alcohol ~1.8x, psychosis ~2x, untreated ADHD
         # Named diseases: the life table already holds them, so they shift risk onto the sick rather than adding it.
@@ -587,6 +596,8 @@ class Person:
         hazard *= 1 + 0.6 * max(0.0, s["cortisol"] - 0.45)   # chronic stress physiology (flattened cortisol rhythm)
         if y < 1:
             hazard += 0.0004 * (1 - s["health"])
+        if y < 5:
+            hazard += self.society.child_hazard()   # the country's deaths before 5, above the US's (round 22)
         self.hazard = hazard
         birth = getattr(self.family, "childbirth_fatal", False)
         if birth or self.illness.fatal or self.hardships.fatal or r.random() < hazard or s["health"] <= 0.02:
