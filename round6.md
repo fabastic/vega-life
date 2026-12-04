@@ -31,7 +31,7 @@ rounds can run beside them, because they test what exists rather than adding mor
 | # | Item | What done looks like | Source |
 |---|---|---|---|
 | 6.1 ★ | Replicate intervals | Done in part: bootstrap 95% intervals and status per rate. Still to do: 5–10 separate seed blocks, to show seed-block spread as well as sampling spread. | OpenM++ replicates; FAM's bootstrap × runs |
-| 6.2 ★ | Held-out targets | A `targets_heldout.py` of about 10 published rates that no tuning step ever reads (e.g. teen birth rate, divorce by 10 years of marriage, smoking prevalence by 45), reported separately. | FAM's out-of-sample test |
+| 6.2 ★ | Held-out targets | A held-out set (built as `HELDOUT` in `tools/population.py`) of about 10 published rates that no tuning step ever reads (e.g. teen birth rate, divorce by 10 years of marriage, smoking prevalence by 45), reported separately. | FAM's out-of-sample test |
 | 6.3 | Sex-split targets | Affairs (20% of men, 13% of women), life expectancy and causes of death checked for each sex. | GSS; CDC |
 | 6.4 | Source table | Each target's population, year, sex and URL in one table; fix any mixed US/world targets. | Eddy et al. 2012 (transparency) |
 | 6.5 | Sensitivity sweep | Move each calibrated constant ±20% and record which rates move. That tells us which constants the model hangs on. | standard microsimulation practice (unverified source) |

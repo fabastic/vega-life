@@ -200,7 +200,7 @@ inherited priors and changes over his life:
 **Now:** `character.py` already has innate Big Five seeds (about half the trait) plus a part formed by his
 circumstances, with plasticity that falls with age. What's missing is the event-driven, salience-weighted part.
 
-#### 3. A fork-and-ablate lab (`experiment_runner.py`)
+#### 3. A fork-and-ablate lab (`experiment_runner.py`, built as `vegalife/experiment.py`)
 - **Snapshot and fork:** at any month (for example, vega-9 at 14), save the exact Python state and the network
   weights together.
 - **Counterfactual branches:** run a control branch and an intervention branch from the same seed and weights, in
