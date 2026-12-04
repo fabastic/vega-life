@@ -340,3 +340,11 @@ def test_detail_transition_steps_do_not_block_each_other_and_women_work_abroad()
     q.age = 25 * 12
     out = q.society._customs(q, G)
     assert q.society.away_until > q.age and any("domestic worker" in h["text"] for h in out)
+
+
+def test_detail_women_can_be_called_up_where_the_law_says():
+    F = fx.sample(15, {"sex": 0.0})
+    p = Person(F, 15, Circle(F, 15))
+    p.society.s = dict(next(o for o in SOCIETIES["Nordic countries"] if o["name"] == "a Nordic city"), conscription_women=1.0)
+    p.age = 18 * 12
+    assert any(h["key"] == "conscription" for h in p.society.step(p, F))
