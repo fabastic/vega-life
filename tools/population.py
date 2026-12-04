@@ -411,6 +411,8 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
     return {"lives": len(rows), "when": time.strftime("%Y-%m-%d %H:%M"), "lines": lines, "heldout": held,
             "breakdown": breakdown, "causes_by_sex": sex_causes, "psyche": psyche,
             "scorecard": scorecard(breakdown.get("country", {})),
+            "cross_society": cross_society(breakdown.get("country", {})),
+            "regions": regions(rows),
             "lonely_by_age": {d: round(sum(x.get("lonely", {}).get(d, [0, 0])[0] for x in rows)
                                        / max(1, sum(x.get("lonely", {}).get(d, [0, 0])[1] for x in rows)), 3)
                               for d in range(20, 100, 10)},
@@ -445,6 +447,14 @@ def markdown(rep: dict) -> str:
     if rep.get("scorecard"):
         out += ["", "Country scorecard (societies within tolerance of their country): " + ", ".join(
             f"{k.replace('_', ' ')} {v['close']} of {v['of']}" for k, v in rep["scorecard"].items() if v["of"]) + "."]
+    if rep.get("cross_society"):
+        out += ["", "## Held out across societies (round 94)", ""]
+        out += [f"- {k}: rank r = {v['r']} over {v['societies']} societies"
+                + ("" if v["r"] is None else " (pass)" if v["r"] > 0 else " ✗") for k, v in rep["cross_society"].items()]
+    if rep.get("regions"):
+        out += ["", "## Life expectancy by region (simulated / built from its countries, round 95)", "",
+                "| Region | Simulated | Countries | Lives |", "|---|---|---|---|"]
+        out += [f"| {k} | {v[0]} | {v[1]} | {v[2]} |" for k, v in rep["regions"].items()]
     if rep.get("lonely_by_age"):
         out += ["", "Lonely (felt loneliness above 0.5), share of adult months by decade (no target): "
                 + ", ".join(f"{d}s {v:.0%}" for d, v in rep["lonely_by_age"].items()) + "."]
@@ -502,6 +512,45 @@ def gini(xs: list):
     if n < 5 or total <= 0:
         return None
     return round(100 * (2 * sum((i + 1) * x for i, x in enumerate(xs)) / (n * total) - (n + 1) / n), 1)
+
+
+def rank_r(xs: list, ys: list):
+    """Spearman's rank correlation (None for fewer than 5 pairs)."""
+    if len(xs) < 5:
+        return None
+    rank = lambda v: {x: i for i, x in enumerate(sorted(v))}
+    rx, ry = rank(xs), rank(ys)
+    a, b = [rx[x] for x in xs], [ry[y] for y in ys]
+    ma, mb = sum(a) / len(a), sum(b) / len(b)
+    num = sum((p - ma) * (q - mb) for p, q in zip(a, b))
+    den = (sum((p - ma) ** 2 for p in a) * sum((q - mb) ** 2 for q in b)) ** 0.5
+    return round(num / den, 3) if den else None
+
+
+# Round 94: held out across societies. No behaviour was set from income inequality or poverty, so whether the societies
+# the simulator makes unequal or strained line up with the countries that are is evidence, not fit. Reported as rank
+# correlations across societies; "pass" when positive.
+def cross_society(country: dict) -> dict:
+    out = {}
+    for name, key in (("wealth Gini vs income Gini", "gini"), ("money strain vs poverty", "strain")):
+        pairs = [(v[key][0], v[key][1]) for v in country.values() if v and v.get(key) and None not in v[key]]
+        out[name] = {"r": rank_r([a for a, _ in pairs], [b for _, b in pairs]), "societies": len(pairs)}
+    return out
+
+
+# Round 95: life expectancy by simulated region against the same region built from its societies' countries (World
+# Bank 2024, weighted as the simulator draws societies). The World Bank's own regional aggregates did not load on
+# 2026-12-04, so this is a country-built check, not the official aggregate.
+def regions(rows: list) -> dict:
+    from vegalife.society import COUNTRY, SOCIETIES
+    out = {}
+    for reg, options in SOCIETIES.items():
+        pool = [r for r in rows if r.get("region") == reg]
+        if len(pool) < 8:
+            continue
+        real = sum(o["weight"] * COUNTRY[o["name"]][3] for o in options)
+        out[reg] = [round(st.mean(r["years"] for r in pool), 1), round(real, 1), len(pool)]
+    return out
 
 
 def scorecard(country: dict) -> dict:
