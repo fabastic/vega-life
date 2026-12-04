@@ -305,7 +305,7 @@ class Illness:
         s, y, a = p.s, p.years, self.active
         alcohol = "alcohol use" in p.mind.active or p.mind.had.get("alcohol use", 0) > 1
         w = {"heart disease": 0.05 + 0.45 * (1 - s["cardio"]) + 0.4 * ("high blood pressure" in a) + 0.4 * s["insulin_resistance"],
-             "cancer": 0.33 + 0.45 * s["inflammation"] + 0.6 * s["methylation_risk"] + 0.8 * _smoked(p),
+             "cancer": 0.26 + 0.45 * s["inflammation"] + 0.6 * s["methylation_risk"] + 0.8 * _smoked(p),  # 0.33 before smoking persisted (9.2)
              "stroke": 0.04 + 0.15 * ("high blood pressure" in a) + 0.25 * ("atrial fibrillation" in a),
              "dementia": 0.04 + 0.9 * s["neurodegeneration"],
              "COPD": 0.03 + 0.4 * _smoked(p) + 0.15 * F["local_pollution"],
