@@ -25,6 +25,22 @@ Self-concept clarity (11.4)
   (conscious.py) is recorded; clarity is the mean overlap between consecutive answers. `clarity_of` scores any series
   of answers, his network's included.
 
+Identity status (17.1)
+  After Marcia (1966): from 12 to 30, how much he explores (tries courses, partners, places, beliefs; questions who he
+  is) and how much he commits (a job he keeps, a partner he marries, a faith he practises). The four statuses are the
+  quadrants: diffusion (little of either), foreclosure (commitment without exploring), moratorium (exploring, not yet
+  committed) and achievement (committed after exploring). Weights are judgement.
+
+Cognitive distortions (17.2)
+  After Beck and Burns: a strong schema bends how he reads a bad event. Each schema has its typical distortion
+  (vulnerability: catastrophising; mistrust: mind-reading; failure and unrelenting standards: all-or-nothing;
+  defectiveness: personalising; abandonment: fortune-telling; social isolation: overgeneralising). They are counted
+  and can surface as his thought.
+
+Resilience (17.3)
+  After Bonanno (2004): measured, not set. After each strong blow, the months until his mood is back near where it
+  was: within 3 months is resilient, within 12 recovery, longer chronic.
+
 Its own random generator. It changes calibrated outcomes in two ways: coping's small effects on anxiety and
 allostatic load, and the schema load that feeds the depression hazard (mental.DEP_TRIGGERS["schemas"], round 12.3).
 """
@@ -68,6 +84,16 @@ EVENT_FEED = {
     "subjugation": ("shouted at", "is not allowed", "is forbidden", "has to obey"),
     "unrelenting standards": ("cram school", "the one exam"),
 }
+DISTORTION = {"vulnerability": ("catastrophising", "This is going to end in disaster."),
+              "mistrust": ("mind-reading", "I know what they really think of me."),
+              "failure": ("all-or-nothing", "If it is not perfect, it is a failure."),
+              "unrelenting standards": ("all-or-nothing", "If it is not perfect, it is a failure."),
+              "defectiveness": ("personalising", "This happened because of me."),
+              "abandonment": ("fortune-telling", "They are going to leave, I can tell."),
+              "social isolation": ("overgeneralising", "This always happens to me."),
+              "emotional deprivation": ("overgeneralising", "No one ever comes through for me."),
+              "subjugation": ("should statements", "I should just do what they want.")}
+STATUSES = ("diffusion", "foreclosure", "moratorium", "achievement")
 CONTROLLABLE = ("work", "school", "money", "debt", "exam", "argue", "conflict", "job")
 
 
@@ -84,9 +110,15 @@ class Psyche:
         self.salient: List[Tuple[float, float, str]] = []  # (age in years, valence, text) of strong events
         self.stories: Dict[int, dict] = {}
         self.selves: List[Tuple[int, List[str]]] = []
+        self.explore, self.commit = 0.2, 0.1              # Marcia's two axes (17.1)
+        self.statuses: List[Tuple[int, str]] = []          # (age in years, status), yearly from 12 to 30
+        self.distortions: Dict[str, int] = {}              # how often each bent a bad event (17.2)
+        self.last_distortion = ""
+        self.blows: List[list] = []                        # [age, mood before, months so far, done] (17.3)
 
     def to_json(self) -> dict:
-        return {"schemas": {k: round(v, 3) for k, v in self.schema.items()},
+        return {"status": self.status(), "distortions": dict(getattr(self, "distortions", {})),
+                "resilience": self.resilience(), "schemas": {k: round(v, 3) for k, v in self.schema.items()},
                 "coping": round(self.approach_share(), 3), "stories": self.stories, "clarity": round(self.clarity(), 3)}
 
     # ------------------------------------------------------------------ schemas
@@ -104,6 +136,9 @@ class Psyche:
 
     def line(self) -> str:
         k = max(self.schema, key=self.schema.get)
+        if getattr(self, "last_distortion", "") and self.rng.random() < 0.3:
+            text, self.last_distortion = self.last_distortion, ""
+            return text
         return THOUGHT[k] if self.schema[k] > 0.45 and self.rng.random() < 0.3 else ""
 
     def _feed(self, p, F) -> Tuple[Dict[str, float], set]:
@@ -173,11 +208,64 @@ class Psyche:
                 self.salient = (self.salient + [(round(y, 1), v, h.get("text", ""))])[-600:]
             if v <= -0.5 and y >= 8:
                 self._cope(p, h)
+                self._distort()
+            if v <= -0.7 and y >= 6:
+                before = getattr(self, "mood_ema", p.s["mood"])
+                self.blows = (getattr(self, "blows", []) + [[round(y, 1), before, 0, False]])[-60:]
+        self._recover(p)
+        if 12 <= y <= 30:
+            self._identity(p, F)
         if p.age % 12 == 0 and y >= 12:
             me = p.conscious.build_self_model(p)               # as conscious.py builds it; it uses no randomness
             self.selves = (self.selves + [(p.age, me)])[-100:]
         if p.age in (18 * 12, 30 * 12, 50 * 12):
             self.stories[p.age // 12] = self.story(p.age // 12)
+
+    # ------------------------------------------------------------------ identity status, distortions, resilience
+    def _identity(self, p, F) -> None:
+        s, keys = p.s, {h.get("key", "") for h in p.happenings}
+        tried = len(keys & {"partner", "study", "work", "moving_in", "emigrated", "faith", "identity", "out", "abroad"})
+        explore = 0.5 * s["openness"] + 0.8 * s.get("identity_crisis", 0.0)
+        bonds = getattr(p, "bonds", None)
+        married = any(x.relation == "partner" and x.married and not x.gone for x in p.family.people)
+        commit = 0.5 * (s["employed"] > 0.5) + 0.4 * married + 0.3 * getattr(p.hardships, "attends", False) \
+            + 0.3 * (s["schooling"] > 0.5 and getattr(p.school, "course", None) is not None)
+        self.explore = clip(self.explore + 0.02 * (clip(explore) - self.explore) + 0.06 * tried)   # each try adds
+        self.commit += 0.02 * (clip(commit) - self.commit)
+        if p.age % 12 == 0:
+            self.statuses = (getattr(self, "statuses", []) + [(int(p.years), self.status())])[-40:]
+
+    def status(self) -> str:
+        e, c = getattr(self, "explore", 0.2), getattr(self, "commit", 0.1)
+        return STATUSES[(e >= 0.35) * 2 + (c >= 0.35)]
+
+    def _distort(self) -> None:
+        k = max(self.schema, key=self.schema.get)
+        if self.schema[k] >= 0.35 and self.rng.random() < self.schema[k]:
+            name, text = DISTORTION[k]
+            self.distortions[name] = self.distortions.get(name, 0) + 1
+            self.last_distortion = text
+
+    def _recover(self, p) -> None:
+        """Mood moves month to month; recovery is judged on its smoothed level (a 0.15 moving average), from the
+        month after the blow, so a one-month dip is not counted as already over."""
+        self.mood_ema = getattr(self, "mood_ema", p.s["mood"]) * 0.85 + 0.15 * p.s["mood"]
+        for b in getattr(self, "blows", []):
+            if not b[3]:
+                b[2] += 1
+                if (b[2] > 1 and self.mood_ema >= b[1] - 0.02) or b[2] >= 24:
+                    b[3] = True
+
+    def resilience(self) -> Dict[str, float]:
+        """Bonanno's trajectories over his finished blows: shares resilient (<= 3 months), recovered (<= 12) and
+        chronic (longer, or never back within two years)."""
+        done = [b[2] for b in getattr(self, "blows", []) if b[3]]
+        if not done:
+            return {}
+        n = len(done)
+        return {"resilient": round(sum(m <= 3 for m in done) / n, 3),
+                "recovered": round(sum(3 < m <= 12 for m in done) / n, 3),
+                "chronic": round(sum(m > 12 for m in done) / n, 3), "blows": n}
 
     # ------------------------------------------------------------------ narrative identity
     def sequences(self, upto: float, gap: float = 5.0) -> Dict[str, int]:
