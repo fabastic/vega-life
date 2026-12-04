@@ -115,8 +115,9 @@ class Bonds:
         unwell = mind.load() if mind else 0.0
         irritable = clip(0.35 * s["anxiety"] + 0.3 * s.get("cortisol", 0.3) + 0.3 * unwell + 0.2 * s["allostatic_load"]
                          + 0.25 * (1 - s["agreeableness"]) - 0.1)
-        anxious = s["attachment"] < 0.45 and s["neuroticism"] > 0.5
-        avoidant = s["attachment"] < 0.45 and not anxious
+        style = getattr(getattr(p, "psyche", None), "attachment", "")      # round 75: his adult style, once set
+        anxious = style == "anxious" if style else (s["attachment"] < 0.45 and s["neuroticism"] > 0.5)
+        avoidant = style == "avoidant" if style else (s["attachment"] < 0.45 and not anxious)
         moral = p.conscious.moral_sense(p, F)
         felt = 0.0
         for who, rel in people:
