@@ -136,6 +136,8 @@ def one(seed: int, max_years: int = 105) -> dict:
     tinnitus, amd = [0, 0], [0, 0]
     degree30 = None
     lgbtq30 = trans30 = None
+    friends, esteem, ladder = {}, {}, {}
+    wealth50, strained = None, [0, 0]
     byage = collections.defaultdict(lambda: [0, 0])
     lonely = collections.defaultdict(lambda: [0, 0])
     while p.alive and p.age < max_years * 12:
@@ -165,6 +167,17 @@ def one(seed: int, max_years: int = 105) -> dict:
         if y >= 40 and p.age % 12 == 0:
             amd[0] += "macular degeneration" in p.illness.active
             amd[1] += 1
+        if y >= 18 and p.age % 12 == 0:
+            strained[0] += p.economy.stress > 0.6
+            strained[1] += 1
+        if p.age % 120 == 0 and y >= 10:                   # each decade: friends by closeness, esteem, the ladder
+            fr = [f for f in getattr(p, "circle", None).friends if f.present(p.age)] if getattr(p, "circle", None) else []
+            friends[int(y)] = [sum(f.closeness > 0.7 for f in fr), sum(0.4 < f.closeness <= 0.7 for f in fr),
+                               sum(f.closeness <= 0.4 for f in fr)]
+            esteem[int(y)] = round(p.psyche.esteem, 3)
+            ladder[int(y)] = p.psyche.ladder(p)
+        if p.age == 50 * 12:
+            wealth50 = p.s["wealth"]
         if p.age == 30 * 12:
             degree30 = p.tertiary_degree > 0.5
             idt = p.identity
@@ -195,6 +208,8 @@ def one(seed: int, max_years: int = 105) -> dict:
         # rounds 27-31
         "kids": sum(1 for x in p.family.people if x.relation == "child"), "under5": p.alive is False and p.years < 5,
         "diabetes": "type 2 diabetes" in p.illness.done, "alcohol": bool(p.mind.had.get("alcohol use")),   # round 51
+        "friends": friends, "wealth50": wealth50, "strained": strained,                                      # 74, 78, 79
+        "esteem": esteem, "ladder": ladder,                                                                 # 69-70
         "born": birth_year(F), "lonely": dict(lonely),
         "psy": {"load": round(p.psyche.load(), 3), "approach": round(p.psyche.approach_share(), 3),
                 "status30": next((s_ for a_, s_ in getattr(p.psyche, "statuses", []) if a_ == 30), None),
@@ -356,13 +371,28 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
                                   / max(1.0, sum(x["years"] for x in v)) * 1e5, 1),
                             round((worlddata.of(k, "suicide_men") + worlddata.of(k, "suicide_women")) / 2, 1)],
                 "diabetes": [round(sum(bool(x.get("diabetes")) for x in v) / len(v), 3), worlddata.of(k, "diabetes")],
-                "alcohol": [round(sum(bool(x.get("alcohol")) for x in v) / len(v), 3), worlddata.of(k, "alcohol")]}
+                "alcohol": [round(sum(bool(x.get("alcohol")) for x in v) / len(v), 3), worlddata.of(k, "alcohol")],
+                # rounds 78-79: wealth Gini at 50 against the country's income Gini; months of heavy money strain
+                # against the share under the poverty line. Neither is like for like: a direction check only.
+                "gini": [gini([x["wealth50"] for x in v if x.get("wealth50") is not None]),
+                         worlddata.of(k, "gini", None)],
+                "strain": [round(sum(x.get("strained", [0, 0])[0] for x in v)
+                                 / max(1, sum(x.get("strained", [0, 0])[1] for x in v)), 3),
+                           worlddata.of(k, "poverty", None)]}
 
     by_sex = {"men": collections.Counter(x["cause"] for x in dead if x.get("male")),
               "women": collections.Counter(x["cause"] for x in dead if not x.get("male"))}
     sex_causes = {c: [round(by_sex["men"][c] / max(1, sum(by_sex["men"].values())), 3),
                       round(by_sex["women"][c] / max(1, sum(by_sex["women"].values())), 3)]
                   for c, _ in causes.most_common(15)}
+    def by_decade(field):
+        acc = collections.defaultdict(list)
+        for x in rows:
+            for d, v in (x.get(field) or {}).items():
+                acc[int(d)].append(v)
+        return {d: (round(st.mean(v), 2) if not isinstance(v[0], list) else [round(st.mean(c), 1) for c in zip(*v)])
+                for d, v in sorted(acc.items())}
+
     psy = [x["psy"] for x in rows if x.get("psy") and x["years"] >= 30]
     statuses = collections.Counter(x["status30"] for x in psy if x["status30"])
     res = [x["resilience"] for x in psy if x["resilience"]]
@@ -372,7 +402,9 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
               "top_schema": dict(collections.Counter(x["top"] for x in psy).most_common()),
               "status_at_30": {k: round(n / max(1, sum(statuses.values())), 3) for k, n in statuses.most_common()},
               "resilience": {k: round(st.mean(x.get(k, 0) for x in res), 3) for k in ("resilient", "recovered", "chronic")}
-              if res else {}}
+              if res else {},
+              "esteem_by_age": by_decade("esteem"), "ladder_by_age": by_decade("ladder"),
+              "friends_by_age": by_decade("friends")}
     breakdown = {"society": {k: judged(k, v) for k, v in sorted(by_soc.items()) if len(v) >= 8},
                  "country": {k: country(k, v) for k, v in sorted(by_soc.items()) if len(v) >= 8 and k in COUNTRY},
                  "group": {k: years_ci(v) for k, v in sorted(by_grp.items()) if len(v) >= 8}}
@@ -425,18 +457,24 @@ def markdown(rep: dict) -> str:
                 f"Mean schema load {q['schema_load']}; meets trouble head-on {q['approach']:.0%} of the time.",
                 "Strongest schema: " + ", ".join(f"{k} {n}" for k, n in q["top_schema"].items()) + ".",
                 "Identity status at 30: " + ", ".join(f"{k} {v:.0%}" for k, v in q["status_at_30"].items()) + ".",
-                "After a blow: " + ", ".join(f"{k} {v:.0%}" for k, v in q["resilience"].items()) + "."]
+                "After a blow: " + ", ".join(f"{k} {v:.0%}" for k, v in q["resilience"].items()) + ".",
+                "Self-esteem by age: " + ", ".join(f"{d} {v}" for d, v in q.get("esteem_by_age", {}).items()) + ".",
+                "Life ladder (0-10) by age: " + ", ".join(f"{d} {v}" for d, v in q.get("ladder_by_age", {}).items()) + ".",
+                "Friends by age (close / middle / loose): " + ", ".join(
+                    f"{d} {'/'.join(str(c) for c in v)}" for d, v in q.get("friends_by_age", {}).items()) + "."]
     for what, table in rep.get("breakdown", {}).items():
         if what == "country":
             if table:
                 out += ["", "## Each society against its country (simulated / country)", "",
                         "| Society | Births per woman | Deaths before 5 per 1,000 | Men's lifespan | Women's lifespan "
-                        "| Suicides per 100,000 | Diabetes ever / adult % | Alcohol misuse ever / litres | Lives |",
-                        "|---|---|---|---|---|---|---|---|---|"]
+                        "| Suicides per 100,000 | Diabetes ever / adult % | Alcohol misuse ever / litres "
+                        "| Wealth Gini / income Gini | Money strain / under poverty line % | Lives |",
+                        "|---|---|---|---|---|---|---|---|---|---|---|"]
                 out += [f"| {k} | {v['births'][0]} / {v['births'][1]} | {v['under5'][0]} / {v['under5'][1]} | "
                         f"{v['le_men'][0]} / {v['le_men'][1]} | {v['le_women'][0]} / {v['le_women'][1]} | "
                         f"{v['suicide'][0]} / {v['suicide'][1]} | {v['diabetes'][0]} / {v['diabetes'][1]} | "
-                        f"{v['alcohol'][0]} / {v['alcohol'][1]} | {v['lives']} |"
+                        f"{v['alcohol'][0]} / {v['alcohol'][1]} | {v['gini'][0]} / {v['gini'][1]} | "
+                        f"{v['strain'][0]} / {v['strain'][1]} | {v['lives']} |"
                         for k, v in table.items() if v]
             continue
         if table:
@@ -455,6 +493,15 @@ def markdown(rep: dict) -> str:
 # noisy, so this is a map of where to look, not a pass mark.
 TOLERANCE = {"le_men": ("years", 3.0), "le_women": ("years", 3.0), "births": ("share", 0.25),
              "under5": ("share", 0.5), "suicide": ("share", 0.5)}
+
+
+def gini(xs: list):
+    """Gini coefficient of a list of non-negative values, 0-100 (None for fewer than 5)."""
+    xs = sorted(max(0.0, x) for x in xs)
+    n, total = len(xs), sum(xs)
+    if n < 5 or total <= 0:
+        return None
+    return round(100 * (2 * sum((i + 1) * x for i, x in enumerate(xs)) / (n * total) - (n + 1) / n), 1)
 
 
 def scorecard(country: dict) -> dict:
