@@ -116,3 +116,23 @@ def test_personality_matures_and_attachment_meaning_values_exist():
             assert set(p.psyche.meaning(p)) == {"presence", "search"} and len(p.psyche.values(p)) == 10
     assert st.mean(rise["conscientiousness"]) > 0 and st.mean(rise["agreeableness"]) > 0
     assert st.mean(rise["neuroticism"]) < 0
+
+
+def test_rounds_68_to_80_regulation_esteem_goals_and_kids():
+    import sys
+    sys.path.insert(0, "tools")
+    import population as P
+    F = fx.sample(31)
+    p = Person(F, 31, Circle(F, 31))
+    ps = p.psyche
+    for _ in range(60):
+        ps._regulate(p)
+    assert 0.0 < sum(ps.regulated) / len(ps.regulated) <= 1.0
+    p.age = 40 * 12
+    p.mind.active["depression"] = p.age
+    from vegalife.family import Relative
+    p.family.people.append(Relative("Theo", "child", p.age - 60, 0.8))
+    ps._late(p, F)
+    assert "parent_mental_illness" in ps.kid_aces
+    assert 0 <= ps.ladder(p) <= 10 and ps.parent_style(p) in ("authoritative", "authoritarian", "permissive", "neglectful")
+    assert P.gini([1, 1, 1, 1, 1]) == 0.0 and P.gini([0, 0, 0, 0, 10]) == 80.0
