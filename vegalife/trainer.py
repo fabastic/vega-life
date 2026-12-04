@@ -48,6 +48,7 @@ from . import proc
 from .chat import Inbox, Talker
 from .selftalk import MemoryQuestion, SelfQuestion, candidates, memory_question, score_memory, score_self, self_question
 from .cortex import Cortex, Probe
+from .psyche import ITEMS, SCHEMAS
 from .selftalk import ASKER
 
 ASKER_PROMPT = f"{ASKER}: How are you, really?\n"
@@ -228,6 +229,8 @@ class Life:
         self.dreams = collections.deque(maxlen=40)          # (age, what replay produced) from sleep
         self.cortex = Cortex()                              # his network's regions, as a second brain map
         self.probe = Probe()                                # does his network carry his state without being told?
+        self.schema_probe = Probe()                         # ... and his schemas (round 13.1); kept apart so old
+        self.psyche_asked = set()                           # checkpoints' probe keeps its shape
         self._talker = None
         if ck is None:
             self.say(f"born. network: {self._shape_text()}")
@@ -689,12 +692,42 @@ class Life:
         r2 = self.probe.add(h, [self.p.s.get(k, 0.0) for k in Probe.TARGETS])
         if r2 is not None:
             self.curves.setdefault("self_knowledge", []).append([round(self.p.years, 2), round(r2, 4)])
+        if hasattr(self.p, "psyche"):                          # round 13.1: the same probe, on his schemas
+            r2s = self.schema_probe.add(h, [self.p.psyche.schema[k] for k in SCHEMAS])
+            if r2s is not None:
+                self.curves.setdefault("schema_knowledge", []).append([round(self.p.years, 2), round(r2s, 4)])
+            self._ask_psyche()
         self.cortex.attach(self.model)
         self.cortex.recording = True
         with torch.no_grad(), self.amp():
             self.model(x[:2])
         self.cortex.recording = False
         write_json(self.dir / "cortex.json", self.cortex.snapshot(self.model, self.p.years))
+
+    @torch.no_grad()
+    def _ask_psyche(self) -> None:
+        """Round 13.1: at 18, 30 and 50 ask him who he is, his life story and the schema items, and save his own words
+        beside the simulator's truth, for psyche.story_score and psyche.clarity_of. Extra sampling moves the device
+        random stream, so later babble differs from a run without this; the life itself does not."""
+        due = [a for a in (18, 30, 50) if self.p.years >= a and a not in self.psyche_asked]
+        if not due:
+            return
+
+        def ask(q: str, n: int) -> str:
+            toks = torch.tensor([[BOS] + encode(f"{ASKER}: {q}\n{self.speech.name}:")[-(self.model.shape.ctx - 1):]],
+                                device=self.device)
+            with self.amp():
+                gen, n_ = self.model.generate(toks, n, 0.7, stop=(10, 258))
+            return decode(gen[0, : int(n_[0])].tolist()).strip()
+
+        ps = self.p.psyche
+        rec = {"age": due[-1], "who": ask("Who are you?", 60), "story": ask("Tell me the story of your life.", 200),
+               "items": {i: ask(f"From 1 (not like me) to 6 (exactly like me): {i}", 8) for k in SCHEMAS for i in ITEMS[k]},
+               "truth": {"schemas": {k: round(v, 3) for k, v in ps.schema.items()}, "record": ps.sequences(self.p.years),
+                         "who": ps.selves[-1][1] if ps.selves else []}}
+        with open(self.dir / "psyche_answers.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec) + "\n")
+        self.psyche_asked |= set(due)
 
     def check_interventions(self) -> bool:
         path = self.dir / "interventions.jsonl"
@@ -853,6 +886,8 @@ class Life:
             "illness": self.p.illness.to_json(self.p),
             "hormones": self.p.hormones.to_json(),
             "hardships": self.p.hardships.to_json(),
+            "society": self.p.society.to_json(), "identity": self.p.identity.to_json(),     # rounds 10-11
+            "groups": self.p.groups.to_json(), "psyche": self.p.psyche.to_json(),
             "economy": self.p.economy.to_json(),
             "surroundings": self.p.surroundings.to_json(),
             "dreams": list(self.dreams)[-8:], "ablate": sorted(self.ablate),
@@ -875,7 +910,7 @@ class Life:
     # ------------------------------------------------------------------ checkpoint and resume
     PY_STATE = ("F", "circle", "p", "character", "chosen", "speech", "r", "mem", "present", "lessons", "life_months",
                 "best_eval", "ps_ema", "tier_ema", "tier_n", "curves", "items", "log", "babble", "heard",
-                "interventions_seen", "dreams", "probe", "letters_seen")
+                "interventions_seen", "dreams", "probe", "letters_seen", "schema_probe", "psyche_asked")
     BRAIN_STATE = ("nodes", "out", "inn", "counter", "pending_estimates", "pending_counts", "pending_scale")
     LOGS = ("events.jsonl", "brain_nodes.jsonl", "brain_edges.jsonl", "lifelog.jsonl")
 
