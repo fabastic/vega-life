@@ -176,7 +176,7 @@ class Psyche:
         return {"attachment": getattr(self, "attachment", ""), "generativity": round(getattr(self, "generativity", 0.0), 3),
                 "reappraisal": round(sum(regulated) / len(regulated), 3) if regulated else None,
                 "esteem": round(getattr(self, "esteem", 0.45), 3), "goals": dict(getattr(self, "goals", {})),
-                "kid_aces": sorted(getattr(self, "kid_aces", {})),
+                "kid_aces": sorted(getattr(self, "kid_aces", {})), "inner": getattr(self, "inner", [])[::5],
                 "status": self.status(), "distortions": dict(getattr(self, "distortions", {})),
                 "resilience": self.resilience(), "schemas": {k: round(v, 3) for k, v in self.schema.items()},
                 "coping": round(self.approach_share(), 3), "stories": self.stories, "clarity": round(self.clarity(), 3)}
@@ -345,6 +345,9 @@ class Psyche:
 
     def _late(self, p, F) -> None:
         s, y, m = p.s, p.years, p.age
+        if y >= 10 and m % 12 == 0:                        # (93) a yearly record of the inner life, for the life page
+            self.inner = (getattr(self, "inner", []) + [[int(y), round(getattr(self, "esteem", 0.45), 3),
+                                                          self.ladder(p), round(self.load(), 3)]])[-110:]
         if y >= 10:                                        # (69) self-esteem
             shape = -0.08 + 0.18 * clip((y - 15) / 45) - 0.2 * clip((y - 65) / 30)
             partner = p.family.partner(m) is not None

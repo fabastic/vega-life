@@ -751,6 +751,13 @@ class Life:
         write_json(path, rec)
         self.features_done.add(decade)
 
+    def _country(self) -> dict:
+        """Round 92: his society's country and its World Bank figures, for the life page."""
+        from .society import COUNTRY
+        from .worlddata import WB
+        row = COUNTRY.get(self.p.society.name)
+        return dict(WB.get(row[0], {}), iso=row[0], life_expectancy=row[3]) if row else {}
+
     def _speech_and_memory(self) -> None:
         """Round 83: how he speaks (type-token ratio, mean word length, sentence length) from his babble this
         measurement. Rounds 84-85: every five years he is asked about one strong event from at least two years ago;
@@ -966,7 +973,7 @@ class Life:
             "hormones": self.p.hormones.to_json(),
             "hardships": self.p.hardships.to_json(),
             "society": self.p.society.to_json(), "identity": self.p.identity.to_json(),     # rounds 10-11
-            "groups": self.p.groups.to_json(),
+            "groups": self.p.groups.to_json(), "country": self._country(),                    # round 92
             "psyche": dict(self.p.psyche.to_json(), meaning=self.p.psyche.meaning(self.p),        # rounds 32-39
                            defences=round(self.p.psyche.defences(self.p), 3), values=self.p.psyche.values(self.p)),
             "economy": self.p.economy.to_json(),
