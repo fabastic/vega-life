@@ -74,6 +74,7 @@ TARGETS = {
     # Held out until round 9.1 tuned the path into university to it (enrollment, completion and transfer rates).
     "degree_by_30_na": (0.28, 0.46, "share of North American lives reaching 30 with a university degree", "37.7% of "
                         "US adults 25+ hold a bachelor's degree or higher (US Census Bureau, 2022)"),
+    "life_expectancy_gap": (4.0, 7.0, "years, women minus men", "5.4 years in the US in 2022 (NCHS Data Brief 492)"),
     # Held out until round 9.2 set quitting and relapse from published rates (hardships.QUIT, RELAPSE).
     "current_smoker_adult": (0.08, 0.16, "share of adult years (yearly sample) smoking now", "11.6% of US adults "
                              "currently smoke cigarettes (CDC NHIS 2022, MMWR 73(29))"),
@@ -214,6 +215,8 @@ def rates(rows: list, tw: dict) -> tuple:
         "care_home_65plus": sum(r["home"] for r in rows) / max(1, sum(r["old"] for r in rows)),
         "money_stress_20s": stress(20),
         "money_stress_60s": stress(60),
+        "life_expectancy_gap": st.mean([r["years"] for r in rows if not r.get("male")] or [0])
+        - st.mean([r["years"] for r in rows if r.get("male")] or [0]),
         "current_smoker_adult": sum(r["smoke"][0] for r in rows) / max(1, sum(r["smoke"][1] for r in rows)),
         "ace_any": share([r for r in rows if r["ace"] is not None], "ace", lambda r: True)[0],
         "ace_4plus": sum(1 for r in rows if (r["ace"] or 0) >= 4) / max(1, sum(r["ace"] is not None for r in rows)),
