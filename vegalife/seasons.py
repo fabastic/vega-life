@@ -312,7 +312,7 @@ MOMENTS: List[Moment] = [
     # Round 57: where old parents live with a grown child, fewer move into care homes; the average is unchanged.
     Moment("with_family", (75, 100), lambda p, F: 0.004 * (1 + 3 * p.s["neurodegeneration"]) * (p.s["autonomy"] < 0.5)
            * _coresidence(p) * any(x.relation == "child" and x.alive for x in p.family.people),
-           ["moves in with his son's family; the grandchildren give up a room for him"], 0.1, {"loneliness": -0.05},
+           ["moves in with one of his children; the grandchildren give up a room for him"], 0.1, {"loneliness": -0.05},
            once=True, act=lambda p, F: setattr(p, "residence", "with_family")),
     Moment("care_home", (78, 100), lambda p, F: 0.003 * (1 + 3 * p.s["neurodegeneration"]) * (p.s["autonomy"] < 0.4)
            * (1 - _coresidence(p)) / (1 - MEAN_CORESIDENCE) * (getattr(p, "residence", "home") == "home"),
