@@ -210,6 +210,7 @@ Built, not run. All of these change his life and need the population check:
 - **Wording** (`1dff4f2`): the daily cannabis line now states what happens, not a verdict.
 - **The hybrid objective** (round 3 A2): GPT-BERT's masked next-byte prediction, off by default (`hybrid_masked_share`).
 - **Talking practice** (round 3 A3): graded conversations, checked for person, feeling and reason, off by default (`talk_practice`).
+- **Poverty passing down** (C2, held-out income rank slope), **a housing ladder** (rent, buy, evicted, repossessed) and **a workplace** (a boss and colleagues).
 
 ---
 

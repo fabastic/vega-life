@@ -164,3 +164,15 @@ Built, not run. All of these change his life and need the population check:
 - **What it practises:** small talk while he is small ("Who is your best friend?"), explaining how he feels and why at 8-14, and comforting a friend as an adult.
 - **How it is scored:** the right person (0.4), a fitting feeling or comforting word (0.3) and the real reason (0.3), all read from his life.
 - **To switch it on:** set `"sim": {"talk_practice": true}`. BabyLM found ordering by difficulty alone rarely helps, so treat it as an experiment against a plain life.
+
+**More from round 3's list:**
+- **Poverty passing down (C2):** the slope of his income rank at 35-44 on his family's rank is now a held-out target, `income_rank_slope`. The source is Chetty et al. 2014; the NBER abstract says a 10 percentile rise in parent income goes with a 3.4 percentile rise in the child's. A diagnostic on 288 lives gave 0.314, and no rule was set to reach it.
+- **The housing ladder (C8):**
+  - renting when he leaves home, and buying with a deposit; the mortgage cost falls over the years and equity builds
+  - eviction after a year of strain, and repossession
+  - on 80 lives, 63% own at 45 (US rates for that age are near 60%, not checked), and about 9% are ever evicted
+  - ownership at 45 is reported with no target
+- **The workplace (C8, `workplace.py`):**
+  - a boss with each job: 15% harsh, 35% supportive, the rest ordinary (judgement; abusive supervision near one in seven in Tepper 2007, not checked)
+  - a harsh boss wears him down and some people quit; a supportive one eases burnout and teaches
+  - colleagues can become friends; there are rows at work
