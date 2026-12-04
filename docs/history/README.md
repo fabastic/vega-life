@@ -51,7 +51,8 @@ where its full log is. **Status key:** rounds 1–8 were measured; everything af
 - **Validation that holds up:**
   - 95% bootstrap intervals on every rate, held-out targets reported apart, and sex-split targets
   - a sensitivity sweep (`tools/sensitivity.py`)
-  - plans for a standard language test (BLiMP) and for ablations
+  - plans for a standard language test (BLiMP) and for ablations; the BLiMP scorer was built later
+    (`tools/blimp.py`, data not included)
 
 **Earlier in this work** (from the session record):
 - the training dashboard and life pages rebuilt
@@ -211,6 +212,8 @@ Built, not run. All of these change his life and need the population check:
 - **The hybrid objective** (round 3 A2): GPT-BERT's masked next-byte prediction, off by default (`hybrid_masked_share`).
 - **Talking practice** (round 3 A3): graded conversations, checked for person, feeling and reason, off by default (`talk_practice`).
 - **Poverty passing down** (C2, held-out income rank slope), **a housing ladder** (rent, buy, evicted, repossessed) and **a workplace** (a boss and colleagues).
+- **The life page** shows his boss, colleagues and home; **a BLiMP scorer** (`tools/blimp.py`) tests his grammar on
+  minimal pairs you supply.
 - **Grandparenting as a role**, and **four parts that listened for event keys nobody emits**, now fixed: generativity, identity status, the abandonment schema, and beliefs and grudges after hardships.
 
 ---

@@ -184,4 +184,10 @@ Built, not run. All of these change his life and need the population check:
 - **Beliefs and grudges** waited for "assault", "prison", "debt" and "war", but hardship events all arrive keyed "hardship". Events now carry their kind, and beliefs and grudges read it, so being assaulted or imprisoned finally changes what he believes.
 - **A new test** fails if the psyche listens for a key that nothing emits over 15 lives.
 
+**The life page (`ui/life.html`):** "Where he stands" now shows his boss and colleagues, and whether he owns or rents.
+
+**A grammar test (round 7.1, `tools/blimp.py`):** BLiMP-style minimal pairs, scored by which sentence his network
+finds more likely, reported by phenomenon. It reads and scores only. BLiMP's data is not in the repo; put its
+`.jsonl` files in a folder and pass the folder. A test checks the scorer on a tiny model trained on one sentence.
+
 **Grandparenting as a role (C8):** he looks after the grandchildren regularly, more where families live together. It eases loneliness and counts toward generativity. On 30 lives, 64 such moments across 12 grandparents.
