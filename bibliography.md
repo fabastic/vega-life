@@ -471,3 +471,26 @@ Entries are grouped by area. Within each area they are alphabetical.
 - **Roccas, S., Sagiv, L., Schwartz, S. H., & Knafo, A. (2002); Schwartz, S. H. (1992).** Basic values and their links to the Big Five. Where: `psyche.values`.
 - **Steger, M. F., et al. (2006). The Meaning in Life Questionnaire. *Journal of Counseling Psychology*.** Where: `psyche.meaning`.
 - **Vaillant, G. E.** The maturation of defences. Where: `psyche.defences`.
+
+### Rounds 51–100 (added 2026-12-04)
+
+**Checked (read from the source, through the World Bank API on 2026-12-04):**
+- **World Bank WDI indicators, for the 35 representative countries.**
+  - Indicators: SH.STA.SUIC.MA.P5, SH.STA.SUIC.FE.P5, SH.ALC.PCAP.LI, SH.STA.DIAB.ZS, SL.UEM.TOTL.ZS, IT.NET.USER.ZS, SP.URB.TOTL.IN.ZS, SP.POP.65UP.TO.ZS, SH.XPD.CHEX.GD.ZS, NY.GDP.PCAP.PP.CD, SM.POP.TOTL.ZS, SI.POV.GINI and SI.POV.DDAY.
+  - Where: `vegalife/worlddata.py`; used in `hardships.py`, `mental.py`, `illness.py`, `world.py`, `digital.py`, `economy.py`, `society.py`, `tools/population.py`.
+- **Not available that day:**
+  - SH.PRV.SMOK (tobacco use) and SH.UHC.SRVS.CV.XD (UHC index) were not served.
+  - The regional aggregates (NAC, SSF and others) did not load, so round 95 builds regions from their countries instead.
+
+**Design ideas only (no effect sizes used):**
+- Cash transfer trials (Baby's First Years; GiveDirectly). Where: `arena.py` (`cash_transfer`).
+- Big Brothers Big Sisters evaluations. Where: `arena.py` (`mentor`).
+- Perry Preschool and Abecedarian. Where: `arena.py` (`early_education`).
+
+**Not checked (directions only; the code says so):**
+- **Gross, J. J., & John, O. P. (2003). Individual differences in two emotion regulation processes. *JPSP*.** Where: `psyche._regulate`.
+- **Orth, U., & Robins, R. W. (2014). The development of self-esteem. *Current Directions in Psychological Science*.** Where: `psyche._late`.
+- **Gottman, J. M.** Conflict patterns in couples. Where: `bonds.py`, linked to adult attachment in round 75.
+- **Baumrind, D.; Maccoby, E. E., & Martin, J. A. (1983).** Parenting styles. Where: `psyche.parent_style`.
+- **Dunbar, R.** Layers of personal networks. Where: `tools/population.py` (friends by age).
+- **IPCC AR6.** The direction of the rise in weather extremes; the size is judgement. Where: `world.py` (round 63).
