@@ -494,3 +494,34 @@ Entries are grouped by area. Within each area they are alphabetical.
 - **Baumrind, D.; Maccoby, E. E., & Martin, J. A. (1983).** Parenting styles. Where: `psyche.parent_style`.
 - **Dunbar, R.** Layers of personal networks. Where: `tools/population.py` (friends by age).
 - **IPCC AR6.** The direction of the rise in weather extremes; the size is judgement. Where: `world.py` (round 63).
+
+---
+
+## Licences and attribution (added 2026-12-04)
+
+The project uses figures from these sources, not their datasets. Terms marked *checked* were read on the source's own
+terms page on 2026-12-04; *reported* means a research agent read them and they were not checked again.
+
+- **World Bank, World Development Indicators** (`vegalife/worlddata.py`, `society.COUNTRY`).
+  - Licence: CC BY 4.0 unless labelled otherwise. Terms: https://www.worldbank.org/ext/en/legal/terms-conditions/datasets (*checked*).
+  - Required attribution, as the terms give it: "The World Bank: Dataset name: Data source (if known)". Here that is "The World Bank: World Development Indicators", with the originators below.
+  - Some series come from third parties, named in each indicator's metadata (*reported*):
+    - intentional homicide (VC.IHR.PSRC.P5): UNODC
+    - alcohol (SH.ALC.PCAP.LI) and suicide (SH.STA.SUIC.*): WHO Global Health Observatory
+    - life expectancy (SP.DYN.LE00.*): UN World Population Prospects, national statistics offices, Eurostat
+  - WHO's own material is CC BY-NC-SA 3.0 IGO (*reported*): non-commercial, share-alike. The other indicators' metadata was not checked.
+- **CDC and NCHS** (MMWR, Data Briefs, FastStats): mostly public domain; credit the agency (https://www.cdc.gov/other/agencymaterials.html, *reported*).
+- **NIDCD and NIDCR** (NIH): public domain.
+  - NIDCR asks for credit with the publication name, URL and access date (https://www.nidcr.nih.gov/about-us/web-policies, *reported*). Its figure here: *Dental Caries in Adults*, https://www.nidcr.nih.gov/research/data-statistics/dental-caries/adults, accessed 2026-12-04.
+  - NIDCD figure: *Quick Statistics About Hearing*, https://www.nidcd.nih.gov/health/statistics/quick-statistics-hearing, accessed 2026-12-04.
+- **NCES** (US Department of Education): public domain unless noted (*reported* from search excerpts only). Figures from https://nces.ed.gov/programs/coe/indicator/cpa and https://nces.ed.gov/programs/coe/indicator/ctr, accessed 2026-12-04.
+- **Pew Research Center**: reuse under its use policy, with attribution in its form ("Report Title." Pew Research Center, Washington, D.C. (date) URL); https://pewresearch.org/about/use-policy/ (*reported*).
+- **Gallup**: all rights reserved.
+  - The terms bar copying, redistribution or publication without permission, and require any web reference to link back to the original (https://www.gallup.com/Terms, *checked*).
+  - The figures used here are cited with their articles:
+    - https://news.gallup.com/poll/509399/marijuana-use-teens-young-adults.aspx (50% have tried marijuana, 2023)
+    - https://news.gallup.com/poll/702206/lgbtq-identification-holds.aspx (9% LGBTQ+, 2025)
+  - Whether quoting a statistic needs permission is not settled by the terms; see PUBLISHING.md.
+- **Williams Institute (UCLA)**: Herman & Flores, *How Many Adults and Youth Identify as Transgender in the United States?* (2025), https://williamsinstitute.law.ucla.edu/publications/trans-adults-united-states/. The site is copyrighted; no reuse licence was found (*reported*).
+- **Rein et al. 2022, *JAMA Ophthalmology* 140(12):1202-1208**: © American Medical Association, all rights reserved. Only the published figures are cited. DOI 10.1001/jamaophthalmol.2022.4401, read on the article page in round 9.3.
+- **Hughes, Peters & Naud 2008, *Addictive Behaviors* 33(12):1516-1520**: cited from the author manuscript, PMC2577779 (https://pmc.ncbi.nlm.nih.gov/articles/PMC2577779/). The publisher's licence was not confirmed.

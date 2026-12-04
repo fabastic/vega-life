@@ -19,6 +19,8 @@
   gini         SI.POV.GINI        income Gini index (latest year 2013-2025; missing for SAU, SGP, NZL)
   poverty      SI.POV.DDAY        % below the international poverty line (same years and gaps)
   (rounds 51-53 and 78-79, read the same day)
+Attribution (World Bank terms, CC BY 4.0): The World Bank: World Development Indicators. Several series come from
+third parties named in each indicator's metadata (UNODC, WHO, UN WPP); see bibliography.md, Licences and attribution.
 Years: fertility 2024; under5 2024; women_work 2025; tertiary 2011-2025; le_men 2024; le_women 2024. Homicide and overall life expectancy are in society.COUNTRY (round 12.4).
 """
 from __future__ import annotations
