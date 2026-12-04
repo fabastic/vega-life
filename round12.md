@@ -32,3 +32,17 @@ Every item is "built, not run" until the population check runs on it; the commit
 
 ## Commits
 
+All built 2026-12-04; none run on the population check yet. Run them in this order after round 11's commits
+(round9.md, "Run next"):
+
+| Item | Commits | Note |
+|---|---|---|
+| 12.1 | `9ba0e28` | Partner sex follows orientation. A gay life that is not free to live it has an opposite-sex partner half the time (judgement). |
+| 12.2 | `88fec7b` | `in_voice` has no "they", so non-binary lives keep their birth-sex pronoun. |
+| 12.3 | `b8c4ed7`, `d6b2b9f` | `DEP_TRIGGERS["schemas"] = 0.8`, judgement. Bishop et al. 2022 seen in search results only. Watch `ace_depression_or`: ACEs now raise depression twice, directly and through schemas. |
+| 12.4 | `5145ec8` | Violence levels from World Bank homicide rates. The other levels are still judgement. |
+| 12.5 | `450010d` | Life expectancy by society against its country. Expect fails where mortality is set by region: the simulator has no per-society mortality, so Lagos sits near 78 against Nigeria's 54.6. |
+| 13.1 | `43da479` | Schema probe and the questions at 18, 30 and 50, in `trainer.py`. They take effect when a life next starts or resumes. The answers go to `psyche_answers.jsonl` in the run folder. |
+| 13.2 | `64afb81` | The "Where he stands" panel. It was checked on a local preview with one simulated life's data; no real run carries these fields yet. |
+| 13.3 | `3b25f96`, `bb52796` | `society_swap`, population mode, 30 years. Run it from the arena page. |
+| 13.4 | `a5dfe1d` | `bibliography.md`, with sections for checked and not-checked sources. |
