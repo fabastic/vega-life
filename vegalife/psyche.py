@@ -1,0 +1,224 @@
+"""The psychological phase (round 11): how what happened to him becomes how he sees himself.
+
+Schemas (11.1)
+  Early maladaptive schemas, after Young's schema therapy model (Young, Klosko & Weishaar 2003; the full list has 18,
+  in five domains; nine are used here and the list was not checked on a source page). Each is a strength 0-1 built
+  from what happens to him: ACEs, losses, bullying, prejudice, rejection, cold care, failure, a strict home. They form
+  fast in childhood and set hard after 18; they are reinforced easily and erode slowly, faster with a warm partner or
+  treatment. They show in his answers: `ITEMS` are statements in our own words (not the Young Schema Questionnaire),
+  answered 1-6 from the schema's strength.
+
+Coping (11.2)
+  After Lazarus & Folkman (1984): when something bad happens he either approaches it (deals with the problem) or avoids
+  it (distraction, numbing, withdrawal). Which he picks is learned from what worked before: approach pays off when
+  the problem can be changed and costs when it cannot; avoidance brings relief now and wear later, and the later cost
+  is not in what he learns from, which is how avoidance becomes a habit. Values update by a simple delta rule.
+
+Narrative identity (11.3)
+  After McAdams: at 18, 30 and 50 his life story is told from his own record of salient events. Redemption sequences
+  (a bad scene followed by a good one) and contamination sequences (good turned bad) are counted in the record, as
+  ground truth. `story_score` scores any told story, his network's included, by the same two kinds of sequence, so
+  his account can be compared with his life. Scoring his network's story needs a trained life that talks.
+
+Self-concept clarity (11.4)
+  After Campbell et al. (1996): how clearly and consistently he knows who he is. Every year from 12 his self-model
+  (conscious.py) is recorded; clarity is the mean overlap between consecutive answers. `clarity_of` scores any series
+  of answers, his network's included.
+
+Its own random generator; nothing here changes the outcomes calibrated elsewhere except through coping's small
+effects on anxiety and allostatic load.
+"""
+from __future__ import annotations
+
+import math
+import random
+import re
+from typing import Dict, List, Tuple
+
+SCHEMAS = ["abandonment", "mistrust", "emotional deprivation", "defectiveness", "social isolation", "failure",
+           "vulnerability", "subjugation", "unrelenting standards"]
+ITEMS = {
+    "abandonment": ["People I love will leave me in the end.", "I hold on to people because I expect to lose them."],
+    "mistrust": ["If I let my guard down, someone will use it against me.", "People usually have a hidden reason."],
+    "emotional deprivation": ["No one really understands what I need.", "I have rarely felt looked after."],
+    "defectiveness": ["If people knew the real me they would not want me.", "Something about me is wrong."],
+    "social isolation": ["I do not fit in anywhere.", "I am different from everyone around me."],
+    "failure": ["I am less capable than other people.", "Whatever I try, I fall short."],
+    "vulnerability": ["Something terrible could happen at any moment.", "The world is not a safe place."],
+    "subjugation": ["I do what others want so they will not be angry.", "My wishes do not count."],
+    "unrelenting standards": ["Anything less than the best is a failure.", "I cannot rest until everything is right."],
+}
+THOUGHT = {
+    "abandonment": "Everyone leaves in the end.", "mistrust": "I cannot trust people.",
+    "emotional deprivation": "No one is really there for me.", "defectiveness": "There is something wrong with me.",
+    "social isolation": "I do not belong anywhere.", "failure": "I am not good enough.",
+    "vulnerability": "Something bad is going to happen.", "subjugation": "What I want does not matter.",
+    "unrelenting standards": "It has to be perfect.",
+}
+# What feeds each schema: event keys (or words in the event) and state levels. Judgement, to be checked against the
+# schema measures in round 11's tests and the population report.
+EVENT_FEED = {
+    "abandonment": ("divorce", "breakup", "own_divorce", "loss", "estranged", "abandoned"),
+    "mistrust": ("affair", "betray", "abuse", "hit at home", "sexually abused", "assault"),
+    "emotional deprivation": ("too unwell in their mind", "worthless"),
+    "defectiveness": ("worthless", "bullied", "prejudice", "do not take it well"),
+    "social isolation": ("left out", "no one to sit with", "bullied"),
+    "failure": ("fails", "loses his job", "rejected", "drops out"),
+    "vulnerability": ("hurt the other", "gunfire", "floods", "diagnosed", "mugged", "pandemic"),
+    "subjugation": ("is told", "shouted at"),
+    "unrelenting standards": ("cram school", "the one exam"),
+}
+CONTROLLABLE = ("work", "school", "money", "debt", "exam", "argue", "conflict", "job")
+
+
+def clip(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
+    return lo if x < lo else hi if x > hi else x
+
+
+class Psyche:
+    def __init__(self, seed: int):
+        self.rng = random.Random(seed * 49979687 + 41)
+        self.schema: Dict[str, float] = {k: 0.05 for k in SCHEMAS}
+        self.v_approach, self.v_avoid = 0.2, 0.2          # learned value of each coping style
+        self.coped: List[int] = []                         # 1 approach, 0 avoid, most recent last
+        self.salient: List[Tuple[float, float, str]] = []  # (age in years, valence, text) of strong events
+        self.stories: Dict[int, dict] = {}
+        self.selves: List[Tuple[int, List[str]]] = []
+
+    def to_json(self) -> dict:
+        return {"schemas": {k: round(v, 3) for k, v in self.schema.items()},
+                "coping": round(self.approach_share(), 3), "stories": self.stories, "clarity": round(self.clarity(), 3)}
+
+    # ------------------------------------------------------------------ schemas
+    def answer(self, item: str) -> int:
+        """His answer, 1 (not at all like me) to 6 (exactly like me), to one of ITEMS."""
+        k = next(k for k, v in ITEMS.items() if item in v)
+        return 1 + round(5 * clip(self.schema[k] + self.rng.gauss(0, 0.08)))
+
+    def survey(self) -> Dict[str, float]:
+        return {k: sum(self.answer(i) for i in ITEMS[k]) / len(ITEMS[k]) for k in SCHEMAS}
+
+    def line(self) -> str:
+        k = max(self.schema, key=self.schema.get)
+        return THOUGHT[k] if self.schema[k] > 0.45 and self.rng.random() < 0.3 else ""
+
+    def _feed(self, p, F) -> Tuple[Dict[str, float], set]:
+        """How strongly this month pushes each schema, and which pushes came from a single strong event (these teach
+        fast, as one scene can; the rest are slow pressures from how things are)."""
+        s = p.s
+        drive = {k: 0.0 for k in SCHEMAS}
+        hit = set()
+        for h in p.happenings:
+            text, key, val = h.get("text", ""), h.get("key", ""), h.get("valence", 0.0)
+            if val > -0.3:
+                continue
+            for k, words in EVENT_FEED.items():
+                if key in words or any(w in text for w in words):
+                    drive[k] = max(drive[k], 0.35 + 0.5 * min(1.0, -val))
+                    hit.add(k)
+        drive["emotional deprivation"] = max(drive["emotional deprivation"], 0.8 * (0.5 - s["caregiver_attention"]) * (p.years < 14))
+        drive["social isolation"] = max(drive["social isolation"], 0.9 * (s["peer_isolation"] - 0.3))
+        drive["subjugation"] = max(drive["subjugation"], 0.5 * F["cultural_strictness"] * s["household_friction"] * (p.years < 18))
+        soc = getattr(p, "society", None)
+        if soc is not None and p.years < 19:
+            drive["unrelenting standards"] = max(drive["unrelenting standards"], 0.5 * soc["exam"] * s["conscientiousness"])
+        return drive, hit
+
+    def _schemas(self, p, F) -> None:
+        young = p.years < 18
+        bonds = getattr(p, "bonds", None)
+        warm = any(b.relation == "partner" and b.pattern == "secure" for b in getattr(bonds, "bonds", {}).values())
+        treated = bool(getattr(p.mind, "treated", {}))
+        down = 0.0004 * (1 + 2 * warm + 2 * treated) if not young else 0.001
+        drive, hit = self._feed(p, F)
+        for k, d in drive.items():
+            up = (0.2 if young else 0.05) if k in hit else (0.02 if young else 0.004)
+            v = self.schema[k]
+            self.schema[k] = clip(v + up * (d - v)) if d > v else clip(v - down * v)
+
+    # ------------------------------------------------------------------ coping
+    def approach_share(self, last: int = 40) -> float:
+        xs = self.coped[-last:]
+        return sum(xs) / len(xs) if xs else 0.5
+
+    def _cope(self, p, h: dict) -> None:
+        r, s = self.rng, p.s
+        lean = 3 * (self.v_approach - self.v_avoid) + 1.5 * (s["conscientiousness"] - 0.5) \
+            - 1.5 * (s["neuroticism"] - 0.5) - 1.0 * self.schema["vulnerability"] - 0.8 * self.schema["failure"]
+        approach = r.random() < 1 / (1 + math.exp(-lean))
+        can_change = any(w in h.get("text", "") or w == h.get("key") for w in CONTROLLABLE) or r.random() < 0.3
+        if approach:
+            reward = 1.0 if can_change else -0.3
+            s["anxiety"] = clip(s["anxiety"] + (-0.03 if can_change else 0.02))
+            self.v_approach += 0.1 * (reward - self.v_approach)
+        else:
+            s["anxiety"] = clip(s["anxiety"] - 0.015)                       # relief now
+            s["allostatic_load"] = clip(s["allostatic_load"] + 0.002)      # wear later, not in what he learns from
+            self.v_avoid += 0.1 * (0.3 - self.v_avoid)
+        self.coped = (self.coped + [int(approach)])[-200:]
+
+    # ------------------------------------------------------------------ the month
+    def step(self, p, F) -> None:
+        y = p.years
+        if y < 3:
+            return
+        self._schemas(p, F)
+        for h in p.happenings:
+            v = h.get("valence", 0.0)
+            if abs(v) >= 0.7:
+                self.salient = (self.salient + [(round(y, 1), v, h.get("text", ""))])[-600:]
+            if v <= -0.5 and y >= 8:
+                self._cope(p, h)
+        if p.age % 12 == 0 and y >= 12:
+            me = p.conscious.build_self_model(p)               # as conscious.py builds it; it uses no randomness
+            self.selves = (self.selves + [(p.age, me)])[-100:]
+        if p.age in (18 * 12, 30 * 12, 50 * 12):
+            self.stories[p.age // 12] = self.story(p.age // 12)
+
+    # ------------------------------------------------------------------ narrative identity
+    def sequences(self, upto: float, gap: float = 5.0) -> Dict[str, int]:
+        """Redemption (a strong bad scene, then a strong good one between half a year and `gap` years later) and
+        contamination (good, then bad) in his own record. Scenes in the same half year are one stretch, not a turn."""
+        ev = [e for e in self.salient if e[0] <= upto]
+        red = con = 0
+        for (a1, v1, _), (a2, v2, _) in zip(ev, ev[1:]):
+            if 0.5 <= a2 - a1 <= gap:
+                red += v1 < 0 < v2
+                con += v1 > 0 > v2
+        return {"redemption": red, "contamination": con}
+
+    def story(self, age: int) -> dict:
+        ev = [e for e in self.salient if e[0] <= age]
+        high = sorted(ev, key=lambda e: -e[1])[:3]
+        low = sorted(ev, key=lambda e: e[1])[:3]
+        scenes = sorted(high + low)
+        text = " ".join(f"At {int(a)}: {t}." for a, _, t in scenes)
+        return {"text": text, "record": self.sequences(age)}
+
+    # ------------------------------------------------------------------ self-concept clarity
+    def clarity(self) -> float:
+        return clarity_of([" ".join(me) for _, me in self.selves])
+
+
+GOOD = r"\b(better|happy|proud|loved|grew|learned|healed|found|hope|grateful|strong|best|good)\b"
+BAD = r"\b(lost|died|alone|failed|hurt|ruined|afraid|broke|worst|bad|sick|left|never the same)\b"
+
+
+def story_score(text: str) -> Dict[str, int]:
+    """Count redemption and contamination sequences in a told story: each sentence is good, bad or neither by its
+    words, and a bad sentence followed by a good one is a redemption (good then bad: contamination)."""
+    marks = []
+    for sent in re.split(r"(?<=[.!?])\s+", text.lower()):
+        g, b = len(re.findall(GOOD, sent)), len(re.findall(BAD, sent))
+        if g != b:
+            marks.append(1 if g > b else -1)
+    red = sum(a < 0 < c for a, c in zip(marks, marks[1:]))
+    con = sum(a > 0 > c for a, c in zip(marks, marks[1:]))
+    return {"redemption": red, "contamination": con}
+
+
+def clarity_of(answers: List[str]) -> float:
+    """Mean word overlap (Jaccard) between consecutive answers to "who are you?": 1 is the same self every time."""
+    sets = [set(re.findall(r"[a-z']+", a.lower())) for a in answers if a.strip()]
+    pairs = [(a, b) for a, b in zip(sets, sets[1:]) if a or b]
+    return sum(len(a & b) / len(a | b) for a, b in pairs) / len(pairs) if pairs else 0.0
