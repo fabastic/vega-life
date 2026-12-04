@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from vegalife import factors as fx           # noqa: E402
+from vegalife.timeline import birth_year      # noqa: E402
 from vegalife.character import Character    # noqa: E402
 from vegalife.people import Circle          # noqa: E402
 from vegalife.world import Person           # noqa: E402
@@ -83,6 +84,11 @@ TARGETS = {
     "death_suicide": (0.008, 0.03, "share of deaths", "1.6% of US deaths in 2024: 48,824 of 3,072,666 (NCHS FastStats)"),
     "suicide_male_share": (0.7, 0.9, "share of suicides that are men", "80%: 38,977 of 48,824 in 2024 (NCHS Data Brief "
                            "572)"),
+    # Round 30: identification by generation, North America (Gallup 2025: 23% of under-30s, 3% or less of over-50s).
+    "lgbtq_born_1995_on_na": (0.15, 0.30, "share of North American lives born 1995 or later who identify as LGBTQ+ at "
+                              "30", "23% of US adults under 30 (Gallup 2025)"),
+    "lgbtq_born_before_1975_na": (0.0, 0.06, "share of North American lives born before 1975 who identify as LGBTQ+ "
+                                  "at 30", "3% or less of US adults over 50 (Gallup 2025)"),
     "life_expectancy_gap": (4.0, 7.0, "years, women minus men", "5.4 years in the US in 2022 (NCHS Data Brief 492)"),
     # Held out until round 9.2 set quitting and relapse from published rates (hardships.QUIT, RELAPSE).
     "current_smoker_adult": (0.08, 0.16, "share of adult years (yearly sample) smoking now", "11.6% of US adults "
@@ -183,6 +189,12 @@ def one(seed: int, max_years: int = 105) -> dict:
         "cannabis": p.hardships.counts.get("cannabis", 0) > 0, "tinnitus": tinnitus, "amd": amd,
         "dental": "dental" in p.illness.done,
         "lgbtq30": lgbtq30, "trans30": trans30, "society": p.society.name, "groups": list(p.groups.member),
+        # rounds 27-31
+        "kids": sum(1 for x in p.family.people if x.relation == "child"), "under5": p.alive is False and p.years < 5,
+        "born": birth_year(F),
+        "psy": {"load": round(p.psyche.load(), 3), "approach": round(p.psyche.approach_share(), 3),
+                "status30": next((s_ for a_, s_ in getattr(p.psyche, "statuses", []) if a_ == 30), None),
+                "resilience": p.psyche.resilience(), "top": max(p.psyche.schema, key=p.psyche.schema.get)},
         "anxious": bool(p.mind.had.get("anxiety")) or "anxiety" in p.mind.active, "byage": dict(byage),
     }
 
@@ -234,6 +246,11 @@ def rates(rows: list, tw: dict) -> tuple:
         "transgender_na": share([r for r in rows if r.get("region") == "North America"
                                  and r.get("trans30") is not None], "trans30")[0],
         "death_suicide": cause("suicide"),
+        "lgbtq_born_1995_on_na": share([r for r in rows if r.get("region") == "North America" and r.get("born", 0) >= 1995
+                                        and r.get("lgbtq30") is not None], "lgbtq30")[0],
+        "lgbtq_born_before_1975_na": share([r for r in rows if r.get("region") == "North America"
+                                            and r.get("born", 9999) < 1975 and r.get("lgbtq30") is not None],
+                                           "lgbtq30")[0],
         "suicide_male_share": share([r for r in dead if r["cause"] == "suicide"], "male")[0] if any(
             r["cause"] == "suicide" for r in dead) else 0.8,
         "life_expectancy_gap": st.mean([r["years"] for r in rows if not r.get("male")] or [0])
@@ -315,10 +332,41 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
         lo, hi = real - 3, real + 3
         return [m, a, b, n, real, "pass" if lo <= m <= hi else "unsure" if a <= hi and b >= lo else "fail"]
 
+    from vegalife import worlddata
+
+    def country(k, v):
+        """Round 27 and 29: children per woman, deaths before 5 and life expectancy by sex, against the country."""
+        if k not in COUNTRY:
+            return None
+        women = [x for x in v if not x.get("male")]
+        men = [x for x in v if x.get("male")]
+        mothers = [x["kids"] for x in women if x["years"] >= 45 and "kids" in x]
+        return {"births": [round(st.mean(mothers), 2) if mothers else None, worlddata.of(k, "fertility")],
+                "under5": [round(sum(bool(x.get("under5")) for x in v) / len(v) * 1000, 1), worlddata.of(k, "under5")],
+                "le_men": [round(st.mean(x["years"] for x in men), 1) if men else None, worlddata.of(k, "le_men")],
+                "le_women": [round(st.mean(x["years"] for x in women), 1) if women else None,
+                             worlddata.of(k, "le_women")], "lives": len(v)}
+
+    by_sex = {"men": collections.Counter(x["cause"] for x in dead if x.get("male")),
+              "women": collections.Counter(x["cause"] for x in dead if not x.get("male"))}
+    sex_causes = {c: [round(by_sex["men"][c] / max(1, sum(by_sex["men"].values())), 3),
+                      round(by_sex["women"][c] / max(1, sum(by_sex["women"].values())), 3)]
+                  for c, _ in causes.most_common(15)}
+    psy = [x["psy"] for x in rows if x.get("psy") and x["years"] >= 30]
+    statuses = collections.Counter(x["status30"] for x in psy if x["status30"])
+    res = [x["resilience"] for x in psy if x["resilience"]]
+    psyche = {"lives": len(psy),
+              "schema_load": round(st.mean(x["load"] for x in psy), 3) if psy else None,
+              "approach": round(st.mean(x["approach"] for x in psy), 3) if psy else None,
+              "top_schema": dict(collections.Counter(x["top"] for x in psy).most_common()),
+              "status_at_30": {k: round(n / max(1, sum(statuses.values())), 3) for k, n in statuses.most_common()},
+              "resilience": {k: round(st.mean(x.get(k, 0) for x in res), 3) for k in ("resilient", "recovered", "chronic")}
+              if res else {}}
     breakdown = {"society": {k: judged(k, v) for k, v in sorted(by_soc.items()) if len(v) >= 8},
+                 "country": {k: country(k, v) for k, v in sorted(by_soc.items()) if len(v) >= 8 and k in COUNTRY},
                  "group": {k: years_ci(v) for k, v in sorted(by_grp.items()) if len(v) >= 8}}
     return {"lives": len(rows), "when": time.strftime("%Y-%m-%d %H:%M"), "lines": lines, "heldout": held,
-            "breakdown": breakdown,
+            "breakdown": breakdown, "causes_by_sex": sex_causes, "psyche": psyche,
             "causes": {c: round(n / max(1, len(dead)), 3) for c, n in causes.most_common(15)},
             "money_stress_by_decade": {d: round(stress(d), 3) for d in range(20, 100, 10)}}
 
@@ -347,7 +395,26 @@ def markdown(rep: dict) -> str:
         out += ["", f"## Between {b['k']} seed blocks of {b['size']} lives", "", "| Rate | Lowest block | Highest block "
                 "| Spread (sd) |", "|---|---|---|---|"]
         out += [f"| {k.replace('_', ' ')} | {v['min']} | {v['max']} | {v['sd']} |" for k, v in b["rates"].items()]
+    if rep.get("causes_by_sex"):
+        out += ["", "## Causes of death by sex", "", "| Cause | Men | Women |", "|---|---|---|"]
+        out += [f"| {c} | {m:.1%} | {w:.1%} |" for c, (m, w) in rep["causes_by_sex"].items()]
+    if rep.get("psyche") and rep["psyche"]["lives"]:
+        q = rep["psyche"]
+        out += ["", "## The psyche, lives reaching 30 (no targets)", "",
+                f"Mean schema load {q['schema_load']}; meets trouble head-on {q['approach']:.0%} of the time.",
+                "Strongest schema: " + ", ".join(f"{k} {n}" for k, n in q["top_schema"].items()) + ".",
+                "Identity status at 30: " + ", ".join(f"{k} {v:.0%}" for k, v in q["status_at_30"].items()) + ".",
+                "After a blow: " + ", ".join(f"{k} {v:.0%}" for k, v in q["resilience"].items()) + "."]
     for what, table in rep.get("breakdown", {}).items():
+        if what == "country":
+            if table:
+                out += ["", "## Each society against its country (simulated / country)", "",
+                        "| Society | Births per woman | Deaths before 5 per 1,000 | Men's lifespan | Women's lifespan "
+                        "| Lives |", "|---|---|---|---|---|---|"]
+                out += [f"| {k} | {v['births'][0]} / {v['births'][1]} | {v['under5'][0]} / {v['under5'][1]} | "
+                        f"{v['le_men'][0]} / {v['le_men'][1]} | {v['le_women'][0]} / {v['le_women'][1]} | {v['lives']} |"
+                        for k, v in table.items() if v]
+            continue
         if table:
             real = what == "society"
             out += ["", f"## Life expectancy by {what}" + ("" if real else " (no targets yet)"), "",
