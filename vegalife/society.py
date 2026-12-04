@@ -34,7 +34,8 @@ def clip(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
 
 
 D = dict(tight=0.5, welfare=0.5, law=0.5, violence=0.3, faith=0.5, equal=0.6, exam=0.2, arranged=0.0,
-         same_sex_illegal=False, same_sex_marriage=False, conscription=0.0, caste=False, monsoon=False, land=False)
+         same_sex_illegal=False, same_sex_marriage=False, conscription=0.0, caste=False, monsoon=False, land=False,
+         dowry=False, gulf=0.0, kin_duty=0.0, withdrawal=0.0)
 
 
 def S(name: str, weight: float, **kw) -> dict:
@@ -94,6 +95,22 @@ SOCIETIES: Dict[str, List[dict]] = {
         S("a New Zealand town", 0.2, tight=0.4, welfare=0.8, law=0.85, violence=0.1, faith=0.3, equal=0.9, same_sex_marriage=True),
         S("a Pacific island village", 0.15, tight=0.75, welfare=0.4, law=0.5, violence=0.25, faith=0.95, equal=0.6, land=True)],
 }
+
+# Round 15: customs that belong to some societies, all judgement. dowry: the bride's family pays; gulf: yearly chance a
+# young man leaves for contract work abroad (Gulf states, or Europe from North Africa); kin_duty: the share of spare pay
+# the wider family expects once he earns ("black tax"); withdrawal: hikikomori, months shut in a room.
+CUSTOMS = {
+    "rural Bihar": dict(dowry=True, gulf=0.03), "an Indian metro": dict(dowry=True, gulf=0.01),
+    "a Pakistani city": dict(dowry=True, gulf=0.03), "Dhaka": dict(dowry=True, gulf=0.03),
+    "Manila": dict(gulf=0.03), "an Egyptian city": dict(gulf=0.02), "a North African village": dict(gulf=0.03),
+    "Lagos": dict(kin_duty=0.5), "a rural East African village": dict(kin_duty=0.4),
+    "a South African township": dict(kin_duty=0.5), "a Japanese city": dict(withdrawal=0.004),
+    "Seoul": dict(withdrawal=0.003),
+}
+for _options in SOCIETIES.values():
+    for _s in _options:
+        _s.update(CUSTOMS.get(_s["name"], {}))
+
 
 # Round 12.4: each society's representative country, its intentional homicide rate per 100,000 (latest year) and its
 # life expectancy at birth in 2024, read from the World Bank WDI API (VC.IHR.PSRC.P5, SP.DYN.LE00.IN) on 2026-12-04.
@@ -185,6 +202,9 @@ class Society:
         self.name = self.s["name"]
         self.served = False
         self.counts: Dict[str, int] = {}
+        self.away_until = 0                          # working abroad until this month (round 15.2)
+        self.shut_in_until = 0                       # withdrawn to his room until this month (15.4)
+        self.partners_seen = 0
 
     def mortality(self) -> float:
         """The hazard multiplier that moves a life's expectancy from MEAN_LE toward his country's: each year lost is
@@ -213,6 +233,7 @@ class Society:
                 self._count("conscription")
                 out.append({"text": "is called up for military service and has his head shaved on the first day",
                             "valence": -0.3, "arousal": 0.7, "who": [], "key": "conscription", "deltas": d})
+        out += self._customs(p, F)
         if p.age % 12:
             return out                               # the rest come at most once a year
         for key, (a, b, rate, gate, text, val, d) in EVENTS.items():
@@ -225,6 +246,57 @@ class Society:
                 out.append({"text": text, "valence": val, "arousal": 0.5 + 0.4 * abs(val), "who": [],
                             "key": "society", "deltas": d})
         return out
+
+    def _customs(self, p, F: FactorSet) -> List[dict]:
+        r, y, s, m = self.rng, p.years, p.s, p.age
+        out: List[dict] = []
+        male = F["sex"] >= 0.5
+        partners = [x for x in p.family.people if x.relation == "partner"]
+        if len(partners) > self.partners_seen:       # a new partner this month: arranged by the families? (15.1)
+            self.partners_seen = len(partners)
+            pt = partners[-1]
+            if self.partners_seen == 1 and r.random() < self.s["arranged"]:
+                pt.married = pt.cohabiting = True
+                out.append(self._ev(p, f"marries {pt.name}, chosen by the two families; they had met twice", 0.3,
+                                    {"household_friction": 0.05}, "arranged"))
+                if self.s["dowry"]:
+                    d = {"household_friction": 0.1, "anxiety": 0.04}
+                    if not male:
+                        d["wealth"] = -0.05
+                    out.append(self._ev(p, "sits through months of argument between the families over the dowry", -0.4,
+                                        d, "dowry"))
+        if male and self.s["gulf"] and not self.away_until and 22 <= y < 40 and m % 12 == 0 \
+                and r.random() < self.s["gulf"]:     # (15.2)
+            self.away_until = m + 12 * r.randint(2, 6)
+            out.append(self._ev(p, "leaves for contract work abroad, sharing a room with eight men and sending money home",
+                                -0.3, {"felt_loneliness": 0.1, "allostatic_load": 0.02}, "abroad"))
+        if self.away_until:
+            s["wealth"] = clip(s["wealth"] + 0.0015)
+            if m >= self.away_until:
+                self.away_until = 0
+                out.append(self._ev(p, "comes home from working abroad; his children have grown without him", 0.3,
+                                    {"felt_loneliness": -0.05}, "home"))
+        if self.s["kin_duty"] and s["employed"] > 0.5 and y >= 20:     # (15.3)
+            s["wealth"] = clip(s["wealth"] - 0.001 * self.s["kin_duty"] * s["income"])
+            if m % 12 == 0 and r.random() < 0.3 * self.s["kin_duty"]:
+                out.append(self._ev(p, "sends money to a cousin's school fees again, though it leaves him short", -0.1,
+                                    {"community_support": 0.02}, "kin_duty"))
+        if self.s["withdrawal"] and not self.shut_in_until and 15 <= y < 40 and m % 12 == 0:   # (15.4)
+            push = 1 + 3 * max(0.0, s["peer_isolation"] - 0.3) + 2 * (s["employed"] < 0.5 and s["schooling"] < 0.5)
+            if r.random() < self.s["withdrawal"] * push * 12:
+                self.shut_in_until = m + r.randint(6, 36)
+                out.append(self._ev(p, "stops leaving his room; meals are left at the door", -0.6,
+                                    {"peer_isolation": 0.2, "felt_loneliness": 0.1}, "withdrawal"))
+        if self.shut_in_until and m >= self.shut_in_until:
+            self.shut_in_until = 0
+            out.append(self._ev(p, "opens his door and goes out for the first time in months", 0.4, {}, "withdrawal"))
+        return out
+
+    def _ev(self, p, text: str, val: float, d: dict, key: str) -> dict:
+        self._count(key)
+        if d:
+            p.apply(d, fades=True)
+        return {"text": text, "valence": val, "arousal": 0.5 + 0.4 * abs(val), "who": [], "key": "society", "deltas": d}
 
     def _count(self, key: str) -> None:
         self.counts[key] = self.counts.get(key, 0) + 1
