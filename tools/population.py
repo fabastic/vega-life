@@ -72,6 +72,19 @@ TARGETS = {
 }
 
 
+# Held-out targets (round 6.2, after Tysinger 2020's out-of-sample validation): published rates that no tuning step
+# reads. Nothing in vegalife/ was set to hit them; they are reported apart, so a pass here is evidence, not fit.
+# Checked 2026-12-04 against the source pages named.
+HELDOUT = {
+    "current_smoker_adult": (0.08, 0.16, "share of adult years (yearly sample) smoking now", "11.6% of US adults "
+                             "currently smoke cigarettes (CDC NHIS 2022, MMWR 73(29))"),
+    "anxiety_lifetime": (0.22, 0.40, "share of lives reaching 60 ever with an anxiety disorder", "31.1% lifetime "
+                         "prevalence in US adults (NIMH, from the NCS-R)"),
+    "degree_by_30_na": (0.28, 0.46, "share of North American lives reaching 30 with a university degree", "37.7% of "
+                        "US adults 25+ hold a bachelor's degree or higher (US Census Bureau, 2022)"),
+}
+
+
 def one(seed: int, max_years: int = 105) -> dict:
     F = fx.sample(seed)
     p = Person(F, seed, Circle(F, seed))
@@ -82,6 +95,8 @@ def one(seed: int, max_years: int = 105) -> dict:
     partnered = myopic40 = False
     old = frail = home = 0
     phq = [0, 0]
+    smoke = [0, 0]
+    degree30 = None
     byage = collections.defaultdict(lambda: [0, 0])
     while p.alive and p.age < max_years * 12:
         p.step_month(F)
@@ -101,6 +116,10 @@ def one(seed: int, max_years: int = 105) -> dict:
         if y >= 18 and p.age % 12 == 0:
             phq[0] += p.mind.phq9(p) >= 10
             phq[1] += 1
+            smoke[0] += bool(p.hardships.smoker)
+            smoke[1] += 1
+        if p.age == 30 * 12:
+            degree30 = p.tertiary_degree > 0.5
         if y >= 65:
             old += 1
             frail += "frailty" in p.illness.active
@@ -118,7 +137,8 @@ def one(seed: int, max_years: int = 105) -> dict:
         "myopic40": myopic40, "old": old, "frail": frail, "home": home,
         "stress": {k: v for k, v in stress.items()},
         "male": F["sex"] >= 0.5,
-        "ace": p.ace.score if p.years >= 18 else None, "depressed": bool(p.mind.had.get("depression")), "phq": phq, "byage": dict(byage),
+        "ace": p.ace.score if p.years >= 18 else None, "depressed": bool(p.mind.had.get("depression")), "phq": phq, "smoke": smoke, "degree30": degree30, "region": p.school.region,
+        "anxious": bool(p.mind.had.get("anxiety")) or "anxiety" in p.mind.active, "byage": dict(byage),
     }
 
 
@@ -203,7 +223,15 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
         lines.append({"name": k, "value": round(v, 3), "ci": [round(a, 3), round(b, 3)], "lo": lo, "hi": hi,
                       "unit": unit, "source": src, "ok": inside, "status": "pass" if inside and a >= lo and b <= hi
                       else "pass, near the edge" if inside else "unsure" if overlap else "fail"})
-    return {"lives": len(rows), "when": time.strftime("%Y-%m-%d %H:%M"), "lines": lines,
+    held = []
+    na = [r for r in rows if r.get("region") == "North America" and r.get("degree30") is not None]
+    hv = {"current_smoker_adult": sum(r["smoke"][0] for r in rows) / max(1, sum(r["smoke"][1] for r in rows)),
+          "anxiety_lifetime": share(rows, "anxious", lambda r: r["years"] >= 60)[0],
+          "degree_by_30_na": sum(bool(r["degree30"]) for r in na) / max(1, len(na))}
+    for k, (lo, hi, unit, src) in HELDOUT.items():
+        held.append({"name": k, "value": round(hv[k], 3), "lo": lo, "hi": hi, "unit": unit, "source": src,
+                     "ok": lo <= hv[k] <= hi, "n": len(na) if k == "degree_by_30_na" else len(rows)})
+    return {"lives": len(rows), "when": time.strftime("%Y-%m-%d %H:%M"), "lines": lines, "heldout": held,
             "causes": {c: round(n / max(1, len(dead)), 3) for c, n in causes.most_common(15)},
             "money_stress_by_decade": {d: round(stress(d), 3) for d in range(20, 100, 10)}}
 
@@ -220,6 +248,13 @@ def markdown(rep: dict) -> str:
         ci = x.get("ci", [x["value"], x["value"]])
         out.append(f"| {x['name'].replace('_', ' ')} | {x['value']}{mark} ({ci[0]}–{ci[1]}) | {x['lo']}–{x['hi']} "
                    f"{x['unit']} | {x.get('status', '')} | {x['source']} |")
+    if rep.get("heldout"):
+        out += ["", "## Held out: never used for tuning", "",
+                f"{sum(x['ok'] for x in rep['heldout'])} of {len(rep['heldout'])} inside their range.", "",
+                "| Rate | Simulated | Target | Lives | Source |", "|---|---|---|---|---|"]
+        for x in rep["heldout"]:
+            out.append(f"| {x['name'].replace('_', ' ')} | {x['value']}{'' if x['ok'] else ' ✗'} | {x['lo']}–{x['hi']} "
+                       f"{x['unit']} | {x['n']} | {x['source']} |")
     out += ["", "Top causes of death: " + ", ".join(f"{c} {v:.0%}" for c, v in rep["causes"].items())]
     return "\n".join(out) + "\n"
 
