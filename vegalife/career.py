@@ -58,7 +58,10 @@ class Career:
             return out
         employed = s["employed"] > 0.5
         # --- retiring -------------------------------------------------------------------------------------------
-        if employed and not self.retired and y >= 60 and r.random() < 0.012 * (1 + (y - 60) / 3) * (0.5 + s["pension"] + s["wealth"]):
+        soc = getattr(p, "society", None)
+        pension = soc.pension() if soc is not None else 1.0        # round 56: thin pensions keep people working
+        if employed and not self.retired and y >= 60 and r.random() < 0.012 * (1 + (y - 60) / 3) \
+                * (0.5 + s["pension"] + s["wealth"]) * pension:
             self.retired = True
             s["employed"] = 0.0
             lived_for_work = clip(self.hours / 60) * s["conscientiousness"]

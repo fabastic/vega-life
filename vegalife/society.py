@@ -197,6 +197,11 @@ MEAN_HAZARD = sum(o["weight"] * math.exp(GOMPERTZ * _adult_gap(o["name"]))
                   for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
 
 
+MEAN_WELFARE = sum(o["weight"] * o["welfare"] for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
+MEAN_CORESIDENCE = sum(o["weight"] * clip(0.9 * o["tight"] - 0.2 + 0.3 * o["arranged"])
+                       for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
+
+
 # Events that belong to some societies (round 10.2): key -> (ages from, to, yearly rate, the setting that gates and
 # scales it, text, valence, deltas). Rates are per year among those the setting applies to, judgement.
 EVENTS = {
@@ -234,6 +239,16 @@ class Society:
         with it in part; tomorrow's per-society check shows by how much."""
         row = COUNTRY.get(self.name)
         return math.exp(GOMPERTZ * _adult_gap(self.name)) / MEAN_HAZARD if row else 1.0
+
+    def pension(self) -> float:
+        """Round 56: how much the state pension carries old age, from the welfare level, around 1 for the average
+        society. Low where pensions are thin, so people work longer and live on less. Judgement."""
+        return (0.5 + self.s["welfare"]) / (0.5 + MEAN_WELFARE)
+
+    def coresidence(self) -> float:
+        """Round 57: how strongly old parents are expected to live with a grown child: high where the society is tight
+        and families arrange marriages, low where it is loose. Judgement, from the society's levels."""
+        return clip(0.9 * self.s["tight"] - 0.2 + 0.3 * self.s["arranged"])
 
     def child_hazard(self) -> float:
         """Round 22: the extra monthly chance of death before 5, above the US rate the simulator already carries."""
