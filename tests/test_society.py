@@ -230,3 +230,23 @@ def test_round_51_health_follows_the_country():
     assert worlddata.ratio(p, "alcohol") < 0.5
     p.society.name = "a US suburb"
     assert abs(worlddata.ratio(p, "suicide_men", 24.7) - 1.0) < 1e-9
+
+
+def test_rounds_52_53_work_care_and_phones_follow_the_country():
+    from vegalife import worlddata
+    F = fx.sample(5)
+    p = Person(F, 5, Circle(F, 5))
+    p.society.name = "a South African township"
+    assert worlddata.ratio(p, "unemployment", 0, 0.4, 2.5) > 2.0
+    p.society.name = "Lagos"
+    lagos_care = p.care(F)
+    p.society.name = "a US suburb"
+    assert p.care(F) >= lagos_care
+    p.society.name = "Lagos"
+    p.online.phone_at, p.age = 0, 14 * 12
+    delays = 0
+    for _ in range(50):
+        p.online.has_phone, p.online.phone_at = False, p.age
+        p.online.step(p, F)
+        delays += not p.online.has_phone
+    assert delays > 10                                   # 41% online: most years he waits
