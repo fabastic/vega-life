@@ -258,6 +258,9 @@ class Economy:
             home = p.society
             p.society = Society(F, int(r.random() * 1e9), there)
             p.society.partners_seen, p.society.served = home.partners_seen, home.served
+            idt = getattr(p, "identity", None)
+            if idt is not None:                          # M2: the new country's acceptance and law apply to him now
+                idt.accept, idt.illegal = ACCEPT.get(there, 0.5), bool(p.society["same_sex_illegal"])
         self._say(p, f"leaves {here} for a new life in {there}, with two suitcases and a lot of hope", 0.2, out)
 
     def _say(self, p, text: str, valence: float, out: List[dict]) -> None:
