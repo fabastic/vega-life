@@ -197,6 +197,7 @@ class Person:
             self.ace = Ace(F, seed, self.age)                                  # adverse childhood experiences (round 3 C5)
         if not hasattr(self, "society"):
             self.society = Society(F, seed, self.school.region)        # the rules where he lives (round 10.1)
+            self.society.partners_seen = sum(x.relation == "partner" for x in self.family.people)   # resumed lives
         if not hasattr(self, "identity"):                              # orientation and gender identity (10.3)
             self.identity = Identity(F, seed, self.school.region, self.society, self.family, self.age)
             if self.age > 0:                                           # resumed from older code: keep who he was
