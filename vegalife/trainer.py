@@ -887,7 +887,9 @@ class Life:
             "hormones": self.p.hormones.to_json(),
             "hardships": self.p.hardships.to_json(),
             "society": self.p.society.to_json(), "identity": self.p.identity.to_json(),     # rounds 10-11
-            "groups": self.p.groups.to_json(), "psyche": self.p.psyche.to_json(),
+            "groups": self.p.groups.to_json(),
+            "psyche": dict(self.p.psyche.to_json(), meaning=self.p.psyche.meaning(self.p),        # rounds 32-39
+                           defences=round(self.p.psyche.defences(self.p), 3), values=self.p.psyche.values(self.p)),
             "economy": self.p.economy.to_json(),
             "surroundings": self.p.surroundings.to_json(),
             "dreams": list(self.dreams)[-8:], "ablate": sorted(self.ablate),
