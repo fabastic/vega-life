@@ -277,3 +277,21 @@ def test_rounds_58_to_61_faith_divorce_school_crime():
     soc.s = S("loose", 1.0, tight=0.3, violence=0.1)
     assert tight_div < soc.divorce() and rough > soc.crime()
     assert EVENTS["exam_year"][6].get("wealth", 0) < 0     # cram school costs money (round 60)
+
+
+def test_rounds_62_to_67_migration_childhood_and_care():
+    F = fx.sample(33, {"sex": 0.0, "ses": 0.1})
+    p = Person(F, 33, Circle(F, 33))
+    p.society.s = dict(next(o for o in SOCIETIES["South Asia"] if o["name"] == "rural Bihar"))
+    p.society.name = "rural Bihar"
+    married = labour = False
+    for age in range(8 * 12, 18 * 12):
+        p.age = age
+        for h in p.society._customs(p, F):
+            labour |= "workshop" in h["text"]
+            married |= "is married at" in h["text"]
+    assert labour                                        # early marriage is too rare to require in one life
+    home = p.society.region
+    p.age = 25 * 12
+    p.economy._emigrate(p, F, "South Asia", [])
+    assert p.society.region != home and p.society.name in {o["name"] for o in SOCIETIES[p.society.region]}
