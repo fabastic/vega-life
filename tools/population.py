@@ -94,6 +94,15 @@ HELDOUT = {
     "living_alone_65plus": (0.18, 0.34, "share of months aged 65+ with no partner, outside a care home", "26% of US "
                             "adults 65+ lived alone in 2023, people in institutions included (Pew Research Center, "
                             "2025, from Census data)"),
+    # Round 9.3: three more, chosen and checked on their source pages before they were measured. illness.py states no
+    # figure for any of them.
+    "tinnitus_adult": (0.06, 0.15, "share of adult years (yearly sample) with tinnitus", "roughly 10% of US adults "
+                       "had tinnitus of 5+ minutes in the past year (NIDCD, from Bhatt et al. 2016)"),
+    "macular_degeneration_40plus": (0.08, 0.18, "share of years aged 40+ (yearly sample) with macular degeneration",
+                                    "11.6% early plus 0.9% late AMD in US adults 40+, 2019 (Rein et al. 2022, JAMA "
+                                    "Ophthalmology)"),
+    "tooth_decay_by_64": (0.80, 0.97, "share of lives reaching 64 who ever needed a filling", "89.9% of US adults "
+                          "20-64 have had decay in permanent teeth (NIDCR, NHANES 2011-2016)"),
 }
 
 
@@ -108,6 +117,7 @@ def one(seed: int, max_years: int = 105) -> dict:
     old = frail = home = alone = 0
     phq = [0, 0]
     smoke = [0, 0]
+    tinnitus, amd = [0, 0], [0, 0]
     degree30 = None
     byage = collections.defaultdict(lambda: [0, 0])
     while p.alive and p.age < max_years * 12:
@@ -130,6 +140,11 @@ def one(seed: int, max_years: int = 105) -> dict:
             phq[1] += 1
             smoke[0] += bool(p.hardships.smoker)
             smoke[1] += 1
+            tinnitus[0] += "tinnitus" in p.illness.active
+            tinnitus[1] += 1
+        if y >= 40 and p.age % 12 == 0:
+            amd[0] += "macular degeneration" in p.illness.active
+            amd[1] += 1
         if p.age == 30 * 12:
             degree30 = p.tertiary_degree > 0.5
         if y >= 65:
@@ -151,7 +166,8 @@ def one(seed: int, max_years: int = 105) -> dict:
         "stress": {k: v for k, v in stress.items()},
         "male": F["sex"] >= 0.5,
         "ace": p.ace.score if p.years >= 18 else None, "depressed": bool(p.mind.had.get("depression")), "phq": phq, "smoke": smoke, "degree30": degree30, "region": p.school.region,
-        "cannabis": p.hardships.counts.get("cannabis", 0) > 0,
+        "cannabis": p.hardships.counts.get("cannabis", 0) > 0, "tinnitus": tinnitus, "amd": amd,
+        "dental": "dental" in p.illness.done,
         "anxious": bool(p.mind.had.get("anxiety")) or "anxiety" in p.mind.active, "byage": dict(byage),
     }
 
@@ -244,6 +260,9 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
                       else "pass, near the edge" if inside else "unsure" if overlap else "fail"})
     held = []
     hv = {"cannabis_ever": share(rows, "cannabis", lambda r: r["years"] >= 40)[0],
+          "tinnitus_adult": sum(r["tinnitus"][0] for r in rows) / max(1, sum(r["tinnitus"][1] for r in rows)),
+          "macular_degeneration_40plus": sum(r["amd"][0] for r in rows) / max(1, sum(r["amd"][1] for r in rows)),
+          "tooth_decay_by_64": share(rows, "dental", lambda r: r["years"] >= 64)[0],
           "anxiety_lifetime": share(rows, "anxious", lambda r: r["years"] >= 60)[0],
           "living_alone_65plus": sum(r.get("alone", 0) for r in rows) / max(1, sum(r["old"] for r in rows))}
     for k, (lo, hi, unit, src) in HELDOUT.items():
