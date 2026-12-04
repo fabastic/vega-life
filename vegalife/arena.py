@@ -54,7 +54,7 @@ from .society import SOCIETIES
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "runs" / "_arena"
 STEP_KINDS = ("factor", "state", "restore", "remove", "friend", "isolate", "reunite", "letter", "probe", "society",
-              "identity", "ace", "groups_off", "coping", "abroad")   # rounds 19 and 46-47: population mode only
+              "identity", "ace", "groups_off", "coping", "abroad", "cash")   # rounds 19, 46-47, 87: population only
 ABLATIONS = ("conscience", "memory", "replay", "beliefs", "implicit", "drives", "tom")
 MEASURES = ["wellbeing", "mood", "anxiety", "felt_loneliness", "attachment", "resilience", "nihilism", "grief",
             "cortisol", "identity_crisis", "autonomy", "health", "aggression", "grudge", "sleep"]
@@ -503,6 +503,35 @@ CATALOGUE: List[dict] = [
       "At 24 he leaves for three years of contract work abroad, or stays.",
       [CONTROL, A("abroad", {"at": 0, "do": "abroad", "years": 3})], months=72, start=24.0, modes=("population",),
       measures=MEASURES + ["wealth", "allostatic_load"]),
+    # Round 86: five more society swaps, each the same child from birth under two societies' rules.
+    *[X(f"swap_{i}", f"Two societies: {a} or {b}", 2026, "Round 86; society.py and worlddata.py (World Bank)",
+        f"The same child from birth in {a} or in {b}. His region, faith and schooling stay his own; the society's "
+        "events, law, mortality and customs change.",
+        [A(f"{a}", Soc(0, a)), A(f"{b}", Soc(0, b))], months=600, start=0.0, modes=("population",),
+        measures=MEASURES + ["allostatic_load", "wealth", "employed"])
+      for i, (a, b) in enumerate([("Lagos", "a Nordic city"), ("rural Bihar", "an Indian metro"),
+                                  ("Seoul", "an Australian city"), ("a Russian provincial town", "a Polish city"),
+                                  ("a US inner city", "a Canadian city")], 1)],
+    X("cash_transfer", "A cash transfer", 2019, "Round 87; the Baby's First Years and GiveDirectly trials (design idea, "
+      "no effect sizes used)",
+      "A poor family gets a small monthly income from his birth to 18; followed to 30.",
+      [CONTROL, A("transfer", {"at": 0, "do": "cash", "amount": 0.003, "every": 1, "until": 216})], months=360,
+      start=0.0, modes=("population",), measures=MEASURES + ["wealth", "academic", "allostatic_load"]),
+    X("mentor", "A mentor at 14", 1995, "Round 88; Big Brothers Big Sisters evaluations (design idea only)",
+      "At 14 an adult mentor comes into his life and stays for years.",
+      [CONTROL, A("mentored", {"at": 0, "do": "friend", "friend": {"name": "Ms Okafor", "closeness": 0.75,
+                                                                     "kindness": 0.9, "influence": 0.7}})],
+      months=192, start=14.0, modes=("population",), measures=MEASURES + ["academic", "school_belonging", "schema_load"]),
+    X("early_education", "Early education", 1962, "Round 89; Perry Preschool and Abecedarian (design idea only)",
+      "From 3 to 6, a warm, rich early programme, approximated by teaching that is warm and strong on language "
+      "and feelings.",
+      [CONTROL, A("preschool", Fc(0, teacher_warmth=1.0, curr_language=1.0, curr_social_emotional=1.0),
+                  R(36, "teacher_warmth", "curr_language", "curr_social_emotional"))],
+      months=324, start=3.0, modes=("population",), measures=MEASURES + ["academic", "schema_load"]),
+    X("therapy_access", "Therapy access", 2026, "Round 90",
+      "From 14, care that is easy to reach, or hard to reach; followed to 40.",
+      [A("easy_care", Fc(0, healthcare_access=1.0)), A("hard_care", Fc(0, healthcare_access=0.15))], months=312,
+      start=14.0, modes=("population",), measures=MEASURES + ["allostatic_load", "schema_load"]),
     X("society_swap", "Two societies", 2026, "Round 13.3; society.py, violence from World Bank homicide rates",
       "The same child from birth under the rules of a Nordic city or a US inner city. His region, faith, schooling "
       "and what his identity may say stay his own; the society's events, law and group costs change.",
@@ -548,7 +577,7 @@ def validate(exp: dict) -> List[str]:
                 errs.append(f"{n}: unknown state {[k for k in s['set'] if k not in keys]}")
             elif d == "society" and not any(s.get("name") == o["name"] for v in SOCIETIES.values() for o in v):
                 errs.append(f"{n}: unknown society {s.get('name')!r}")
-            elif d in ("society", "identity", "ace", "groups_off", "coping", "abroad") and "mind" in exp.get("modes", []):
+            elif d in ("society", "identity", "ace", "groups_off", "coping", "abroad", "cash") and "mind" in exp.get("modes", []):
                 errs.append(f"{n}: a {d} step runs in population mode only")
             elif d == "probe" and not (s.get("situation") and 2 <= len(s.get("choices", [])) <= 4):
                 errs.append(f"{n}: a probe needs a situation and 2-4 choices")
@@ -647,6 +676,8 @@ class SimLife:
                 p.note(text, -0.8, 0.8, key="ace", deltas=deltas)
         elif d == "groups_off":
             p.groups.off = True
+        elif d == "cash":                                    # round 87: money into the household, this month
+            p.s["wealth"] = min(1.0, p.s["wealth"] + float(s.get("amount", 0.003)))
         elif d == "coping":                                  # round 46: practice tilts him toward facing things
             p.psyche.v_approach += float(s.get("shift", 0.5))
         elif d == "abroad":                                  # round 47: he leaves for contract work now

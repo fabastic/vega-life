@@ -173,7 +173,8 @@ def test_customs_happen_where_they_belong():
 
 def test_round_19_experiments_validate_and_stay_out_of_mind_mode():
     from vegalife import arena
-    for key in ("family_acceptance", "ace_dose", "structural_costs_off", "coping_practice", "work_abroad"):
+    for key in ("family_acceptance", "ace_dose", "structural_costs_off", "coping_practice", "work_abroad", "swap_1",
+                "swap_5", "cash_transfer", "mentor", "early_education", "therapy_access"):
         exp = next(x for x in arena.CATALOGUE if x["key"] == key)
         assert arena.validate(exp) == []
         assert arena.validate(dict(exp, modes=["mind"]))
