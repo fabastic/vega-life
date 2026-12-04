@@ -72,9 +72,10 @@ def world_month(L, attribute: bool = True) -> List[str]:
             else:
                 nid = bmod.record_event(L.brain, h, age, shifts)
         dom = EVENT_DOMAIN.get(h["key"], "social")
-        touched = p.beliefs.evidence(p, h["key"], h["valence"], h.get("arousal", 0.4), h["text"])   # beliefs.py
+        what = h.get("kind") or h["key"]           # a hardship's own kind ("assault", "prison"), not just "hardship"
+        touched = p.beliefs.evidence(p, what, h["valence"], h.get("arousal", 0.4), h["text"])   # beliefs.py
         p.unconscious.take(age, h["key"], dom, h["who"], h["valence"], h.get("arousal", 0.4), h["text"])
-        p.drives.victimised(p, h["key"])
+        p.drives.victimised(p, what)
         record(L, age, "event", h["key"], h["text"], h["who"], h["valence"], touched)
         if h["memorable"]:                                        # ...and becoming a memory that starts to fade
             ep = L.mem.add(age, "event", h["key"], EVENT_DOMAIN.get(h["key"], "social"), h["text"][:100], h["who"],

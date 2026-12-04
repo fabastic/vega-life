@@ -84,3 +84,17 @@ def test_the_psyche_listens_for_keys_the_modules_emit():
     for listened in ("partner", "study", "work", "moving_in", "identity", "out", "move", "divorce", "death",
                      "breakup", "estranged"):
         assert listened in keys, f"psyche listens for '{listened}', which nothing emitted in 15 lives"
+
+
+def test_hardship_events_carry_their_kind_to_beliefs():
+    """Hardship events are keyed "hardship"; beliefs update from the kind ("assault", "prison") they now carry."""
+    F = fx.sample(920)
+    p = Person(F, 920, Circle(F, 920))
+    p.age = 25 * 12
+    out = []
+    p.hardships._say(p, "is mugged at knifepoint on the way home", -0.7, "assault", out)
+    assert out[0]["key"] == "hardship" and out[0]["kind"] == "assault"
+    p.note(out[0]["text"], -0.7, 0.8, key=out[0]["key"], kind=out[0]["kind"])
+    h = p.happenings[-1]
+    moved = p.beliefs.evidence(p, h.get("kind") or h["key"], h["valence"], 0.8, h["text"])
+    assert moved, "an assault should move his beliefs (world_fair, people_trustworthy)"

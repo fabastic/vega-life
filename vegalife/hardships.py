@@ -311,4 +311,4 @@ class Hardships:
         self.recent.append([round(p.years, 1), text])
         self.recent = self.recent[-20:]
         out.append({"text": text, "valence": valence, "arousal": 0.4 + 0.5 * abs(valence), "who": [],
-                    "key": "hardship" if valence < 0 else "good", "deltas": {}})
+                    "key": "hardship" if valence < 0 else "good", "deltas": {}, "kind": key})

@@ -251,13 +251,14 @@ class Person:
         return stage_of(self.age)
 
     def note(self, text: str, valence: float = -0.1, arousal: float = 0.3, who=None, memorable: bool = True,
-             key: str = "", cause: Optional[str] = None, deltas: Optional[Dict[str, float]] = None) -> None:
+             key: str = "", cause: Optional[str] = None, deltas: Optional[Dict[str, float]] = None, kind: str = "") -> None:
         """Something happens to him. `valence` (-1 bad .. 1 good) and `arousal` (0 calm .. 1 intense) say how it felt;
         memorable events are taken into his autobiographical memory (memory.py). Everything, memorable or not, goes
         to `happenings` for his brain map; `cause` is the brain-map id of what led to it, when known."""
         text = in_voice(text, getattr(self, "female", False))
         h = {"text": text, "valence": valence, "arousal": arousal, "who": list(who or []),
-             "key": key or text.split(" ")[0], "cause": cause, "deltas": dict(deltas or {}), "memorable": memorable}
+             "key": key or text.split(" ")[0], "cause": cause, "deltas": dict(deltas or {}), "memorable": memorable,
+             "kind": kind}            # what exactly happened, when key is a broad one ("hardship"): beliefs read it
         self.events.append(text)
         self.history.append((self.age, text))
         self.happenings.append(h)
@@ -422,7 +423,8 @@ class Person:
 
         # --- school and study: quality, warmth, crowding, rigour, homework, tracking, bullying, clubs, curriculum ---
         for h in self.school.step(self, F):                 # where he lives sets how school runs (schooling.py)
-            self.note(h["text"], h["valence"], h["arousal"], who=h["who"], key=h["key"], deltas=h["deltas"])
+            self.note(h["text"], h["valence"], h["arousal"], who=h["who"], key=h["key"], deltas=h["deltas"],
+                      kind=h.get("kind", ""))
         if self.age == 228:
             # what he wants to study, and whether his results, his family's money and the people around him let him
             got = self.school.decide(self, F)
@@ -586,7 +588,8 @@ class Person:
                   + self.surroundings.step(self, F) + self.timeline.step(self, F) + self.society.step(self, F)
                   + self.identity.step(self, F) + self.groups.step(self, F) + self.hobbies.step(self, F)
                   + self.workplace.step(self, F)):
-            self.note(h["text"], h["valence"], h["arousal"], who=h["who"], key=h["key"], deltas=h["deltas"])
+            self.note(h["text"], h["valence"], h["arousal"], who=h["who"], key=h["key"], deltas=h["deltas"],
+                      kind=h.get("kind", ""))
         self.ace.step(self)                    # adverse childhood experiences, after this month's family events (ace.py)
         self.psyche.step(self, F)              # what this month's events teach him about himself (psyche.py)
         bright = self.chem.step(self, F, self.family, self.work)    # the month's chemistry, and its best moment
