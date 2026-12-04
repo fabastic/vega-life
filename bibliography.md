@@ -338,3 +338,105 @@ Entries are grouped by area. Within each area they are alphabetical.
 
 - **Python 3.12 and PyTorch.** The only third-party code in the model. Everything else, including the brain map, the network map, the timeline and the world map, was written for this project.
 - **Map outlines and city coordinates (`ui/life.html`, `story.py`).** Coarse continent outlines drawn by hand for this project. The city latitudes and longitudes are approximate public values.
+
+---
+
+## Rounds 9–13 (added 2026-12-04)
+
+"Checked" means the figure was read on the source page named. "Not checked" means it was not, and the code says so.
+
+### Checked
+
+- **CCRC, *Tracking Transfer* (Columbia Teachers College).**
+  - Findings: about a third of community college starters transfer to a four-year college, and about 48% of those finish a bachelor's.
+  - Use: the transfer route from two-year college.
+  - Where: `schooling.TRANSFER`, `TRANSFER_RISK`.
+- **CDC, *Youth and Tobacco Use* (2024).**
+  - Findings: nearly 9 in 10 adults who smoke daily first tried smoking by 18.
+  - Use: smoking uptake is concentrated before 18.
+  - Where: `hardships.py`.
+- **Gallup (2023). *Fully Half of Americans Have Tried Marijuana* (McCarthy).**
+  - Findings: 50% of US adults.
+  - Use: held-out target.
+  - Where: `tools/population.py` (`cannabis_ever`).
+- **Gallup (2025). *LGBTQ+ Identification Holds at 9% in U.S.***
+  - Findings: 9% of US adults, 23% of under-30s; about 58% of LGBTQ+ adults are bisexual.
+  - Use: identity calibration and target.
+  - Where: `identity.py`, `tools/population.py` (`lgbtq_identify_na`).
+- **Hughes, J. R., Peters, E. N., & Naud, S. (2008). Relapse to smoking after 1 year of abstinence: a meta-analysis. *Addictive Behaviors* 33(12).**
+  - Findings: about 10% a year after the first year (95% CI 5–17%). In NHANES, 14% relapse in the second year, 10% in the third, and under 5% after.
+  - Use: relapse rates.
+  - Where: `hardships.RELAPSE`.
+- **NCES, *Immediate College Enrollment Rate* and *Undergraduate Retention and Graduation Rates*.**
+  - Findings: 62% of high school completers enroll at once, 45% in four-year colleges (2022); 64% of bachelor's starters finish within six years.
+  - Use: the path into university.
+  - Where: `schooling.py`.
+- **NCHS Data Brief 492, *Mortality in the United States, 2022*.**
+  - Findings: life expectancy was 74.8 years for men and 80.2 for women, a gap of 5.4. Within each race group, men's age-adjusted death rates run 1.40–1.55 times women's.
+  - Use: the sex hazard ratio and the gap target.
+  - Where: `world.SEX_HR`, `tools/population.py` (`life_expectancy_gap`).
+- **NIDCD, *Quick Statistics About Hearing* (from Bhatt et al. 2016).**
+  - Findings: roughly 10% of US adults had tinnitus lasting 5 minutes or more in the past year.
+  - Use: held-out target.
+  - Where: `tools/population.py` (`tinnitus_adult`).
+- **NIDCR, *Dental Caries in Adults* (NHANES 2011–2016).**
+  - Findings: 89.9% of adults aged 20–64 have had decay in their permanent teeth.
+  - Use: held-out target.
+  - Where: `tools/population.py` (`tooth_decay_by_64`).
+- **Pew Research Center (2025). *A smaller share of older US adults live alone today than in 1990*.**
+  - Findings: 26% of adults 65 and over lived alone in 2023.
+  - Use: held-out target.
+  - Where: `tools/population.py` (`living_alone_65plus`).
+- **Rein, D. B., et al. (2022). Prevalence of age-related macular degeneration in the US in 2019. *JAMA Ophthalmology* 140(12).**
+  - Findings: in adults 40 and over, 11.64% have early AMD and 0.94% late AMD. Their sum is our arithmetic, not a figure the paper reports.
+  - Use: held-out target.
+  - Where: `tools/population.py` (`macular_degeneration_40plus`).
+- **US Census Bureau (2022).**
+  - Findings: 37.7% of adults 25 and over hold a bachelor's degree or higher.
+  - Use: degree target.
+  - Where: `tools/population.py` (`degree_by_30_na`).
+- **VanFrank, B., et al. (2024). Adult Smoking Cessation — United States, 2022. *MMWR* 73(29).**
+  - Findings: 11.6% of adults smoke. 53.3% made a past-year quit attempt and 8.8% quit successfully. The rates by age are in its Table 1.
+  - Use: quit attempts and quit rates by age, and the smoking target.
+  - Where: `hardships.TRIES`, `QUIT`; `tools/population.py`.
+- **Williams Institute (2025). *How Many Adults and Youth Identify as Transgender in the United States?***
+  - Findings: 0.8% of adults and 3.3% of 13–17-year-olds.
+  - Use: identity calibration and target.
+  - Where: `identity.TRANS`, `tools/population.py` (`transgender_na`).
+- **World Bank, World Development Indicators.**
+  - Findings: intentional homicides per 100,000 (VC.IHR.PSRC.P5, latest year) and life expectancy at birth (SP.DYN.LE00.IN, 2024), read through the API on 2026-12-04.
+  - Use: society violence levels and per-society life expectancy targets.
+  - Where: `society.COUNTRY`, `tools/population.py`.
+
+### Not checked (the code labels these)
+
+- **Bishop, A., Younan, R., Low, J., & Pilkington, P. D. (2022). Early maladaptive schemas and depression in adulthood. *Clinical Psychology & Psychotherapy* 29(1).**
+  - Findings: schema–depression correlations of r ≈ .23–.53. These were seen in search results only; the page returned 403.
+  - Where: `mental.DEP_TRIGGERS["schemas"]`.
+- **Blanchard; Bogaert: the fraternal birth order effect.**
+  - Findings: about 1.33 times the odds per older brother, taken from the round 4 plan.
+  - Where: `identity.BROTHER_OR`.
+- **Bricken, T., et al. (2023). *Towards Monosemanticity*. Anthropic.**
+  - Use: the method only.
+  - Where: `features.py`.
+- **Campbell, J. D., et al. (1996), self-concept clarity; Lazarus, R. S., & Folkman, S. (1984), coping; McAdams, D. P., narrative identity; Meyer, I. H. (2003), minority stress.**
+  - Use: concepts only; no figures used.
+  - Where: `psyche.py`, `identity.py`.
+- **Cass Review (2024).**
+  - Use: cited for the weak evidence on treatment for minors. Desistance and detransition rates are judgement.
+  - Where: `identity.py`.
+- **Census of India (2011).**
+  - Findings: Scheduled Castes about 17% and Scheduled Tribes about 9%.
+  - Where: `groups.py`.
+- **Gelfand et al. (2011); World Justice Project; WHO UHC index; Pew Global Religious Landscape; World Bank *Women, Business and the Law*.**
+  - Use: named as the indices each society level should be checked against. The levels are still judgement.
+  - Where: `society.py`.
+- **ILGA World (2024), *Laws on Us*.**
+  - Use: the per-country criminalisation and marriage flags, as remembered.
+  - Where: `society.py`.
+- **Ryan, C., et al. (2009). Family rejection as a predictor of negative health outcomes. *Pediatrics* 123(1).**
+  - Findings: 8.4 times the odds of a suicide attempt. The page did not load, and the figure is not used as a multiplier.
+  - Where: `identity.py`.
+- **Young, J. E., Klosko, J. S., & Weishaar, M. E. (2003). *Schema Therapy*.**
+  - Use: the schema list; nine of its 18 schemas are used.
+  - Where: `psyche.py`.
