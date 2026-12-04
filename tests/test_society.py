@@ -348,3 +348,24 @@ def test_detail_women_can_be_called_up_where_the_law_says():
     p.society.s = dict(next(o for o in SOCIETIES["Nordic countries"] if o["name"] == "a Nordic city"), conscription_women=1.0)
     p.age = 18 * 12
     assert any(h["key"] == "conscription" for h in p.society.step(p, F))
+
+
+def test_detail_generation_decides_whether_he_names_it():
+    from vegalife.schooling import region_of
+    share = {}
+    for by in (0.0, 1.0):
+        tot = named = 0
+        for s in range(1500):
+            F = fx.sample(s, {"birth_year": by})
+            if region_of(F) != "North America":
+                continue
+            tot += 1
+            p = Person(F, s, Circle(F, s))
+            if not p.identity.queer:
+                continue
+            for age in range(10 * 12, 30 * 12 + 1):
+                p.age = age
+                p.identity.step(p, F)
+            named += p.identity.identifies
+        share[by] = named / max(1, tot)
+    assert share[0.0] < 0.06 < share[1.0]                # Gallup 2025: 3% or less over 50, 23% under 30

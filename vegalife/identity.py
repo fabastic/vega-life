@@ -111,7 +111,11 @@ class Identity:
         if not self.identifies and m >= max(self.aware_at, self.label_at):
             if self.trans and self.onset == "adulthood" and y < 20:
                 return out
-            if r.random() < 0.02 * (0.2 + self.open):            # it surfaces when it is safer to let it
+            if getattr(self, "will_name", None) is None:      # decided once: do his time and place let him name it?
+                self.will_name = r.random() < self.open
+            # Detail pass: openness used to set only how soon he named it, so older generations caught up with the
+            # young. Now it decides whether; a few still come to it late in life as the world changes (judgement).
+            if r.random() < (0.03 if self.will_name else 0.0002):         # about 9% over 40 years
                 self.identifies = True
                 what = (f"is {self.kind}" if self.trans else f"is {self.orientation}")
                 out.append(self._ev(f"admits to himself that he {what}", 0.2, "identity", {"identity_crisis": 0.06}, p))
