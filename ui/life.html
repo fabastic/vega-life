@@ -103,7 +103,10 @@ function stand(L){const S=L.society,I=L.identity,G=L.groups,P=L.psyche;$('standC
     (I&&(I.timeline||[]).length?`<table>${I.timeline.map(([a,t])=>`<tr><td class="mono">${Math.floor(a)}</td><td>${esc(t)}</td></tr>`).join('')}</table>`:'')+
     (G&&G.groups.length?`<p class="muted">Groups: ${G.groups.map(esc).join(', ')} · what they cost him where he lives ${p(G.cost)}</p>`:'')+
     (sc.length?`<table>${sc.map(([k,v])=>`<tr><td>${esc(SCHEMA_THOUGHT[k]||k)}</td><td class="mono">${p(v)}</td><td class="muted">${esc(k)}</td></tr>`).join('')}</table>`:(P?'<p class="muted">No belief about himself has set hard.</p>':''))+
-    (P?`<p class="muted">Meets trouble head-on ${p(P.coping)} of the time · knows who he is ${p(P.clarity)}</p>`:'')}
+    (P?`<p class="muted">Meets trouble head-on ${p(P.coping)} of the time · knows who he is ${p(P.clarity)}</p>`:'')+
+    (P&&(P.status||P.attachment)?`<p>${[P.attachment&&`${esc(P.attachment)} in love`,P.status&&`identity: ${esc(P.status)}`,P.meaning&&`finds meaning ${p(P.meaning.presence)}, still searching ${p(P.meaning.search)}`].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase())}</p>`:'')+
+    (P&&P.resilience&&P.resilience.blows?`<p class="muted">After ${P.resilience.blows} hard blows: back within 3 months ${p(P.resilience.resilient)}, within a year ${p(P.resilience.recovered)}, longer ${p(P.resilience.chronic)}</p>`:'')+
+    (P&&P.distortions&&Object.keys(P.distortions).length?`<p class="muted">How a strong belief bends bad news: ${Object.entries(P.distortions).sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(k)+' '+n).join(', ')}</p>`:'')}
 
 // ---------------------------------------------------------------- beliefs, other minds, what stayed unresolved (newer lives only)
 function inner(L){const B=L.beliefs,O=L.others,U=L.unconscious,D=L.drives,C=L.childhood,W=L.world;$('innerCard').hidden=!(B||O||U||D||C||W);if($('innerCard').hidden)return;const p=v=>Math.round(v*100)+'%';
