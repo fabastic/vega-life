@@ -578,6 +578,7 @@ class Person:
         hazard *= self.family.extra_hazard        # widowhood, and the heart in the month of a close death
         hazard *= self.work.hazard()              # long hours (Kivimäki 2015)
         hazard *= SEX_HR if F["sex"] >= 0.5 else 1 / SEX_HR
+        hazard *= self.society.mortality()        # his country's life expectancy against the average (round 14.1)
         hazard *= self.mind.hazard()              # depression ~1.5x, alcohol ~1.8x, psychosis ~2x, untreated ADHD
         # Named diseases: the life table already holds them, so they shift risk onto the sick rather than adding it.
         hazard *= self.illness.hazard() / mortality_norm(y)

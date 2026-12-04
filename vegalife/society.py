@@ -152,6 +152,13 @@ for _options in SOCIETIES.values():                 # the checked rate replaces 
         _s["violence"] = clip(violence_level(COUNTRY[_s["name"]][1]) + 0.15 * (_s["name"] in NEIGHBOURHOOD))
 
 
+# Round 14.1: the life expectancy of the average life the simulator draws (regions equally likely, societies by
+# weight). Each society's mortality is set against it, so the spread between societies grows but the overall
+# average, which the population report already checks, stays where it was.
+MEAN_LE = sum(o["weight"] * COUNTRY[o["name"]][3] for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
+GOMPERTZ = 0.085            # world.py: the hazard of death doubles about every 8 years of adult age
+
+
 # Events that belong to some societies (round 10.2): key -> (ages from, to, yearly rate, the setting that gates and
 # scales it, text, valence, deltas). Rates are per year among those the setting applies to, judgement.
 EVENTS = {
@@ -178,6 +185,14 @@ class Society:
         self.name = self.s["name"]
         self.served = False
         self.counts: Dict[str, int] = {}
+
+    def mortality(self) -> float:
+        """The hazard multiplier that moves a life's expectancy from MEAN_LE toward his country's: each year lost is
+        exp(GOMPERTZ) more hazard at every age. Uniform over age, so a country whose deficit is mostly in infancy
+        (Nigeria) is approximated by more adult deaths. Region effects already in world.py (care, pollution) overlap
+        with it in part; tomorrow's per-society check shows by how much."""
+        row = COUNTRY.get(self.name)
+        return math.exp(GOMPERTZ * (MEAN_LE - row[3])) if row else 1.0
 
     def __getitem__(self, key: str):
         return self.s[key]
