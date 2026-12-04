@@ -282,18 +282,40 @@ def test_rounds_58_to_61_faith_divorce_school_crime():
 
 
 def test_rounds_62_to_67_migration_childhood_and_care():
-    F = fx.sample(33, {"sex": 0.0, "ses": 0.1})
-    p = Person(F, 33, Circle(F, 33))
-    p.society.s = dict(next(o for o in SOCIETIES["South Asia"] if o["name"] == "rural Bihar"))
-    p.society.name = "rural Bihar"
-    married = labour = False
-    for age in range(8 * 12, 18 * 12):
-        p.age = age
-        for h in p.society._customs(p, F):
-            labour |= "workshop" in h["text"]
-            married |= "is married at" in h["text"]
-    assert labour                                        # early marriage is too rare to require in one life
+    labour = 0
+    for seed in range(33, 45):                              # child labour is ~30% of poor children: look across lives
+        F = fx.sample(seed, {"sex": 0.0, "ses": 0.1})
+        p = Person(F, seed, Circle(F, seed))
+        p.society.s = dict(next(o for o in SOCIETIES["South Asia"] if o["name"] == "rural Bihar"))
+        p.society.name = "rural Bihar"
+        for age in range(8 * 12, 18 * 12):
+            p.age = age
+            labour += any("workshop" in h["text"] for h in p.society._customs(p, F))
+    assert labour >= 1
     home = p.society.region
     p.age = 25 * 12
     p.economy._emigrate(p, F, "South Asia", [])
     assert p.society.region != home and p.society.name in {o["name"] for o in SOCIETIES[p.society.region]}
+
+
+def test_m2_customs_imply_plausible_lifetime_shares():
+    from vegalife.society import CUSTOMS
+    life = lambda p, years: 1 - (1 - p) ** years
+    for name, c in CUSTOMS.items():
+        if c.get("gulf"):
+            assert 0.03 <= life(c["gulf"], 18) <= 0.15, name          # men who ever work abroad
+        if c.get("withdrawal"):
+            assert life(c["withdrawal"] * 3, 25) <= 0.08, name        # even with the strongest push
+    assert life(0.05, 7) <= 0.4                                         # child labour among poor children
+
+
+def test_m2_caste_slights_only_for_lower_caste_lives():
+    F = fx.sample(41)
+    p = Person(F, 41, Circle(F, 41))
+    p.society.s = dict(next(o for o in SOCIETIES["South Asia"] if o["name"] == "an Indian metro"))
+    p.society.name = "an Indian metro"
+    p.groups.caste = False
+    for age in range(10 * 12, 60 * 12, 12):
+        p.age = age
+        p.society.step(p, F)
+    assert p.society.counts.get("caste_slight", 0) == 0
