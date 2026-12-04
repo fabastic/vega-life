@@ -1,0 +1,76 @@
+# Rounds 9–11: what validation found, and what comes after
+
+Written 2026-12-04, after round 6's first pieces were built and run. Rounds 6–8 (`round6.md`) stay the plan for
+validation, standard model tests and ablations; the rounds below act on what those tools have already shown, then
+carry the life simulation into round 4's society work and the psychology phase.
+
+## What round 6 showed
+
+**Built and run:**
+- Held-out targets (6.2): three published rates the simulator was never tuned to, reported apart (`tools/population.py`, `HELDOUT`).
+- 95% bootstrap intervals on every rate (6.1).
+- Sex-split targets for affairs and life expectancy (6.3): both sexes pass, but the gap between them is too small (see 9.6).
+- A sensitivity sweep (6.5, `tools/sensitivity.py`).
+
+**Held out, 400 lives (2026-12-04):**
+
+| Rate | Simulated | Real | Verdict |
+|---|---|---|---|
+| Lifetime anxiety disorder | 35.3% | 31.1% (NIMH, NCS-R) | passes |
+| Current adult smoking | 6.5% | 11.6% (CDC NHIS 2022) | too low |
+| University degree by 30, North America | 2.8% | 37.7% of adults 25+ hold a bachelor's (Census 2022) | far too low |
+
+The degree gap is a real model gap, not a measuring error: of 80 North American lives checked, 9 started university at 19 and 7 of those dropped out. Most get the vocational path.
+
+**Sensitivity, 100 lives per arm:**
+- No tested constant moved any target beyond its noise when set to 80% or 120%. The constants tested: depression base hazard, ACE weight, the recession scar, the job-loss scar, loneliness proneness, optimism.
+- Even tripling the depression base hazard took 30 lives from 10 to 12 ever depressed. Depression onset is driven by events and triggers, not by that base rate.
+- So retuning the base rate, as on 2026-11-25, barely moves the outcome: the shift from 30% to 33.75% that seemed to follow it was mostly noise.
+
+---
+
+## Round 9: fix what held-out validation caught
+
+Each fix gets a new held-out target in exchange for the one it consumes, so the held-out set stays untouched by tuning.
+
+| # | Item | What done looks like | Source to check |
+|---|---|---|---|
+| 9.1 ★ | The path into university | Who applies, who gets in and who finishes, by family income and results: about 60% of US students who start a bachelor's finish within six years. Once fixed, "degree by 30" leaves the held-out set and becomes a tuned target. | NCES graduation rates; Chetty et al. 2017 on college access by income |
+| 9.2 ★ | Smoking that persists | Uptake in the teens, quitting attempts and relapse, so adult prevalence holds; today too many quit or too few start. | CDC MMWR 73(29) on cessation; uptake before 18 |
+| 9.3 | Replacement held-out targets | Three new untouched rates, verified on the source page, e.g. obesity prevalence, share living alone at 65+, adult volunteering. | CDC NHANES; Census; BLS (verify each) |
+| 9.4 | Depression's real levers | The sweep shows triggers drive onset. Make the trigger weights explicit constants, include them in the sweep, and calibrate those rather than the base hazard. | `tools/sensitivity.py` |
+| 9.6 | The sex gap in lifespan | Both sexes pass their ranges (men 76.2, women 78.3, 400 lives), but the gap is 2.1 years against a real 5.4 (NCHS Data Brief 492). Find which causes carry the male excess (heart disease, accidents, suicide, alcohol), and add the gap itself as a target. | NCHS Data Brief 492 |
+| 9.5 | Sweep at a scale that can see | Rerun the sweep with 400 lives per arm on the constants that matter (triggers, layoff rate, divorce hazard), overnight through `tools/check_all.py`. | — |
+
+## Round 10: round 4 continued: a society, not just a region
+
+Round 4 steps 1–2 (genes, traits) are done. These are steps 3–5 of `round 4(FINAL ROUND).md`, in its order.
+
+| # | Item | What done looks like |
+|---|---|---|
+| 10.1 ★ | `society.py` | About 25 society archetypes: laws, norms, welfare, policing, religion's place. Region keeps the geography; society sets the rules a life is judged by. |
+| 10.2 | Region-only events | Monsoon floods, conscription, military service, exam-season suicides, land disputes: each tied to the society where it happens, each with a rate. |
+| 10.3 | `identity.py` | Orientation and gender identity, discovery and coming out, and how family and law respond. Rates by generation, from published surveys only. |
+| 10.4 | `groups.py` | Overlapping memberships (class, caste, religion, migrant status, disability) and what each costs or gives in each society. |
+| 10.5 | Population report v2 | Per-society and per-group targets, each with its source, reported with intervals. |
+
+## Round 11: the psychological phase begins
+
+The life is rich enough; the question moves inside him.
+
+| # | Item | What done looks like | Source |
+|---|---|---|---|
+| 11.1 | Schemas from experience | ACEs, beliefs and the unconscious feed a small set of early maladaptive schemas (e.g. abandonment, defectiveness), each measurable in his answers. | Young's schema therapy model (check the schema list) |
+| 11.2 | Coping styles | Approach vs avoidance coping, chosen per situation and shaped by what worked before. | Lazarus & Folkman |
+| 11.3 | Narrative identity | At ages 18, 30 and 50 he tells his life story; score redemption vs contamination sequences against his real record. | McAdams |
+| 11.4 | Self-concept clarity | A probe that asks who he is at intervals and scores how consistent the answers are. | Campbell et al. 1996 |
+| 11.5 | Inside the network | Round 3 B1's feature dictionary, used to look for these schemas in his hidden states. | Towards Monosemanticity (2023) |
+
+---
+
+## Order
+
+1. **9.1 and 9.2**, then **9.3**, so the held-out set is restored at once.
+2. **9.4 and 9.5** overnight.
+3. **Round 10** in its own order. Every module passes the population report before the next one starts.
+4. **Round 11** once round 3's real laptop-sized life has run long enough to talk.
