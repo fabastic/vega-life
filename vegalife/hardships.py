@@ -120,7 +120,11 @@ class Hardships:
         adhd = p.mind.adhd and p.mind.diagnosed["ADHD"] is None
         poor = clip(0.5 - F["ses"]) * 2
         # --- smoking and vaping ----------------------------------------------------------------------------------
-        if not self.ever_smoked and 12 <= y < 26 and r.random() < 0.004 * (2.0 if y < 18 else 0.2) \
+        # Detail pass: men take it up more than women almost everywhere, and in tight societies very few women do
+        # (direction from WHO tobacco reports, not checked; the sizes are judgement).
+        tight = p.society["tight"] if getattr(p, "society", None) is not None else 0.5
+        by_sex = 1.4 if F["sex"] >= 0.5 else 1.0 * (1 - 0.9 * max(0.0, min(1.0, (tight - 0.5) * 2)))   # mean near 1
+        if not self.ever_smoked and 12 <= y < 26 and r.random() < 0.004 * (2.0 if y < 18 else 0.2) * by_sex \
                 * (0.4 + risky + 0.5 * poor + 0.3 * adhd) * (1 - 0.6 * F["cultural_strictness"]):
             self.ever_smoked = self.smoker = True
             self._say(p, "smokes his first cigarette behind the school and keeps going", -0.1, "smoking", out)
