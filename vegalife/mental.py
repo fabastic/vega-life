@@ -59,7 +59,11 @@ EPISODIC: Dict[str, tuple] = {
 # What moves depression onset (log-hazard per unit). The sensitivity sweep showed these, not the base hazard, set how
 # many become depressed (round 9.4), so they are named here to be swept and calibrated.
 DEP_TRIGGERS = {"neuroticism": 1.6, "allostatic_load": 2.2, "grief": 1.8, "loneliness": 1.2, "unemployed": 0.6,
-                "family_history": 0.7, "female": 0.4, "comparison": 0.5, "cortisol": 0.4}
+                "family_history": 0.7, "female": 0.4, "comparison": 0.5, "cortisol": 0.4,
+                # Round 12.3: his strongest schemas (psyche.Psyche.load). Every schema correlates with depression in
+                # adults, r about .23 to .53 (Bishop et al. 2022, seen in search results, not on the source page;
+                # mostly cross-sectional). The weight is judgement, kept small because ACEs already raise both.
+                "schemas": 0.8}
 STIGMA = {"North America": 0.3, "Latin America": 0.5, "Western Europe": 0.3, "Nordic countries": 0.2,
           "Eastern Europe": 0.55, "Middle East and North Africa": 0.7, "Sub-Saharan Africa": 0.7, "South Asia": 0.75,
           "East Asia": 0.6, "Southeast Asia": 0.6, "Oceania": 0.3}
@@ -238,7 +242,8 @@ class MentalHealth:
                         + T["grief"] * s.get("grief", 0) + T["loneliness"] * s["felt_loneliness"]
                         + T["unemployed"] * unemployed + T["family_history"] * self.family_history
                         + T["female"] * (not male) + T["comparison"] * compare
-                        + T["cortisol"] * (s.get("cortisol", 0.3) - 0.3) + body,
+                        + T["cortisol"] * (s.get("cortisol", 0.3) - 0.3) + body
+                        + T["schemas"] * (p.psyche.load() if hasattr(p, "psyche") else 0.0),
                         "anxiety": 1.6 * (s["neuroticism"] - 0.5) + 1.5 * s["anxiety"] + 1.0 * s["allostatic_load"]
                         + 0.5 * (not male) + 0.4 * self.autism + 0.4 * compare + 0.6 * body,
                         "eating disorder": 1.2 * compare + 0.8 * s["conscientiousness"] - 1.1 * male,

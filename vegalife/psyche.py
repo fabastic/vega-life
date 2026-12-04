@@ -95,6 +95,10 @@ class Psyche:
         k = next(k for k, v in ITEMS.items() if item in v)
         return 1 + round(5 * clip(self.schema[k] + self.rng.gauss(0, 0.08)))
 
+    def load(self) -> float:
+        """The mean of his three strongest schemas: how much they weigh on him now (feeds mental.DEP_TRIGGERS)."""
+        return sum(sorted(self.schema.values())[-3:]) / 3
+
     def survey(self) -> Dict[str, float]:
         return {k: sum(self.answer(i) for i in ITEMS[k]) / len(ITEMS[k]) for k in SCHEMAS}
 
