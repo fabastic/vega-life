@@ -9,6 +9,8 @@ effect. Where it doesn't, the effect is kept small and marked weak or speculativ
 
 ## Calibration results (200 lives per condition)
 
+Measured on 2026-10-30 (`dcaa467`), before rounds 9–100 changed smoking, mortality and much else. They describe that version, not the current code; RUNBOOK.md lists the rerun.
+
 Each check was run two ways:
 - **choosing:** each month he faces his situations and picks at random, a stand-in for a network that has
   learned nothing. Their effects and delayed consequences count.

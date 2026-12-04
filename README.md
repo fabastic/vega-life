@@ -93,7 +93,7 @@ Everything in his life is recorded as a graph of what led to what. It's built he
 
 ## A world that behaves like the real one
 `python tools/calibrate.py` simulates hundreds of lives without the network and checks them against published
-figures. Life expectancy is 78.4 against 78.4 (US 2023). The other checks:
+figures. Life expectancy was 78.4 against 78.4 (US 2023) when last calibrated (2026-10-30, before rounds 9–100 changed mortality; see RUNBOOK.md for the rerun). The other checks:
 - the income gap between the poorest and richest families
 - social ties and survival
 - childhood adversity
@@ -123,7 +123,7 @@ To change a school or a friend group over time, schedule a change ("at 12, schoo
 
 ## Run it
 `.venv` is a venv that reuses the CUDA PyTorch already installed in Python 3.12 (torch 2.6.0+cu124):
-`C:\Users\Vairaj Malhotra\AppData\Local\Programs\Python\Python312\python.exe -m venv --system-site-packages .venv`, then `pip install pytest`.
+`<path to Python 3.12>\python.exe -m venv --system-site-packages .venv`, then `pip install pytest`.
 ```
 cd vega-life
 .venv\Scripts\python.exe ui\server.py          # then open http://127.0.0.1:8765
