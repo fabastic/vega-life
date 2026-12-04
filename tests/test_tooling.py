@@ -66,3 +66,22 @@ def test_population_summary_scores_against_targets():
     names = {x["name"] for x in rep["lines"]}
     assert names == set(population.TARGETS) and all(isinstance(x["ok"], bool) for x in rep["lines"])
     assert "| Rate |" in population.markdown(rep)
+
+
+def test_evidence_tools_round_18():
+    import sys
+    import numpy as np
+    sys.path.insert(0, "tools")
+    import population as P
+    import predict
+    import sources
+    t = sources.table()
+    assert all(k.replace("_", " ") in t for k in list(P.TARGETS) + list(P.HELDOUT))
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(600, 4))
+    y = (X[:, 0] + 0.3 * rng.normal(size=600) > 0).astype(float)
+    res = predict.evaluate(X, {"signal": y, "noise": rng.integers(0, 2, 600).astype(float)})
+    assert res["signal"]["auc"] > 0.85 and 0.35 < res["noise"]["auc"] < 0.65
+    rows = [P.one(s, 40) for s in range(9000, 9006)]
+    b = P.between_blocks(rows, 2)
+    assert b["k"] == 2 and b["size"] == 3 and "ace_any" in b["rates"]
