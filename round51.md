@@ -115,3 +115,25 @@ is a commit of its own and is built, not run.
 
 The rest of the pass found nothing to change. For example, community support and peer isolation move toward their
 targets slowly, so their pushes last.
+
+## Communication, speed and more detail (2026-12-04, after mega round 2)
+
+**Talking to him:**
+- **Generation caches keys and values** (`4e237b1`). A chat reply on the processor took 5.5 s and now takes 0.8 s, still with six candidates. Greedy output is identical to the old path. Prompts that do not fit the 512-byte context keep the sliding-window path.
+- **Chat reliability** (`5a4348a`, `4c7c3a9`, `4dd70fb`):
+  - a failed reply now reaches the page under the message's own id, with the reason, instead of a three-minute wait
+  - a live life and a woken checkpoint share one "on his mind", with his strongest schema
+  - replies end at the next speaker tag
+- **Side effect on the trainer:** the inner voice and babble use the same generation. Their numerics can differ slightly from before, so sampled text after this commit is not byte-identical to older runs.
+
+**Parts talking to each other** (`7b12f69`, `20ee7da`): new wiring tests run whole lives and check that:
+- identity, prejudice and groups agree about coming out
+- society follows him when he emigrates, and so do his identity's acceptance and law, his mental-health stigma and his hardship rates (the last two were still on his birth region and are fixed in `20ee7da`)
+- every field the life page reads is sent
+
+**More detail fixes:**
+- **Transition steps** (`0992bd4`): a step the law blocked (a legal change of gender) used to block hormones and surgery too. Hormones and surgery are also slower now (about 5% and 1% a year where open).
+- **Women working abroad** (`e4cd237`): women now go from Manila and Jakarta, as domestic workers.
+- **Exam year** (`e4cd237`): it comes only to teenagers still at school.
+- **Women's call-up** (`c0a3168`): women are called up in the Nordic societies.
+- **Smoking by sex** (`35112e1`): uptake differs by sex and is rare for women in tight societies. Re-centred so adult smoking stays near the target: 11.2% on 300 lives.
