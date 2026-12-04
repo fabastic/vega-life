@@ -25,8 +25,8 @@ Self-concept clarity (11.4)
   (conscious.py) is recorded; clarity is the mean overlap between consecutive answers. `clarity_of` scores any series
   of answers, his network's included.
 
-Its own random generator; nothing here changes the outcomes calibrated elsewhere except through coping's small
-effects on anxiety and allostatic load.
+Its own random generator. It changes calibrated outcomes in two ways: coping's small effects on anxiety and
+allostatic load, and the schema load that feeds the depression hazard (mental.DEP_TRIGGERS["schemas"], round 12.3).
 """
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ EVENT_FEED = {
     "social isolation": ("left out", "no one to sit with", "bullied"),
     "failure": ("fails", "loses his job", "rejected", "drops out"),
     "vulnerability": ("hurt the other", "gunfire", "floods", "diagnosed", "mugged", "pandemic"),
-    "subjugation": ("is told", "shouted at"),
+    "subjugation": ("shouted at", "is not allowed", "is forbidden", "has to obey"),
     "unrelenting standards": ("cram school", "the one exam"),
 }
 CONTROLLABLE = ("work", "school", "money", "debt", "exam", "argue", "conflict", "job")
