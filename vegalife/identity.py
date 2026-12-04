@@ -20,7 +20,8 @@ Figures used:
   transition      each step is a choice, open or blocked by family, law, money and age. Some dysphoria that starts in
                   childhood eases by adulthood, and how often is contested (Cass Review 2024 on the evidence for
                   minors); desistance and detransition are modelled as real paths with judgement rates.
-The simulation's text keeps "he" throughout; pronouns that follow a transition are not built yet.
+After social transition a transgender life's events are written in the pronoun that fits (voice.in_voice, round
+12.2); in_voice has no "they", so non-binary lives keep the pronoun of their birth sex for now.
 
 Its own random generator.
 """
@@ -145,6 +146,8 @@ class Identity:
             step, rate, open_ = nxt[done]
             if open_ and r.random() < rate:
                 self.steps.append(step)
+                if step == "social" and self.kind == "transgender":
+                    p.female = F["sex"] >= 0.5             # from here his life is written in the pronoun that fits
                 text = {"told": "tells a friend that he is " + self.kind,
                         "social": "starts living as who he is: a new name, new clothes",
                         "legal": "changes the name and gender on his documents",
@@ -154,6 +157,7 @@ class Identity:
         if "hormones" in self.steps and "detransitioned" not in self.steps and p.age % 12 == 0 \
                 and r.random() < 0.005:                              # judgement; contested
             self.steps.append("detransitioned")
+            p.female = F["sex"] < 0.5
             out.append(self._ev("stops his transition; he is not sure any more", -0.3, "transition",
                                 {"identity_crisis": 0.08}, p))
         return out
