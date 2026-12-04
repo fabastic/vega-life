@@ -114,7 +114,7 @@ class Prejudice:
                       - 0.1 * s["credential"] - 0.15 * (F["minority_status"] > 0))
         self.bias += 0.008 * (target - self.bias)
         # --- coming out ----------------------------------------------------------------------------------------------
-        if self.queer and not self.out and self.out_at is not None and m >= self.out_at:
+        if self.queer and not hasattr(p, "identity") and not self.out and self.out_at is not None and m >= self.out_at:
             if r.random() < 0.3 + 0.7 * self.accept:
                 self.out, self.closeted = True, False
                 strict = F["cultural_strictness"] * (1 - self.accept)
