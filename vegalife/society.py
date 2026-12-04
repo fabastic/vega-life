@@ -41,7 +41,7 @@ def clip(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
 
 D = dict(tight=0.5, welfare=0.5, law=0.5, violence=0.3, faith=0.5, equal=0.6, exam=0.2, arranged=0.0,
          same_sex_illegal=False, same_sex_marriage=False, conscription=0.0, caste=False, monsoon=False, land=False,
-         dowry=False, gulf=0.0, kin_duty=0.0, withdrawal=0.0)
+         dowry=False, gulf=0.0, gulf_women=0.0, kin_duty=0.0, withdrawal=0.0)
 
 
 def S(name: str, weight: float, **kw) -> dict:
@@ -111,7 +111,8 @@ SOCIETIES: Dict[str, List[dict]] = {
 CUSTOMS = {
     "rural Bihar": dict(dowry=True, gulf=0.005), "an Indian metro": dict(dowry=True, gulf=0.003),
     "a Pakistani city": dict(dowry=True, gulf=0.006), "Dhaka": dict(dowry=True, gulf=0.006),
-    "Manila": dict(gulf=0.006), "an Egyptian city": dict(gulf=0.004), "a North African village": dict(gulf=0.006),
+    "Manila": dict(gulf=0.006, gulf_women=1.0), "Jakarta": dict(gulf=0.003, gulf_women=1.5),
+    "an Egyptian city": dict(gulf=0.004), "a North African village": dict(gulf=0.006),
     "Lagos": dict(kin_duty=0.5), "a rural East African village": dict(kin_duty=0.4),
     "a South African township": dict(kin_duty=0.5), "a Japanese city": dict(withdrawal=0.0008),
     "Seoul": dict(withdrawal=0.0006),
@@ -307,7 +308,7 @@ class Society:
         for key, (a, b, rate, gate, text, val, d) in EVENTS.items():
             level = float(self.s[gate])
             if level and a <= y <= b and r.random() < rate * level:
-                if key == "exam_year" and getattr(p.school, "stage", "") in ("home", "primary"):
+                if key == "exam_year" and getattr(p.school, "stage", "") not in ("secondary", "upper"):   # still at school
                     continue
                 if key == "caste_slight" and not getattr(getattr(p, "groups", None), "caste", False):
                     continue                         # M2.1: only lower-caste lives are slighted for caste
@@ -337,11 +338,13 @@ class Society:
                         d["wealth"] = -0.05
                     out.append(self._ev(p, "sits through months of argument between the families over the dowry", -0.4,
                                         d, "dowry"))
-        if male and self.s["gulf"] and not self.away_until and 22 <= y < 40 and m % 12 == 0 \
-                and r.random() < self.s["gulf"]:     # (15.2)
+        share = 1.0 if male else self.s.get("gulf_women", 0.0)        # detail pass: many women go too (Manila)
+        if share and self.s["gulf"] and not self.away_until and 22 <= y < 40 and m % 12 == 0 \
+                and r.random() < self.s["gulf"] * share:     # (15.2)
             self.away_until = m + 12 * r.randint(2, 6)
-            out.append(self._ev(p, "leaves for contract work abroad, sharing a room with eight men and sending money home",
-                                -0.3, {"felt_loneliness": 0.1, "allostatic_load": 0.02}, "abroad"))
+            text = ("leaves for contract work abroad, sharing a room with eight men and sending money home" if male else
+                    "leaves to work in a family's home abroad as a domestic worker, sending money home")
+            out.append(self._ev(p, text, -0.3, {"felt_loneliness": 0.1, "allostatic_load": 0.02}, "abroad"))
         if self.away_until:
             s["wealth"] = clip(s["wealth"] + 0.0015)
             p.apply({"loneliness": 0.02}, fades=True)       # missing home, month after month (it fades, so it holds)
