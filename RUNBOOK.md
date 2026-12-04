@@ -1,6 +1,6 @@
-# Run book: checking rounds 9–50
+# Run book: checking rounds 9–100 and mega round 2
 
-Rounds 9–50 were built on 2026-12-04 as code and tests only. No population check has run on anything after `6d024a8`.
+Rounds 9–100 and mega round 2 were built on 2026-12-04 as code and tests only. No population check has run on anything after `6d024a8`; the few rates quoted since come from small diagnostic scripts on 60-300 lives.
 This file says what to run, in what order, what each step should move, and which numbers are judgement rather than
 data. Round details are in `round9.md`, `round12.md`, `round14.md` and `round21.md`.
 
@@ -64,7 +64,7 @@ These are the first places to look when a rate fails:
 | `groups.GROUPS` | costs 0–0.6 | The structural cost of each membership. |
 | `society.SOCIETIES` levels | 0–1 | All except violence, which follows World Bank homicide rates. |
 | `society.CUSTOMS` | rates | Arranged marriage, dowry, work abroad, kin duty, withdrawal. |
-| `hardships.SUICIDE` risk weights | 6 (depression), 1.5 (alcohol), 2 (hopelessness) | The base rate matches the US; the weights are judgement. |
+| `hardships.SUICIDE` risk weights | 6 (depression), 1.5 (alcohol), 2 (hopelessness, the `nihilism` state) | The base rate matches the US; the weights are judgement. |
 | `psyche` rates | various | Schema learning, coping wear 0.0005, attachment cut-offs, maturation sizes (`MATURE`). |
 | `world.LAYOFF`, `family.SPLIT_EARLY` | 0.004, 0.003 | Older calibration, now named for the sweep. |
 

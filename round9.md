@@ -89,7 +89,7 @@ next" at the end.
 - **9.5: the sweep at scale is ready** (`9e56ef9`, `d430006`, `2772ff1`). It covers the layoff rate
   (`world.LAYOFF`), the early separation hazard (`family.SPLIT_EARLY`) and five triggers.
   `sensitivity.py` takes knob names, and `check_all.py --sweep 400` runs them after the population check.
-- **9.6: the sex gap** (`90e60bf`, `34dbf49`). Men's all-cause hazard is now 1.15x and women's 1/1.15
+- **9.6: the sex gap** (`90e60bf`, `34dbf49`). Men's all-cause hazard is now 1.15x and women's 1/1.15 (lowered to 1.13 in round 16, when suicide took part of the gap)
   (`world.SEX_HR`), from the Gompertz slope: 3.3 more years needs about exp(3.3 x 0.085) = 1.32 between the sexes.
   NCHS Data Brief 492 gives the 5.4-year gap, and men's age-adjusted death rates 1.40-1.55x women's within each race
   group. The gap is now a tuned target (4-7 years). Which causes carry the male excess is still open: the brief does
