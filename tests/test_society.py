@@ -124,3 +124,16 @@ def test_arena_can_move_a_life_under_another_society():
     exp = next(x for x in arena.CATALOGUE if x["key"] == "society_swap")
     assert arena.validate(exp) == []
     assert arena.validate(dict(exp, modes=["mind"]))
+
+
+def test_a_resumed_life_keeps_the_orientation_older_code_drew():
+    from vegalife.identity import Identity
+    F = fx.sample(14, {"sex": 1.0})
+    p = Person(F, 14, Circle(F, 14))
+    p.prejudice.queer, p.prejudice.out, p.prejudice.closeted = True, True, False
+    idt = Identity(F, 14, "North America", p.society, p.family, 30 * 12)
+    idt.adopt(p.prejudice, True)
+    assert idt.queer and idt.out and idt.orientation in ("gay", "bisexual") and not idt.trans
+    p.prejudice.queer, p.prejudice.out = False, False
+    idt.adopt(p.prejudice, True)
+    assert idt.orientation == "straight" and not idt.queer

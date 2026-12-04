@@ -66,7 +66,7 @@ def test_feature_dictionary_recovers_planted_features_and_finds_a_schema():
     assert m["abandonment"][0][1] > 0.8 > abs(m["noise"][0][1])
 
 
-def test_heavy_schemas_raise_the_depression_hazard():
+def test_heavy_schemas_carry_a_larger_load_into_the_depression_hazard():
     from vegalife import mental
     F = fx.sample(8)
     p = Person(F, 8, Circle(F, 8))
