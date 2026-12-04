@@ -176,3 +176,12 @@ Built, not run. All of these change his life and need the population check:
   - a boss with each job: 15% harsh, 35% supportive, the rest ordinary (judgement; abusive supervision near one in seven in Tepper 2007, not checked)
   - a harsh boss wears him down and some people quit; a supportive one eases burnout and teaches
   - colleagues can become friends; there are rows at work
+
+**Things that listened but never heard (a key audit):** several parts waited for event keys that no module emits. They looked wired up and did nothing:
+- **Generativity** waited for "volunteer", but seasons tags its moments "joy" or "sorrow". It now reads the seasons' own counts, so volunteering and grandchildren count.
+- **Identity status** waited for "abroad", "emigrated" and "faith". It now reads the keys that exist plus the texts of leaving and of faith.
+- **The abandonment schema** waited for "loss"; deaths arrive as "death".
+- **Beliefs and grudges** waited for "assault", "prison", "debt" and "war", but hardship events all arrive keyed "hardship". Events now carry their kind, and beliefs and grudges read it, so being assaulted or imprisoned finally changes what he believes.
+- **A new test** fails if the psyche listens for a key that nothing emits over 15 lives.
+
+**Grandparenting as a role (C8):** he looks after the grandchildren regularly, more where families live together. It eases loneliness and counts toward generativity. On 30 lives, 64 such moments across 12 grandparents.
