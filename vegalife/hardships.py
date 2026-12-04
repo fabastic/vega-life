@@ -36,6 +36,10 @@ FAITH = {"Middle East and North Africa": 0.85, "Sub-Saharan Africa": 0.85, "Sout
 WAR = {"Middle East and North Africa": 0.00012, "Sub-Saharan Africa": 0.0001, "Eastern Europe": 0.00005,
        "South Asia": 0.00003, "Southeast Asia": 0.00002, "Latin America": 0.00002}
 OPIOIDS = {"North America": 1.0, "Western Europe": 0.3, "Oceania": 0.3, "Eastern Europe": 0.3}
+# Round 16.1: his own death by suicide. US 2024, age-adjusted: 22.3 per 100,000 men and 5.6 women, about 4x
+# (NCHS Data Brief 572); 48,824 of 3,072,666 deaths, about 1.6% (NCHS FastStats). SUICIDE is the monthly base, set so
+# the average adult lands near 14 per 100,000 a year; the risk factors' weights are judgement.
+SUICIDE = 7e-6
 PRISON = {"North America": 1.0, "Latin America": 0.6, "Eastern Europe": 0.5, "Sub-Saharan Africa": 0.4,
           "Oceania": 0.4, "Western Europe": 0.25, "Nordic countries": 0.15}
 # Yearly rates among adults who smoke, by age band (upper bound, rate). MMWR 73(29) Table 1, US 2022: past-year quit
@@ -136,6 +140,14 @@ class Hardships:
         if self.vapes and y >= 20 and r.random() < 0.006 * (0.4 + s["conscientiousness"] + s["children"]):
             self.vapes = False
             self._say(p, "finally quits vaping, on the fifth try", 0.7, "quit", out)
+        # --- suicide ---------------------------------------------------------------------------------------------------
+        if y >= 12:
+            mind = p.mind
+            dep, alc = "depression" in mind.active, "alcohol use" in mind.active
+            h = SUICIDE * (2.0 if F["sex"] >= 0.5 else 0.5) * (1 + 6 * dep + 1.5 * alc + 2 * s.get("nihilism", 0.0)) \
+                * (0.6 if dep and mind.treated.get("depression") else 1.0)
+            if r.random() < h:
+                self.fatal = "suicide"
         # --- cannabis, gambling, opioids ---------------------------------------------------------------------------
         if 14 <= y < 40 and self.cannabis == 0 and r.random() < 0.003 * (0.3 + risky) * (1 - 0.5 * F["cultural_strictness"]):
             self.cannabis = 0.2
