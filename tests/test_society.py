@@ -167,3 +167,11 @@ def test_customs_happen_where_they_belong():
     p.society.s["gulf"] = 1.0
     p.society._customs(p, F)
     assert p.society.away_until > p.age
+
+
+def test_round_19_experiments_validate_and_stay_out_of_mind_mode():
+    from vegalife import arena
+    for key in ("family_acceptance", "ace_dose", "structural_costs_off"):
+        exp = next(x for x in arena.CATALOGUE if x["key"] == key)
+        assert arena.validate(exp) == []
+        assert arena.validate(dict(exp, modes=["mind"]))
