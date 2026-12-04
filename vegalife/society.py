@@ -197,6 +197,8 @@ MEAN_HAZARD = sum(o["weight"] * math.exp(GOMPERTZ * _adult_gap(o["name"]))
                   for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
 
 
+MEAN_VIOLENCE = sum(o["weight"] * o["violence"] for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
+MEAN_TIGHT = sum(o["weight"] * o["tight"] for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
 MEAN_WELFARE = sum(o["weight"] * o["welfare"] for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
 MEAN_CORESIDENCE = sum(o["weight"] * clip(0.9 * o["tight"] - 0.2 + 0.3 * o["arranged"])
                        for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
@@ -208,7 +210,7 @@ EVENTS = {
     "flood": (0, 90, 0.02, "monsoon", "the monsoon floods the house; they wade out with what they can carry", -0.6,
               {"wealth": -0.03, "anxiety": 0.06, "housing": -0.1}),
     "exam_year": (17, 17, 1.0, "exam", "spends the year in cram school for the one exam that decides everything", -0.3,
-                  {"anxiety": 0.08, "allostatic_load": 0.03}),
+                  {"anxiety": 0.08, "allostatic_load": 0.03, "sleep": -0.05, "wealth": -0.02}),   # round 60: cram fees, lost sleep
     "land_dispute": (25, 75, 0.01, "land", "is dragged into a family fight over a strip of land", -0.4,
                      {"household_friction": 0.15, "anxiety": 0.04}),
     "caste_slight": (6, 80, 0.02, "caste", "is reminded of his caste by someone who will not share a meal with him", -0.5,
@@ -239,6 +241,15 @@ class Society:
         with it in part; tomorrow's per-society check shows by how much."""
         row = COUNTRY.get(self.name)
         return math.exp(GOMPERTZ * _adult_gap(self.name)) / MEAN_HAZARD if row else 1.0
+
+    def crime(self) -> float:
+        """Round 61: violent victimisation against the average society, from the violence level (homicide-based)."""
+        return clip(self.s["violence"] / max(MEAN_VIOLENCE, 1e-9), 0.3, 2.5)
+
+    def divorce(self) -> float:
+        """Round 59: separation hazard against the average society: tight societies hold couples together (and make
+        leaving harder), loose ones less so. Around 1 on average; the slope is judgement."""
+        return clip(1.0 - 1.2 * (self.s["tight"] - MEAN_TIGHT), 0.3, 1.8)
 
     def pension(self) -> float:
         """Round 56: how much the state pension carries old age, from the welfare level, around 1 for the average
