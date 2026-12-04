@@ -62,6 +62,8 @@ DESTINATION = {"South Asia": ["North America", "Western Europe", "Middle East an
                "East Asia": ["North America", "Oceania"],
                "North America": ["Western Europe", "Oceania"], "Western Europe": ["North America", "Oceania"],
                "Nordic countries": ["Western Europe"], "Oceania": ["Western Europe", "North America"]}
+SERIOUS_COST = {"cancer", "heart disease", "stroke damage", "type 2 diabetes", "COPD", "type 1 diabetes",
+                "kidney failure"}                             # conditions that cost money to live with (round 64)
 RICH = {"North America", "Western Europe", "Nordic countries", "Oceania"}
 PUSH = {"Sub-Saharan Africa": 1.6, "Latin America": 1.3, "South Asia": 1.3, "Middle East and North Africa": 1.3,
         "Eastern Europe": 1.2, "Southeast Asia": 1.1, "East Asia": 0.6, "North America": 0.3,
@@ -169,7 +171,11 @@ class Economy:
             kids = sum(1 for x in p.family.people if x.relation == "child" and x.alive and m - x.born < 216)
             housing = (0.003 + 0.004 * F["housing_unaffordable"]) * (0.7 if pooled else 1.0) * (0.5 if self.cheap_housing else 1.0) \
                 * (0.6 if s["housing"] < 0.5 and y < 30 else 1.0) * (0.5 if y >= 65 and s["housing"] > 0.5 else 1.0)
-            costs = (0.0012 if y >= 65 else 0.002) + housing + 0.0012 * kids + 0.002 * getattr(p.hardships, "debt_crisis", False) \
+            soc_c = getattr(p, "society", None)              # round 64: what care costs out of pocket
+            from . import worlddata
+            oop = max(0.0, 1.2 - worlddata.ratio(p, "health_spend")) if soc_c is not None else 0.0
+            sick = sum(1 for k in p.illness.active if k in SERIOUS_COST)
+            costs = (0.0012 if y >= 65 else 0.002) + 0.001 * oop * sick + housing + 0.0012 * kids + 0.002 * getattr(p.hardships, "debt_crisis", False) \
                 + 0.0015 * F["parent_care_costs"] * (40 <= y < 65)
             if pooled:
                 costs = housing + 0.7 * (costs - housing)
@@ -203,6 +209,8 @@ class Economy:
             e["homesick"] = round(max(0.0, e.get("homesick", 0.6) * 0.985), 3)
             if e["homesick"] > 0.2:
                 p.apply({"loneliness": 0.003 * e["homesick"]}, fades=True)
+            if employed and e["from"] not in RICH:          # round 62: money sent home to family left behind
+                s["wealth"] = clip(s["wealth"] - 0.0008 * s["income"])
         return out
 
     def _place(self, p, F: FactorSet, out: List[dict]) -> None:
@@ -245,6 +253,11 @@ class Economy:
         s["community_support"] = clip(s["community_support"] - 0.2)
         self.deskilled_until = p.age + 12 * r.randint(2, 6)        # foreign qualifications, a new language
         p.family.abroad = True
+        if getattr(p, "society", None) is not None:      # round 62: he now lives under the new country's rules
+            from .society import Society
+            home = p.society
+            p.society = Society(F, int(r.random() * 1e9), there)
+            p.society.partners_seen, p.society.served = home.partners_seen, home.served
         self._say(p, f"leaves {here} for a new life in {there}, with two suitcases and a lot of hope", 0.2, out)
 
     def _say(self, p, text: str, valence: float, out: List[dict]) -> None:
