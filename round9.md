@@ -33,6 +33,25 @@ The degree gap is a real model gap, not a measuring error: of 80 North American 
 
 Each fix gets a new held-out target in exchange for the one it consumes, so the held-out set stays untouched by tuning.
 
+**9.1 done (2026-12-04).** Three causes, found by following 400 North American lives to 30:
+- The course he wanted was the best average interest over its subjects, and two-subject courses (trades, art,
+  medicine) won far more often than chance because a short average swings further. Fits are now scaled by the square
+  root of the subject count, and the trade no longer counts liking sport.
+- Cost was checked against his own savings at 19, not his family's means, behind a hard cut-off. It now uses family
+  status, and refusal grows with the shortfall instead.
+- No route from two-year college to a bachelor's. Added for North America (CCRC Tracking Transfer).
+
+| Measure, North American lives | Simulated | Real |
+|---|---|---|
+| Start a four-year degree at 19 | 37% | 45% of high school completers (NCES, 2022) |
+| Of those, drop out | 30% | 36% (64% finish in six years, NCES, fall 2014 cohort) |
+| College starters who transfer | 31% | about 33% (CCRC) |
+| Transfers who finish | 46% | 48% (CCRC) |
+| Degree by 30 | 30% (397 lives) | 37.7% of adults 25+ (Census 2022); range 28–46% |
+
+"Degree by 30" is now a tuned target. Its held-out place goes to living alone at 65+ (Pew 2025: 26%): 19.5% on 400
+lives, inside the range.
+
 | # | Item | What done looks like | Source to check |
 |---|---|---|---|
 | 9.1 ★ | The path into university | Who applies, who gets in and who finishes, by family income and results: about 60% of US students who start a bachelor's finish within six years. Once fixed, "degree by 30" leaves the held-out set and becomes a tuned target. | NCES graduation rates; Chetty et al. 2017 on college access by income |
