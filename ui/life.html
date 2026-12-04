@@ -65,6 +65,8 @@ svg text{font-family:var(--sans)}
       <figure><h2 class="fig-h">A weekday, year by year</h2><div class="legend" id="dayLegend"></div><div id="days"></div>
         <figcaption><b>Fig. 4</b>Recorded at each birthday from 3. Hours of a 24-hour weekday; "other" is meals, chores and getting ready.</figcaption></figure>
       <figure id="innerCard" hidden><h2 class="fig-h">What he came to believe</h2><div id="inner"></div></figure>
+      <figure id="standCard" hidden><h2 class="fig-h">Where he stands</h2><div id="stand"></div>
+        <figcaption>The society's levels are judgement except violence, which follows its country's homicide rate. Schemas are how strongly each belief about himself has set, from what happened to him.</figcaption></figure>
     </aside>
   </div>
 </main>
@@ -88,7 +90,19 @@ async function load(){const run=RUN();if(!run)return;history.replaceState(null,'
   TL=t;const maxA=Math.max(1,live.age_years||0,...(t?t.rows.map(r=>r.age):[1]));view=[0,Math.ceil(maxA)];
   $('stats').textContent=t?`${t.rows.length} happenings · ${(live.age_years||0).toFixed(1)} years`:'';$('whoName').textContent=RUN();
   $('featMeta').textContent=t?`${t.rows.length} happenings over ${(live.age_years||0).toFixed(1)} years${live.alive===false&&live.cause_of_death?'; he died of '+live.cause_of_death:''}.`:'';
-  laneUI();drawTL();tree(live);map(pl);days(live);inner(live);storyView(st)}
+  laneUI();drawTL();tree(live);map(pl);days(live);inner(live);stand(live);storyView(st)}
+
+// ---------------------------------------------------------------- society, identity, groups and schemas (rounds 10-11)
+const SCHEMA_THOUGHT={'abandonment':'Everyone leaves in the end','mistrust':'I cannot trust people','emotional deprivation':'No one is really there for me','defectiveness':'There is something wrong with me','social isolation':'I do not belong anywhere','failure':'I am not good enough','vulnerability':'Something bad is going to happen','subjugation':'What I want does not matter','unrelenting standards':'It has to be perfect'};
+function stand(L){const S=L.society,I=L.identity,G=L.groups,P=L.psyche;$('standCard').hidden=!(S||P);if($('standCard').hidden)return;const p=v=>Math.round(v*100)+'%';
+  const rules=S?[S.settings.same_sex_illegal&&'same-sex love is against the law',S.settings.same_sex_marriage&&'same-sex couples can marry',S.settings.conscription>0&&'young men are called up',S.settings.exam>0.6&&'one exam decides a great deal',S.settings.caste&&'caste shapes work and marriage'].filter(Boolean):[];
+  const who=I&&((I.orientation&&!['straight','unsure'].includes(I.orientation))||I.gender)?[I.orientation!=='straight'&&I.orientation!=='unsure'?I.orientation:'',I.gender].filter(Boolean).join(', ')+(I.out?', out to his family':', not out to his family')+(I.rejected?'; they did not take it well':''):'';
+  const sc=P?Object.entries(P.schemas).filter(([,v])=>v>=0.15).sort((a,b)=>b[1]-a[1]):[];
+  $('stand').innerHTML=(S?`<p>He grew up in ${esc(S.name)}${rules.length?': '+esc(rules.join('; ')):''}.</p>`:'')+
+    (who?`<p>${esc(who[0].toUpperCase()+who.slice(1))}.</p>`:'')+
+    (G&&G.groups.length?`<p class="muted">Groups: ${G.groups.map(esc).join(', ')} · what they cost him where he lives ${p(G.cost)}</p>`:'')+
+    (sc.length?`<table>${sc.map(([k,v])=>`<tr><td>${esc(SCHEMA_THOUGHT[k]||k)}</td><td class="mono">${p(v)}</td><td class="muted">${esc(k)}</td></tr>`).join('')}</table>`:(P?'<p class="muted">No belief about himself has set hard.</p>':''))+
+    (P?`<p class="muted">Meets trouble head-on ${p(P.coping)} of the time · knows who he is ${p(P.clarity)}</p>`:'')}
 
 // ---------------------------------------------------------------- beliefs, other minds, what stayed unresolved (newer lives only)
 function inner(L){const B=L.beliefs,O=L.others,U=L.unconscious,D=L.drives,C=L.childhood,W=L.world;$('innerCard').hidden=!(B||O||U||D||C||W);if($('innerCard').hidden)return;const p=v=>Math.round(v*100)+'%';
