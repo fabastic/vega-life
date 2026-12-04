@@ -60,9 +60,14 @@ COURSES: Dict[str, tuple] = {
     "natural sciences": (("science", "maths"), 0.6, 1.0, 0.65, 0),
     "humanities": (("history", "literature", "languages"), 0.45, 0.9, 0.45, 0),
     "art and design": (("art", "music"), 0.45, 1.0, 0.4, 0),
-    "a trade apprenticeship": (("technical", "sport"), 0.2, 0.3, 0.55, 1),
+    "a trade apprenticeship": (("technical",), 0.2, 0.3, 0.55, 1),     # not sport: liking games is no pull to a trade
 }
 PUSHED = ("medicine", "engineering", "law", "computer science")
+# Two years of college, then a bachelor's. US data only, so North America only: about a third of community college
+# starters transfer to a four-year college and 48% of those finish within six years, 16% overall (CCRC, Tracking
+# Transfer, fall 2015 cohort). The share is asked of those who finish the two years, so it sits above a third.
+TRANSFER = {"North America": 0.45}
+TRANSFER_RISK = 3.0          # transfers drop out far more often than students who started at a four-year college
 
 
 def clip(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
@@ -194,8 +199,12 @@ class Schooling:
         exam = self.exam if self.exam is not None else s["academic"]
         fav = self.top(3)
         best, score = None, -9.0
+        mean = sum(self.interest.values()) / len(self.interest)
         for c, (subs, sel, cost, pay, sexed) in COURSES.items():
-            fit = sum(self.interest[k] for k in subs) / len(subs) + 0.15 * (c == "a trade apprenticeship") * (exam < 0.4)
+            # Scaled by sqrt(subjects): an average of two subjects swings further than one of three, so unscaled
+            # averages handed two-subject courses (trades, art, medicine) the top spot far more often than chance.
+            fit = (sum(self.interest[k] for k in subs) / len(subs) - mean) * len(subs) ** 0.5 \
+                + 0.05 * (c == "a trade apprenticeship") * (exam < 0.4)
             if fit > score:
                 best, score = c, fit
         self.wanted = best
@@ -223,10 +232,13 @@ class Schooling:
                         and c != "a trade apprenticeship"]
             best = max(fallback, key=lambda c: sum(self.interest[k] for k in COURSES[c][0])) if fallback else None
         # economic: what it costs where he lives against what his family has
+        # His family pays, not his own savings at 19; the shortfall makes refusal likelier rather than certain, so
+        # access rises with family income (Chetty et al. 2017) instead of stopping at one cut-off.
         if best:
             price = tuition * COURSES[best][2]
-            can = s["wealth"] + 0.5 * F["student_debt"] + (0.3 if self.exam and self.exam > 0.9 else 0.0)  # loans, scholarships
-            if price > can + 0.15 and r.random() < 0.8:
+            can = max(s["wealth"], F["ses"]) + 0.5 * F["student_debt"] \
+                + (0.3 if self.exam and self.exam > 0.9 else 0.0)                    # loans, scholarships
+            if r.random() < 0.8 * clip((price - can) / 0.6):
                 why.append(f"his family could not afford {best}")
                 best = None
         if plan < 0.4 and best and r.random() < 0.6:
@@ -246,15 +258,28 @@ class Schooling:
         p.apply({"goal_horizon": 0.05 if got_wish else -0.03}, fades=True)
         return 1.0
 
+    def transfer(self, p) -> Optional[str]:
+        """On finishing two years of college: does he go on to a bachelor's? Returns the course, or None."""
+        share = TRANSFER.get(self.region, 0.0)
+        if self.course != "vocational training" or self.dropped_out or self.rng.random() >= share:
+            return None
+        wish = self.wanted if self.wanted and self.wanted != "a trade apprenticeship" else None
+        self.course = wish or max((c for c in COURSES if c != "a trade apprenticeship"),
+                                  key=lambda c: sum(self.interest[k] for k in COURSES[c][0]) / len(COURSES[c][0]))
+        self.transferred = True
+        return self.course
+
     def _tertiary(self, p, F: FactorSet) -> List[dict]:
         """Studying: a mismatch with what he wanted, money and his health make dropping out more likely (roughly a
-        third of US students who start a degree do not finish within six years)."""
+        third of US students who start a degree do not finish within six years: 64% of the fall 2014 cohort finished
+        within six years, NCES Condition of Education)."""
         r, s = self.rng, p.s
         if p.age >= p.tertiary_until or self.dropped_out:
             return []
         mismatch = self.course not in (self.wanted, "vocational training")
-        risk = 0.004 * (1 + 1.5 * mismatch + 2 * (s["wealth"] < 0.2) + 2 * (1 - s["academic"])
+        risk = 0.0026 * (1 + 1.5 * mismatch + 2 * (s["wealth"] < 0.2) + 2 * (1 - s["academic"])
                         + 2 * getattr(getattr(p, "mind", None), "load", lambda: 0.0)())
+        risk *= TRANSFER_RISK if getattr(self, "transferred", False) else 1.0   # older pickles lack the field
         s["school_belonging"] = clip(s["school_belonging"] - 0.004 * mismatch)
         if r.random() < risk:
             self.dropped_out = True
