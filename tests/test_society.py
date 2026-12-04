@@ -55,3 +55,27 @@ def test_identity_surfaces_more_where_it_is_safe_and_comes_out_once():
             outs += sum(h["key"] == "out" for h in p.identity.step(p, F) + p.prejudice.step(p, F))
         assert outs <= 1
         assert p.prejudice.out == p.identity.out
+
+
+def test_group_costs_stack_and_scale_with_the_society():
+    from vegalife.groups import Groups
+    from vegalife.society import S
+    F = fx.sample(7, {"sex": 0.0, "ses": 0.1})
+    p = Person(F, 7, Circle(F, 7))
+    p.groups.refresh(p, F)
+    one = p.groups.cost
+    assert "woman" in p.groups.member and "poor" in p.groups.member
+    p.groups.caste = True
+    p.groups.refresh(p, F)
+    one = p.groups.cost
+    p.groups.faith_minority = True
+    p.groups.refresh(p, F)
+    assert one < p.groups.cost < 1.0
+    fair, harsh = S("fair", 1.0, law=0.95, equal=0.95), S("harsh", 1.0, law=0.2, equal=0.3)
+    p.society.s = fair
+    p.groups.refresh(p, F)
+    low = p.groups.cost
+    p.society.s = harsh
+    p.groups.refresh(p, F)
+    assert p.groups.cost > low
+    assert Groups(F, 7).hiring() == 1.0
