@@ -136,3 +136,28 @@ def test_rounds_68_to_80_regulation_esteem_goals_and_kids():
     assert "parent_mental_illness" in ps.kid_aces
     assert 0 <= ps.ladder(p) <= 10 and ps.parent_style(p) in ("authoritative", "authoritarian", "permissive", "neglectful")
     assert P.gini([1, 1, 1, 1, 1]) == 0.0 and P.gini([0, 0, 0, 0, 10]) == 80.0
+
+
+def test_m2_heavy_schemas_bring_depression_sooner_on_the_same_random_draws():
+    import copy
+    F = fx.sample(8)
+    base = Person(F, 8, Circle(F, 8))
+    base.age = 30 * 12
+    light, heavy = copy.deepcopy(base), copy.deepcopy(base)
+    heavy.psyche.schema.update({"defectiveness": 0.9, "social isolation": 0.9, "abandonment": 0.9})
+
+    def onsets(p):
+        n = 0
+        for _ in range(600):                     # the same random draws in both copies: only the hazard differs
+            before = p.mind.had.get("depression", 0)
+            p.mind.step(p, F)
+            n += p.mind.had.get("depression", 0) > before
+        return n
+    from vegalife import mental
+    keep = mental.DEP_TRIGGERS["schemas"]
+    mental.DEP_TRIGGERS["schemas"] = 6.0          # large, so the wiring shows in 600 months; restored below
+    try:
+        h, l_ = onsets(heavy), onsets(light)
+    finally:
+        mental.DEP_TRIGGERS["schemas"] = keep
+    assert h > l_ and h >= 1
