@@ -99,6 +99,7 @@ function stand(L){const S=L.society,I=L.identity,G=L.groups,P=L.psyche;$('standC
   const who=I&&((I.orientation&&!['straight','unsure'].includes(I.orientation))||I.gender)?[I.orientation!=='straight'&&I.orientation!=='unsure'?I.orientation:'',I.gender].filter(Boolean).join(', ')+(I.out?', out to his family':', not out to his family')+(I.rejected?'; they did not take it well':''):'';
   const sc=P?Object.entries(P.schemas).filter(([,v])=>v>=0.15).sort((a,b)=>b[1]-a[1]):[];
   $('stand').innerHTML=(S?`<p>He grew up in ${esc(S.name)}${rules.length?': '+esc(rules.join('; ')):''}.</p>`:'')+
+    (L.country&&L.country.iso?`<p class="muted">Its country (${esc(L.country.iso)}, World Bank): men live ${L.country.le_men}, women ${L.country.le_women} years; ${L.country.fertility} births per woman; ${L.country.under5} of 1,000 children die before 5.</p>`:'')+
     (who?`<p>${esc(who[0].toUpperCase()+who.slice(1))}.</p>`:'')+
     (I&&(I.timeline||[]).length?`<table>${I.timeline.map(([a,t])=>`<tr><td class="mono">${Math.floor(a)}</td><td>${esc(t)}</td></tr>`).join('')}</table>`:'')+
     (G&&G.groups.length?`<p class="muted">Groups: ${G.groups.map(esc).join(', ')} · what they cost him where he lives ${p(G.cost)}</p>`:'')+
@@ -106,6 +107,7 @@ function stand(L){const S=L.society,I=L.identity,G=L.groups,P=L.psyche;$('standC
     (P?`<p class="muted">Meets trouble head-on ${p(P.coping)} of the time · knows who he is ${p(P.clarity)}</p>`:'')+
     (P&&(P.status||P.attachment)?`<p>${[P.attachment&&`${esc(P.attachment)} in love`,P.status&&`identity: ${esc(P.status)}`,P.meaning&&`finds meaning ${p(P.meaning.presence)}, still searching ${p(P.meaning.search)}`].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase())}</p>`:'')+
     (P&&P.resilience&&P.resilience.blows?`<p class="muted">After ${P.resilience.blows} hard blows: back within 3 months ${p(P.resilience.resilient)}, within a year ${p(P.resilience.recovered)}, longer ${p(P.resilience.chronic)}</p>`:'')+
+    (P&&(P.inner||[]).length>1?`<table><tr><td class="muted">Age</td><td class="muted">Self-esteem</td><td class="muted">Life ladder</td><td class="muted">Schema load</td></tr>${P.inner.map(([a,e,l,s])=>`<tr><td class="mono">${a}</td><td class="mono">${p(e)}</td><td class="mono">${(+l).toFixed(1)}</td><td class="mono">${p(s)}</td></tr>`).join('')}</table>`:'')+
     (P&&P.distortions&&Object.keys(P.distortions).length?`<p class="muted">How a strong belief bends bad news: ${Object.entries(P.distortions).sort((a,b)=>b[1]-a[1]).map(([k,n])=>esc(k)+' '+n).join(', ')}</p>`:'')}
 
 // ---------------------------------------------------------------- beliefs, other minds, what stayed unresolved (newer lives only)
