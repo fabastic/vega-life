@@ -118,3 +118,14 @@ def test_network_tools_round_40_to_45(tmp_path):
                                  dir=tmp_path)
     Life._dictionary(fake)
     assert 20 in fake.features_done and "20" in json.loads((tmp_path / "features.json").read_text())
+
+
+def test_scorecard_and_ledger_round_54_55():
+    import sys
+    sys.path.insert(0, "tools")
+    import ledger
+    import population as P
+    card = P.scorecard({"x": {"le_men": [70.0, 72.0], "le_women": [70.0, 80.0], "births": [None, 2.0],
+                              "under5": [10.0, 12.0], "suicide": [1.0, 20.0]}})
+    assert card["le_men"] == {"close": 1, "of": 1} and card["le_women"]["close"] == 0 and card["births"]["of"] == 0
+    assert any("judgement" in text.lower() for _, _, text in ledger.ledger())
