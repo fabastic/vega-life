@@ -146,8 +146,10 @@ def test_occupation_record_and_care_by_money():
     p.economy.stress = 1.0
     assert p.care(F) < calm
     q, G, _ = _person(13, 25, region=0.3)                   # Nordic countries: care is universal
+    q.economy.stress = 0.0
+    free = q.care(G)
     q.economy.stress = 1.0
-    assert abs(q.care(G) - G["healthcare_access"]) < 1e-9
+    assert abs(q.care(G) - free) < 1e-9      # money worries do not cut it (round 52 scales care by country spending)
     p.economy.tier = None
     p.hardships.record = True
     out = []
