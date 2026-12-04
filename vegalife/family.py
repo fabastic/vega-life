@@ -373,7 +373,7 @@ class Family:
         elif partner is not None and partner.seeded:
             years = (m - partner.joined) / 12
             # Separation risk is highest in the first years and falls after; marriage raises the cost of leaving.
-            hazard = (SPLIT_EARLY if years < 10 else SPLIT_LATE) * (1.3 - F["partner_support"]) * (0.5 if partner.married else 1.0)
+            hazard = (SPLIT_EARLY if years < 10 else SPLIT_LATE) * (p.society.divorce() if hasattr(p, "society") else 1.0) * (1.3 - F["partner_support"]) * (0.5 if partner.married else 1.0)
             if r.random() < hazard:
                 out.append(self.separate(p, partner))
                 return out
