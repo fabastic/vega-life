@@ -87,3 +87,13 @@ All built 2026-12-04; none run on the population check yet. Run in this order af
 - Which causes carry the rest of the male excess, beyond suicide.
 - Scoring his network's own story and answers needs a trained life that has reached 18.
 - Nothing from rounds 9–20 has been through the population check; that is tomorrow's run.
+
+**Fixed after the full test suite (2026-12-04).** On the round 20 code the suite gave 256 passed, 2 failed. Both
+were caused by these rounds and are fixed; the two tests and the round 10–20 tests now pass (23 passed). The whole suite
+has not been rerun since these two fixes.
+- **Mean lifespan was 72.2, below the test floor of 73.** Society mortality had been centred on the average log
+  hazard, which raised the average hazard. It is now centred on the average hazard itself (`society.MEAN_HAZARD`,
+  1.217).
+- **Allostatic load reached 1.0 by age 12.** Coping ran on every bad event, and each avoidance added 0.002. Now
+  there is one coping choice a month, for the worst event, and avoidance adds 0.0005. Against no coping at all, it
+  adds about 0.02–0.07 to the load by 40, on 3 lives.
