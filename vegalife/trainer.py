@@ -973,6 +973,7 @@ class Life:
             "hardships": self.p.hardships.to_json(),
             "society": self.p.society.to_json(), "identity": self.p.identity.to_json(),     # rounds 10-11
             "groups": self.p.groups.to_json(), "country": self._country(),                    # round 92
+            "hobbies": self.p.hobbies.to_json(),
             "psyche": dict(self.p.psyche.to_json(), meaning=self.p.psyche.meaning(self.p),        # rounds 32-39
                            defences=round(self.p.psyche.defences(self.p), 3), values=self.p.psyche.values(self.p)),
             "economy": self.p.economy.to_json(),

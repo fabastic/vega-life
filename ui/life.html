@@ -102,6 +102,7 @@ function stand(L){const S=L.society,I=L.identity,G=L.groups,P=L.psyche;$('standC
     (L.country&&L.country.iso?`<p class="muted">Its country (${esc(L.country.iso)}, World Bank): men live ${L.country.le_men}, women ${L.country.le_women} years; ${L.country.fertility} births per woman; ${L.country.under5} of 1,000 children die before 5.</p>`:'')+
     (who?`<p>${esc(who[0].toUpperCase()+who.slice(1))}.</p>`:'')+
     (I&&(I.timeline||[]).length?`<table>${I.timeline.map(([a,t])=>`<tr><td class="mono">${Math.floor(a)}</td><td>${esc(t)}</td></tr>`).join('')}</table>`:'')+
+    (L.hobbies&&Object.keys(L.hobbies.active||{}).length?`<p class="muted">For the love of it: ${Object.entries(L.hobbies.active).map(([k,v])=>esc(k)+(v.skill>0.6?' (good at it)':'')+(v.paused?' (no time now)':'')).join(', ')}</p>`:'')+
     (G&&G.groups.length?`<p class="muted">Groups: ${G.groups.map(esc).join(', ')} · what they cost him where he lives ${p(G.cost)}</p>`:'')+
     (sc.length?`<table>${sc.map(([k,v])=>`<tr><td>${esc(SCHEMA_THOUGHT[k]||k)}</td><td class="mono">${p(v)}</td><td class="muted">${esc(k)}</td></tr>`).join('')}</table>`:(P?'<p class="muted">No belief about himself has set hard.</p>':''))+
     (P?`<p class="muted">Meets trouble head-on ${p(P.coping)} of the time · knows who he is ${p(P.clarity)}</p>`:'')+
