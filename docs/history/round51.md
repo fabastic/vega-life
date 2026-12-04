@@ -159,3 +159,8 @@ Built, not run. All of these change his life and need the population check:
   - the byte at k+1 is predicted from position k
 - **What is not settled:** the paper does not say in words that masked batches use full attention; that is our reading of its figure. It reports beating the 2023 winner, not winning 2024.
 - **To try it:** set `"sim": {"hybrid_masked_share": 0.94}` in a new life's config (their final model's 1 causal to 15 masked), and compare it with a plain life on the same seed. The default is 0, so no existing run changes.
+
+**Talking practice (round 3 A3), built off:**
+- **What it practises:** small talk while he is small ("Who is your best friend?"), explaining how he feels and why at 8-14, and comforting a friend as an adult.
+- **How it is scored:** the right person (0.4), a fitting feeling or comforting word (0.3) and the real reason (0.3), all read from his life.
+- **To switch it on:** set `"sim": {"talk_practice": true}`. BabyLM found ordering by difficulty alone rarely helps, so treat it as an experiment against a plain life.
