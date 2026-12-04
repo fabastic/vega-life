@@ -62,6 +62,31 @@ def pick_memory(mem, talk: str):
     return best
 
 
+def chat_thought(p) -> str:
+    """What is on his mind when someone talks to him, the same for a live life and a woken checkpoint: his thoughts
+    (or his own inner voice), his strongest beliefs, and a belief about himself that has set hard (psyche.py). Each
+    is a "Thought:"-style line of the kind he has heard all his life, so the prompt keeps the shape he learned from."""
+    parts = [p.conscious.chat_line() if hasattr(p.conscious, "chat_line") else p.conscious.line()]
+    beliefs = getattr(p, "beliefs", None)
+    parts.append(beliefs.line() if beliefs is not None else "")
+    ps = getattr(p, "psyche", None)
+    if ps is not None:
+        from .psyche import THOUGHT
+        k = max(ps.schema, key=ps.schema.get)
+        if ps.schema[k] > 0.45:
+            parts.append(f"Thought: {THOUGHT[k]}")
+    return "\n".join(x for x in parts if x)
+
+
+def clean(text: str, name: str) -> str:
+    """His turn only: cut where the network starts writing someone else's line ("You:" or his own name again)."""
+    for tag in ("You:", f"{name}:"):
+        i = text.find(tag, 1)
+        if i > 0:
+            text = text[:i]
+    return text.strip()
+
+
 def build_prompt(now: str, name: str, history: List[dict], message: str, memory: Optional[str],
                  ctx: int = 512, max_new: int = MAX_NEW, thought: str = "") -> str:
     head = now + "\n" + (thought + "\n" if thought else "") + (f"Memory: {memory}\n" if memory else "")
@@ -97,7 +122,7 @@ class Talker:
             best = self._most_fluent(toks, out, n)
         if was:
             self.model.train()
-        text = decode(out[best, : int(n[best])].tolist()).strip()
+        text = clean(decode(out[best, : int(n[best])].tolist()), self.name)
         return {"reply": text or "...", "memory": memory, "thought": thought[9:] if thought else None, "memory_id": f"mem:{ep.id}" if ep is not None else None,
                 "age_years": round(self.age / 12, 2), "prompt": prompt}
 
@@ -158,7 +183,10 @@ class Inbox:
                 continue
             if req.get("id") in self.answered or time.time() - req.get("t", 0) > FRESH_S:
                 continue
-            res = talker().reply(str(req.get("message", ""))[:400], list(req.get("history", []))[-8:])
+            try:
+                res = talker().reply(str(req.get("message", ""))[:400], list(req.get("history", []))[-8:])
+            except Exception as e:                           # the page waits for this id: tell it what went wrong
+                res = {"reply": None, "error": f"{type(e).__name__}: {str(e)[:200]}"}
             res.update(id=req["id"], source=source, t=time.time())
             with open(self.out, "a", encoding="utf-8") as f:
                 f.write(json.dumps(res) + "\n")
@@ -185,7 +213,7 @@ def _load(run_dir: Path, device):
         rng = random.Random(age * 13 + 1)
         now = lambda: present.moment(p, F, rng, "talk", keep=False).line()
         name, source = speech.name, f"checkpoint at {age / 12:.1f} years"
-        thought = lambda: p.conscious.chat_line() if hasattr(p.conscious, "chat_line") else p.conscious.line()
+        thought = lambda: chat_thought(p)
     else:
         ck = torch.load(run_dir / "mind.pt", map_location="cpu", weights_only=False)
         sh, state, age = ck["shape"], ck["model"], ck["age"]

@@ -317,9 +317,8 @@ class Life:
 
     def _chat_thought(self) -> str:
         """What is on his mind when someone talks to him: his thoughts, then his strongest beliefs."""
-        line = self.p.conscious.chat_line()
-        b = self.p.beliefs.line()
-        return (line + "\n" + b) if line and b else (line or b)
+        from .chat import chat_thought
+        return chat_thought(self.p)                      # the same for a woken checkpoint (chat.py)
 
     def say(self, text: str) -> None:
         self.log.append({"age": round(self.p.years, 2), "text": text})
