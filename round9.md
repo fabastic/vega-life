@@ -116,7 +116,29 @@ Round 4 steps 1–2 (genes, traits) are done. These are steps 3–5 of `round 4(
 | 10.4 | `groups.py` | Overlapping memberships (class, caste, religion, migrant status, disability) and what each costs or gives in each society. |
 | 10.5 | Population report v2 | Per-society and per-group targets, each with its source, reported with intervals. |
 
+**Round 10 built, not run (2026-12-04).**
+- **`society.py`.** 39 archetypes across the 11 regions, drawn within the region. Their levels are judgement,
+  each naming the index to check it against. It also holds the society-only events: conscription, the exam year,
+  monsoon floods, land disputes, caste slights and nearby violence.
+- **`identity.py`.** Orientation and gender identity. Whether he names it depends on his generation, acceptance
+  and the law. Coming out now lives here only; prejudice.py reads it. Transition steps are gated by family, law,
+  care and money, and easing and detransition are real paths. Text pronouns are not changed yet.
+- **`groups.py`.** Eleven memberships with structural costs that stack, plus hiring barriers.
+- **Population report v2.** Identity targets for North America (9% LGBTQ+, 0.8% transgender) and life
+  expectancy by society and by group, with intervals. No per-society targets yet.
+
 ## Round 11: the psychological phase begins
+
+**Built, not run (2026-12-04).**
+- **`psyche.py`.** It holds:
+  - nine schemas, built from events and answered through our own items
+  - approach or avoidance coping, learned from what worked
+  - life stories at 18, 30 and 50, with redemption and contamination counted in the record and in any told story
+  - self-concept clarity from the yearly self-model
+- **`features.py`.** The round 3 B1 sparse autoencoder and schema matching, tested on planted features.
+- **Blocked on a trained life:** scoring his network's own story and answers, and running the dictionary on his
+  hidden states. trainer.py is not wired to either yet.
+
 
 The life is rich enough; the question moves inside him.
 
@@ -143,5 +165,11 @@ Today's work is code only. To see which change moved which rate, run the populat
 
 1. **Baseline:** `6d024a8` (round 9.2, measured at 400 lives: 28 of 31 targets inside their range).
 2. **Round 9 fixes:** `34dbf49`. Expect cancer deaths back under 24%, a gap of 4-7 years, and the six held-out rates.
-3. **After each later module:** the commits listed under rounds 10-13 below, in order.
-4. **Overnight:** `python tools/check_all.py --sweep 400` runs the full tests, the population check and the 9.5 sweep.
+3. **Round 10:** `f468970` (society), `333bebe` (identity), `2433fe4` (groups), `c6798c9` (report v2). Watch
+   depression and allostatic-load rates: identity now draws a 22% disposition (the old draw was 10%), and closeted
+   and rejected lives carry extra load. The group costs add load too, though poverty and sex carry none, since
+   money stress and the depression triggers already count them.
+4. **Round 11:** `c553a15` (psyche in the monthly step) and `4b8d77a` (schema thoughts). Coping moves anxiety and
+   allostatic load a little; expect small shifts in depression.
+5. **Rounds 12-13:** the commits listed in `round12.md`, in order.
+6. **Overnight:** `python tools/check_all.py --sweep 400` runs the full tests, the population check and the 9.5 sweep.
