@@ -10,6 +10,8 @@ Years: fertility 2024; under5 2024; women_work 2025; tertiary 2011-2025; le_men 
 """
 from __future__ import annotations
 
+from functools import lru_cache
+
 WB = {
     "AUS": dict(fertility=1.5, under5=3.6, women_work=62.5, tertiary=108.4, le_men=81.1, le_women=85.1),
     "BGD": dict(fertility=2.1, under5=30.5, women_work=38.6, tertiary=23.7, le_men=73.3, le_women=76.7),
@@ -49,6 +51,7 @@ WB = {
 }
 
 
+@lru_cache(maxsize=None)
 def mean(key: str) -> float:
     """The average over the societies the simulator draws (regions equally likely, societies by weight)."""
     from .society import COUNTRY, SOCIETIES

@@ -174,9 +174,26 @@ for _options in SOCIETIES.values():                 # the checked rate replaces 
 # average, which the population report already checks, stays where it was.
 MEAN_LE = sum(o["weight"] * COUNTRY[o["name"]][3] for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
 GOMPERTZ = 0.085            # world.py: the hazard of death doubles about every 8 years of adult age
+# Round 22: deaths before 5 follow the country's under-5 rate (worlddata). Each such death costs about MEAN_LE years
+# of life expectancy, so those years come off the gap the adult multiplier has to explain (no double counting).
+US_UNDER5 = 6.5             # World Bank 2024, the rate the simulator's own infant hazard was set near
+
+
+def _child_years(name: str) -> float:
+    from .worlddata import of
+    return max(0.0, of(name, "under5", US_UNDER5) - US_UNDER5) / 1000 * MEAN_LE
+
+
+MEAN_CHILD_YEARS = sum(o["weight"] * _child_years(o["name"]) for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
+
+
+def _adult_gap(name: str) -> float:
+    return (MEAN_LE - COUNTRY[name][3]) - (_child_years(name) - MEAN_CHILD_YEARS)
+
+
 # Centred on the average hazard, not the average log: centring on the log raised the mean hazard (Jensen) and cut the
 # overall life expectancy below its target (test_calibration, 2026-12-04).
-MEAN_HAZARD = sum(o["weight"] * math.exp(GOMPERTZ * (MEAN_LE - COUNTRY[o["name"]][3]))
+MEAN_HAZARD = sum(o["weight"] * math.exp(GOMPERTZ * _adult_gap(o["name"]))
                   for v in SOCIETIES.values() for o in v) / len(SOCIETIES)
 
 
@@ -216,7 +233,19 @@ class Society:
         (Nigeria) is approximated by more adult deaths. Region effects already in world.py (care, pollution) overlap
         with it in part; tomorrow's per-society check shows by how much."""
         row = COUNTRY.get(self.name)
-        return math.exp(GOMPERTZ * (MEAN_LE - row[3])) / MEAN_HAZARD if row else 1.0
+        return math.exp(GOMPERTZ * _adult_gap(self.name)) / MEAN_HAZARD if row else 1.0
+
+    def child_hazard(self) -> float:
+        """Round 22: the extra monthly chance of death before 5, above the US rate the simulator already carries."""
+        from .worlddata import of
+        return max(0.0, of(self.name, "under5", US_UNDER5) - US_UNDER5) / 1000 / 60
+
+    def sex_ratio(self) -> float:
+        """Round 26: how much the country's gap in life expectancy between the sexes exceeds the US's (4.9 years,
+        World Bank 2024), as a multiplier on men's hazard over women's, split evenly like world.SEX_HR."""
+        from .worlddata import of
+        gap = of(self.name, "le_women", 81.4) - of(self.name, "le_men", 76.5)
+        return math.exp(GOMPERTZ * (gap - 4.9) / 2)
 
     def __getitem__(self, key: str):
         return self.s[key]
