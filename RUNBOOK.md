@@ -83,3 +83,41 @@ A life saved before these rounds, such as `runs/vega-10`, gains every new part w
 - psyche
 
 From the resume point on, that life follows this code, so it is no longer the same life it would have been.
+
+
+## 6. Rounds 51–100 (run book v2, round 98)
+
+Run these after step 8, in the same worktree way:
+
+| Step | Commit | Rounds | Expect |
+|---|---|---|---|
+| 9 | `0e64e57` | 51 | Suicide, alcohol misuse and diabetes by society move toward their countries; Russian men's suicide rises. |
+| 10 | `b4783da` | 52–53 | Unemployment in South African townships rises sharply (capped at 2.5× the average); phones arrive later where few are online. |
+| 11 | `d802165` | 56–61 | Later retirement where pensions are thin; living with family cuts `alone` and care homes in tight societies; younger generations less religious. |
+| 12 | `467dde5` | 62–67 | Emigrants take on their new society; early marriage and child labour appear in poor, arranged-marriage societies. |
+| 13 | `3dc323e` | 68–80 | Suppressed feelings add a little load; weight shifts with the country's income and with conscientiousness. |
+| 14 | `HEAD` | 81–100 | Network, experiments and pages only; no change to simulated outcomes beyond step 13. |
+
+Then run the arena experiments, which report the spread between seed blocks per effect (round 96):
+- `swap_1` … `swap_5`
+- `cash_transfer`
+- `mentor`
+- `early_education`
+- `therapy_access`
+
+**More judgement values (rounds 51–80):**
+- **Unemployment and care exponents:** the ratios are capped at 0.4–2.5 for unemployment and 0.3–2.5 for care, and care uses an exponent of 0.3.
+- **Phone delay:** a year per refusal.
+- **Pension and coresidence formulas:** `Society.pension`, `Society.coresidence`.
+- **Crime and divorce slopes:** `Society.crime`, `Society.divorce`.
+- **Faith:** 0.004 a year by generation.
+- **Child labour and early marriage:** rates in `Society._customs`.
+- **Warming:** 2% a year from 2000.
+- **Remittances:** 0.0008 a month.
+- **Emotion regulation and self-esteem:** the shapes in `psyche.py`.
+- **Exercise and diet terms:** in `illness._weight`.
+
+**Findings already visible on small runs (not tuned away):**
+- **Friend circles are small:** under one close friend on average.
+- **Self-esteem dips at 20 and peaks near 60,** as expected.
+- **Wealth inequality looks lower than countries' income inequality** on the few lives run.
