@@ -3,6 +3,7 @@ move. It shows which constants the model hangs on, and which targets pass only b
 
     python tools/sensitivity.py            # 120 lives per arm, every constant below, writes runs/_sensitivity/
     python tools/sensitivity.py 60         # fewer lives, faster, noisier
+    python tools/sensitivity.py 400 trigger layoff separation    # only knobs whose names contain these words
 
 Every arm lives the same seeds, so a difference between arms is the constant, not chance in who was born. Lives run
 with no network, like the population check. Rates that move by less than their own bootstrap noise are not reported
@@ -30,6 +31,14 @@ KNOBS = {
     "job-loss scar": ("vegalife.timeline", "JOBLOSS", None, "pay lost after a long-held job"),
     "loneliness proneness": ("vegalife.traits", "PUSH", ("loneliness",), "felt loneliness per SD"),
     "optimism": ("vegalife.traits", "PUSH", ("optimism",), "depression log-hazard per SD"),
+    # Round 9.4-9.5: the depression triggers, layoffs and separation.
+    "trigger: allostatic load": ("vegalife.mental", "DEP_TRIGGERS", ("allostatic_load",), "depression log-hazard"),
+    "trigger: grief": ("vegalife.mental", "DEP_TRIGGERS", ("grief",), "depression log-hazard"),
+    "trigger: loneliness": ("vegalife.mental", "DEP_TRIGGERS", ("loneliness",), "depression log-hazard"),
+    "trigger: neuroticism": ("vegalife.mental", "DEP_TRIGGERS", ("neuroticism",), "depression log-hazard per unit"),
+    "trigger: unemployed": ("vegalife.mental", "DEP_TRIGGERS", ("unemployed",), "depression log-hazard"),
+    "layoff rate": ("vegalife.world", "LAYOFF", None, "monthly chance of losing a job"),
+    "separation, first 10 years": ("vegalife.family", "SPLIT_EARLY", None, "monthly chance a partner leaves"),
 }
 
 
@@ -56,7 +65,7 @@ def _arm(args):
     return P.one(seed, 105)
 
 
-def run(n: int = 120) -> dict:
+def run(n: int = 120, only: list = ()) -> dict:
     seeds = list(range(9000, 9000 + n))
     out = {"lives": n, "when": time.strftime("%Y-%m-%d %H:%M"), "knobs": {}}
     with mp.Pool(max(1, mp.cpu_count() - 2), maxtasksperchild=1) as pool:   # fresh worker per life: no leaked patch
@@ -65,6 +74,8 @@ def run(n: int = 120) -> dict:
         noise = {x["name"]: (x["ci"][1] - x["ci"][0]) / 2 for x in base["lines"]}
         bval = {x["name"]: x["value"] for x in base["lines"]}
         for name, spec in KNOBS.items():
+            if only and not any(w in name for w in only):
+                continue
             moved = {}
             for factor in (0.8, 1.2):
                 rows = pool.map(_arm, [(s, spec, factor) for s in seeds])
@@ -94,7 +105,7 @@ def markdown(rep: dict) -> str:
 
 def main() -> None:
     n = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 120
-    rep = run(n)
+    rep = run(n, [a for a in sys.argv[2:] if not a.isdigit()])
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "report.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
     (OUT / "report.md").write_text(markdown(rep), encoding="utf-8")
