@@ -1,0 +1,79 @@
+# Rounds 51–100: each society lived in full, a deeper inner life, and the evidence to judge it
+
+Written 2026-12-04, after rounds 9–50 were built but not run (`RUNBOOK.md`). Rounds here are larger: each is a theme
+with several pieces. They are still code and tests only, with one commit per piece so a population run can trace
+every change. Rounds that change outcomes are marked ⚑. Country figures come from the World Bank WDI API, read on
+2026-12-04 (`vegalife/worlddata.py`); the tobacco-use and UHC series are not served there.
+
+## Part A: the country in every life (51–67)
+
+| # | Round | Pieces |
+|---|---|---|
+| 51 ⚑ | Health by country | Suicide follows the country's male and female rates; alcohol misuse follows litres per head; type 2 diabetes follows the country's prevalence. Each is compared in the report. |
+| 52 ⚑ | Work by country | Job loss and job finding follow the country's unemployment; care access follows health spending (standing in for the missing UHC index). |
+| 53 ⚑ | Place and connection | The first phone arrives as the country's internet use allows; rural life follows the urban share; the report shows how old the population is. |
+| 54 | Country scorecard | One table per society: simulated against country on every indicator, with a share within range. |
+| 55 | Sweep and ledger II | Every constant from rounds 14–53 is in the sweep. `tools/ledger.py` lists every value marked judgement in the code. |
+| 56 ⚑ | Retirement by society | Pension age and old-age income follow the welfare level; late-life work where pensions are thin. |
+| 57 ⚑ | Elder care by society | Living with grown children where that is the norm; care homes where it is not. |
+| 58 ⚑ | Faith by society | Faith set from the society's level as well as the region's; secularisation by generation; conversion and loss of faith. |
+| 59 ⚑ | Family law by society | Divorce hazard follows how tight the society is and its law; custody after separation. |
+| 60 ⚑ | School systems | The exam year ties to the schooling stage; cram schooling costs money and sleep; exam pressure links to anxiety. |
+| 61 ⚑ | Crime and policing | Victimisation scales with the homicide rate; police contact and prison by society. |
+| 62 ⚑ | Migration routes | Destinations by society, deskilling on arrival, money sent home and returning. |
+| 63 ⚑ | Climate and disaster | Floods, heat waves and drought by region and decade. |
+| 64 ⚑ | Paying for care | Out-of-pocket care costs where health spending is low, and medical debt in the US. |
+| 65 ⚑ | Gender at home | The split of housework and care follows how equal the society is; harassment at work. |
+| 66 ⚑ | Childhoods | Child labour, schooling access and early marriage where they still happen. |
+| 67 ⚑ | Old age | Dementia care at home or in an institution, by society. |
+
+## Part B: the inner life, deeper (68–80)
+
+| # | Round | Pieces |
+|---|---|---|
+| 68 | Emotion regulation | Reappraisal against suppression (Gross), learned like coping; suppression costs load. |
+| 69 | Self-esteem | A self-esteem trajectory that rises to about 60 and then falls (Orth & Robins, direction). |
+| 70 | Life satisfaction | A 0–10 life ladder by age and society. |
+| 71 | Purpose and regret | Goals set and met or abandoned; regrets counted near the end of life. |
+| 72 | Trauma by society | Violence and disaster events feed PTSD, scaled by the society. |
+| 73 | Moral life | Forgiveness or grudges; moral identity from his choices. |
+| 74 | His network of people | Friend count over life in Dunbar-like layers; weak ties; how both meet loneliness. |
+| 75 | Conflict in love | Gottman's styles from attachment; contempt predicts separation. |
+| 76 | The parent he becomes | His parenting style from his own childhood, transmitted in part. |
+| 77 | The next generation | A summary of his children's ACEs and outcomes. |
+| 78 | Inequality check | The spread of wealth by society against the country's Gini. |
+| 79 | Poverty check | Share in poverty by society against the country's headcount. |
+| 80 | Body and habits | Exercise and diet from traits and place, feeding adiposity. |
+
+## Part C: the network (81–85)
+
+| # | Round | Pieces |
+|---|---|---|
+| 81 | Naming features | Each decade's dictionary features labelled by the life events of the months they fire most. |
+| 82 | More probes | Probes for meaning, attachment and identity status on the same hidden state. |
+| 83 | His speech | Vocabulary growth, type–token ratio and sentence length by age, from what he says. |
+| 84 | Memory against record | Asked about his own past, scored against what happened. |
+| 85 | Forgetting | How recall of old episodes fades with years, measured on his own answers. |
+
+## Part D: experiments, pages and evidence (86–100)
+
+| # | Round | Pieces |
+|---|---|---|
+| 86 | Society swaps | Five pairs of societies, each with intervals. |
+| 87 | Cash transfers | A monthly income floor for a poor family, measured to 30. |
+| 88 | A mentor at 14 | A mentor arm; measured on school, work and schemas. |
+| 89 | Early education | A preschool arm. |
+| 90 | Therapy access | Depression treated early against late. |
+| 91 | Arena page: compare societies | A table of the swap experiments. |
+| 92 | Life page: country | His society against its country. |
+| 93 | Life page: inner life over time | Schema, mood and meaning over age. |
+| 94 | New held-out targets | Indicators never used to set behaviour, held out. |
+| 95 | Regional check | The simulated regions against World Bank regional aggregates. |
+| 96 | Replicates for experiments | Seed blocks for arena results. |
+| 97 | Bibliography | Rounds 51–96. |
+| 98 | Run book v2 | The order to run every commit since `6d024a8`. |
+| 99 | Consistency tests | Cross-module checks (every society has data, every judgement constant is named). |
+| 100 | Round 100 audit | What is checked against data, what is judgement and what is untested, in one table. |
+
+## Commits
+
