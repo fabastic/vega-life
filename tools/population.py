@@ -213,7 +213,8 @@ def one(seed: int, max_years: int = 105) -> dict:
         "born": birth_year(F), "lonely": dict(lonely),
         "psy": {"load": round(p.psyche.load(), 3), "approach": round(p.psyche.approach_share(), 3),
                 "status30": next((s_ for a_, s_ in getattr(p.psyche, "statuses", []) if a_ == 30), None),
-                "resilience": p.psyche.resilience(), "top": max(p.psyche.schema, key=p.psyche.schema.get)},
+                "resilience": p.psyche.resilience(), "top": max(p.psyche.schema, key=p.psyche.schema.get),
+                "loss_paths": p.psyche.loss_paths(p)},
         "anxious": bool(p.mind.had.get("anxiety")) or "anxiety" in p.mind.active, "byage": dict(byage),
     }
 
@@ -403,6 +404,8 @@ def summarise(rows: list, boot: int = BOOT) -> dict:
               "status_at_30": {k: round(n / max(1, sum(statuses.values())), 3) for k, n in statuses.most_common()},
               "resilience": {k: round(st.mean(x.get(k, 0) for x in res), 3) for k in ("resilient", "recovered", "chronic")}
               if res else {},
+              "after_losses": {k: round(st.mean(x["loss_paths"].get(k, 0) for x in psy if x.get("loss_paths")), 3)
+                               for k in ("resilient", "recovering", "prolonged")} if any(x.get("loss_paths") for x in psy) else {},
               "esteem_by_age": by_decade("esteem"), "ladder_by_age": by_decade("ladder"),
               "friends_by_age": by_decade("friends")}
     breakdown = {"society": {k: judged(k, v) for k, v in sorted(by_soc.items()) if len(v) >= 8},
@@ -467,7 +470,8 @@ def markdown(rep: dict) -> str:
                 f"Mean schema load {q['schema_load']}; meets trouble head-on {q['approach']:.0%} of the time.",
                 "Strongest schema: " + ", ".join(f"{k} {n}" for k, n in q["top_schema"].items()) + ".",
                 "Identity status at 30: " + ", ".join(f"{k} {v:.0%}" for k, v in q["status_at_30"].items()) + ".",
-                "After a blow: " + ", ".join(f"{k} {v:.0%}" for k, v in q["resilience"].items()) + ".",
+                "After a blow (mood): " + ", ".join(f"{k} {v:.0%}" for k, v in q["resilience"].items()) + ".",
+                "After a death or break-up (grief path): " + ", ".join(f"{k} {v:.0%}" for k, v in q.get("after_losses", {}).items()) + ".",
                 "Self-esteem by age: " + ", ".join(f"{d} {v}" for d, v in q.get("esteem_by_age", {}).items()) + ".",
                 "Life ladder (0-10) by age: " + ", ".join(f"{d} {v}" for d, v in q.get("ladder_by_age", {}).items()) + ".",
                 "Friends by age (close / middle / loose): " + ", ".join(

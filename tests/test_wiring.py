@@ -39,7 +39,7 @@ def test_every_field_the_life_page_reads_is_sent():
         assert f'"{part}"' in trainer, f"status does not send {part}"
     F = fx.sample(9)
     p = Person(F, 9, Circle(F, 9))
-    psyche = dict(p.psyche.to_json(), meaning=p.psyche.meaning(p), defences=0.5, values={})
+    psyche = dict(p.psyche.to_json(), meaning=p.psyche.meaning(p), defences=0.5, values={}, loss_paths={})   # as trainer sends
     for field in set(re.findall(r"\bP\.(\w+)", stand)):
         assert field in psyche, f"life page reads psyche.{field}, which is not sent"
     for field in set(re.findall(r"\bI\.(\w+)", stand)):

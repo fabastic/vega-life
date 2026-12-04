@@ -975,7 +975,8 @@ class Life:
             "groups": self.p.groups.to_json(), "country": self._country(),                    # round 92
             "hobbies": self.p.hobbies.to_json(),
             "psyche": dict(self.p.psyche.to_json(), meaning=self.p.psyche.meaning(self.p),        # rounds 32-39
-                           defences=round(self.p.psyche.defences(self.p), 3), values=self.p.psyche.values(self.p)),
+                           defences=round(self.p.psyche.defences(self.p), 3), values=self.p.psyche.values(self.p),
+                           loss_paths=self.p.psyche.loss_paths(self.p)),
             "economy": self.p.economy.to_json(),
             "surroundings": self.p.surroundings.to_json(),
             "dreams": list(self.dreams)[-8:], "ablate": sorted(self.ablate),

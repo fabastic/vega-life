@@ -171,3 +171,13 @@ def test_detail_values_tilt_volunteering():
     kind = _value(p, "benevolence")
     p.s["agreeableness"] = 0.1
     assert kind > _value(p, "benevolence")
+
+
+def test_detail_loss_paths_read_the_grief_his_losses_took():
+    from vegalife.family import Loss
+    F = fx.sample(60)
+    p = Person(F, 60, Circle(F, 60))
+    p.family.losses = [Loss("A", "mother", "death", 100, 0.9, "prolonged"), Loss("B", "friend", "death", 120, 0.4, "resilient"),
+                       Loss("C", "grandparent", "dementia", 130, 0.5, "recovering")]
+    lp = p.psyche.loss_paths(p)
+    assert lp == {"resilient": 0.5, "recovering": 0.0, "prolonged": 0.5, "losses": 2}

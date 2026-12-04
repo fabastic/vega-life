@@ -458,6 +458,17 @@ class Psyche:
                 if (b[2] > 1 and self.mood_ema >= b[1] - 0.02) or b[2] >= 24:
                     b[3] = True
 
+    @staticmethod
+    def loss_paths(p) -> Dict[str, float]:
+        """Detail pass: the course each of his deaths and break-ups actually took (family.Loss.path, Bonanno's three:
+        resilient, recovering, prolonged). The mood-based resilience below counts every hard blow and reads near 90%
+        resilient, because mood re-centres within months; losses are where Bonanno's trajectories were found."""
+        paths = [l.path for l in getattr(p.family, "losses", []) if l.kind in ("death", "own_divorce", "breakup")]
+        if not paths:
+            return {}
+        n = len(paths)
+        return {k: round(paths.count(k) / n, 3) for k in ("resilient", "recovering", "prolonged")} | {"losses": n}
+
     def resilience(self) -> Dict[str, float]:
         """Bonanno's trajectories over his finished blows: shares resilient (<= 3 months), recovered (<= 12) and
         chronic (longer, or never back within two years)."""
