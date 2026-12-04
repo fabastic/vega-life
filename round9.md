@@ -74,7 +74,26 @@ reaching 40 against Gallup's 50% of US adults (July 2023). **It fails.** Part of
 sample against a US figure (6.4); that is not checked.
 
 Side effect: cancer deaths rose from 21% to 24.7% of deaths (target 17–24%, now "unsure"). Smoking now lasts, and the
-cancer weight in `illness.py` was set when it did not. Recalibrating that weight is the next fix; it is not done.
+cancer weight in `illness.py` was set when it did not.
+
+**Built, not run (2026-12-04).** These changes are committed but no population check has run on them yet; see "Run
+next" at the end.
+- **Cancer deaths.** The base cancer weight among causes of death went from 0.33 to 0.26, to offset the longer smoking
+  (`illness.py`, `f6e7548`). It was set by arithmetic, not measured.
+- **9.3: three new held-out rates** (`4297a7e`), each checked on its source page and chosen before it was measured:
+  tinnitus in adults (NIDCD: roughly 10% in the past year), macular degeneration at 40+ (Rein et al. 2022: 11.6%
+  early plus 0.9% late), and tooth decay by 64 (NIDCR: 89.9% of adults 20-64). With cannabis, anxiety and living
+  alone, the held-out set has six rates.
+- **9.4: depression triggers named** (`f0f379e`). The weights in the onset hazard are now `mental.DEP_TRIGGERS`.
+  Behaviour is unchanged.
+- **9.5: the sweep at scale is ready** (`9e56ef9`, `d430006`, `2772ff1`). It covers the layoff rate
+  (`world.LAYOFF`), the early separation hazard (`family.SPLIT_EARLY`) and five triggers.
+  `sensitivity.py` takes knob names, and `check_all.py --sweep 400` runs them after the population check.
+- **9.6: the sex gap** (`90e60bf`, `34dbf49`). Men's all-cause hazard is now 1.15x and women's 1/1.15
+  (`world.SEX_HR`), from the Gompertz slope: 3.3 more years needs about exp(3.3 x 0.085) = 1.32 between the sexes.
+  NCHS Data Brief 492 gives the 5.4-year gap, and men's age-adjusted death rates 1.40-1.55x women's within each race
+  group. The gap is now a tuned target (4-7 years). Which causes carry the male excess is still open: the brief does
+  not split causes by sex.
 
 | # | Item | What done looks like | Source to check |
 |---|---|---|---|
@@ -117,3 +136,12 @@ The life is rich enough; the question moves inside him.
 2. **9.4 and 9.5** overnight.
 3. **Round 10** in its own order. Every module passes the population report before the next one starts.
 4. **Round 11** once round 3's real laptop-sized life has run long enough to talk.
+
+## Run next
+
+Today's work is code only. To see which change moved which rate, run the population check commit by commit:
+
+1. **Baseline:** `6d024a8` (round 9.2, measured at 400 lives: 28 of 31 targets inside their range).
+2. **Round 9 fixes:** `34dbf49`. Expect cancer deaths back under 24%, a gap of 4-7 years, and the six held-out rates.
+3. **After each later module:** the commits listed under rounds 10-13 below, in order.
+4. **Overnight:** `python tools/check_all.py --sweep 400` runs the full tests, the population check and the 9.5 sweep.
