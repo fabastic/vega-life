@@ -99,13 +99,16 @@ SOCIETIES: Dict[str, List[dict]] = {
 # Round 15: customs that belong to some societies, all judgement. dowry: the bride's family pays; gulf: yearly chance a
 # young man leaves for contract work abroad (Gulf states, or Europe from North Africa); kin_duty: the share of spare pay
 # the wider family expects once he earns ("black tax"); withdrawal: hikikomori, months shut in a room.
+# Mega round 2 (M2.1): the first rates implied far too much over a life. Yearly gulf 0.03 from 22 to 40 meant about
+# 42% of men abroad (real shares are nearer 5-15% in the sending countries, not checked); withdrawal at 0.004 a month
+# drawn yearly x12 meant about 70% of young people in Japan (a government survey puts it near 2%, not checked).
 CUSTOMS = {
-    "rural Bihar": dict(dowry=True, gulf=0.03), "an Indian metro": dict(dowry=True, gulf=0.01),
-    "a Pakistani city": dict(dowry=True, gulf=0.03), "Dhaka": dict(dowry=True, gulf=0.03),
-    "Manila": dict(gulf=0.03), "an Egyptian city": dict(gulf=0.02), "a North African village": dict(gulf=0.03),
+    "rural Bihar": dict(dowry=True, gulf=0.005), "an Indian metro": dict(dowry=True, gulf=0.003),
+    "a Pakistani city": dict(dowry=True, gulf=0.006), "Dhaka": dict(dowry=True, gulf=0.006),
+    "Manila": dict(gulf=0.006), "an Egyptian city": dict(gulf=0.004), "a North African village": dict(gulf=0.006),
     "Lagos": dict(kin_duty=0.5), "a rural East African village": dict(kin_duty=0.4),
-    "a South African township": dict(kin_duty=0.5), "a Japanese city": dict(withdrawal=0.004),
-    "Seoul": dict(withdrawal=0.003),
+    "a South African township": dict(kin_duty=0.5), "a Japanese city": dict(withdrawal=0.0008),
+    "Seoul": dict(withdrawal=0.0006),
 }
 for _options in SOCIETIES.values():
     for _s in _options:
@@ -300,6 +303,8 @@ class Society:
             if level and a <= y <= b and r.random() < rate * level:
                 if key == "exam_year" and getattr(p.school, "stage", "") in ("home", "primary"):
                     continue
+                if key == "caste_slight" and not getattr(getattr(p, "groups", None), "caste", False):
+                    continue                         # M2.1: only lower-caste lives are slighted for caste
                 p.apply(d, fades=True)
                 self._count(key)
                 out.append({"text": text, "valence": val, "arousal": 0.5 + 0.4 * abs(val), "who": [],
@@ -345,7 +350,7 @@ class Society:
             s["allostatic_load"] = clip(s["allostatic_load"] + 0.0004 * (share - 0.5))
         from . import worlddata
         poor_country = worlddata.of(self.name, "gdp_ppp", 30000) < 15000
-        if poor_country and 8 <= y < 15 and m % 12 == 0 and F["ses"] < 0.35 and r.random() < 0.15:   # round 66
+        if poor_country and 8 <= y < 15 and m % 12 == 0 and F["ses"] < 0.35 and r.random() < 0.05:   # round 66, M2.1
             s["academic"] = clip(s["academic"] - 0.03)
             out.append(self._ev(p, "works in a workshop after school to help the family", -0.3, {"sleep": -0.03},
                                 "child_labour"))
@@ -368,7 +373,7 @@ class Society:
                                     {"community_support": 0.02}, "kin_duty"))
         if self.s["withdrawal"] and not self.shut_in_until and 15 <= y < 40 and m % 12 == 0:   # (15.4)
             push = 1 + 3 * max(0.0, s["peer_isolation"] - 0.3) + 2 * (s["employed"] < 0.5 and s["schooling"] < 0.5)
-            if r.random() < self.s["withdrawal"] * push * 12:
+            if r.random() < self.s["withdrawal"] * push:               # a yearly chance (M2.1)
                 self.shut_in_until = m + r.randint(6, 36)
                 out.append(self._ev(p, "stops leaving his room; meals are left at the door", -0.6,
                                     {"peer_isolation": 0.2, "felt_loneliness": 0.1}, "withdrawal"))
