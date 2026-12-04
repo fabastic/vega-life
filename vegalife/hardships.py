@@ -2,8 +2,9 @@
 displacement, a pandemic, and belief.
 
 Rough figures used:
-  smoking       most smokers start before 18; about 11% of US adults smoke now, about 20% worldwide; teen vaping about
-                1 in 10 at high school. Smoking raises lung cancer, COPD, heart attack and stroke risk (illness.py);
+  smoking       nearly 9 in 10 daily smokers first try before 18; about 11% of US adults smoke now, about 20% worldwide;
+                half of smokers try to quit each year, under 1 in 10 succeed, and some relapse years later (QUIT,
+                RELAPSE below); teen vaping about 1 in 10 at high school. Smoking raises lung cancer, COPD, heart attack and stroke risk (illness.py);
                 quitting before 40 gives back most of the lost years
   cannabis      common in teens and twenties; about 3 in 10 users develop some use disorder; heavy teenage use raises
                 psychosis risk (mental.py)
@@ -37,6 +38,21 @@ WAR = {"Middle East and North Africa": 0.00012, "Sub-Saharan Africa": 0.0001, "E
 OPIOIDS = {"North America": 1.0, "Western Europe": 0.3, "Oceania": 0.3, "Eastern Europe": 0.3}
 PRISON = {"North America": 1.0, "Latin America": 0.6, "Eastern Europe": 0.5, "Sub-Saharan Africa": 0.4,
           "Oceania": 0.4, "Western Europe": 0.25, "Nordic countries": 0.15}
+# Yearly rates among adults who smoke, by age band (upper bound, rate). MMWR 73(29) Table 1, US 2022: past-year quit
+# attempt, and recent successful cessation (off for 6+ months in the past year).
+TRIES = ((25, 0.744), (45, 0.579), (65, 0.475), (999, 0.486))
+QUIT = ((25, 0.153), (45, 0.124), (65, 0.056), (999, 0.056))
+# Yearly relapse by years since quitting. Hughes, Peters & Naud 2008: 14% and 10% in the second and third years
+# (NHANES), under 5% after. The first months after quitting are folded into the first band: no source checked.
+RELAPSE = ((2, 0.14), (3, 0.10), (999, 0.04))
+
+
+def _by_age(table, y: float) -> float:
+    return next(v for top, v in table if y < top)
+
+
+def _monthly(yearly: float) -> float:
+    return 1 - (1 - yearly) ** (1 / 12)
 
 
 def clip(x: float, lo: float = 0.0, hi: float = 1.0) -> float:
@@ -99,17 +115,27 @@ class Hardships:
         adhd = p.mind.adhd and p.mind.diagnosed["ADHD"] is None
         poor = clip(0.5 - F["ses"]) * 2
         # --- smoking and vaping ----------------------------------------------------------------------------------
-        if not self.ever_smoked and 12 <= y < 26 and r.random() < 0.004 * (0.4 + risky + 0.5 * poor + 0.3 * adhd) \
-                * (1 - 0.6 * F["cultural_strictness"]):
+        if not self.ever_smoked and 12 <= y < 26 and r.random() < 0.004 * (2.0 if y < 18 else 0.2) \
+                * (0.4 + risky + 0.5 * poor + 0.3 * adhd) * (1 - 0.6 * F["cultural_strictness"]):
             self.ever_smoked = self.smoker = True
             self._say(p, "smokes his first cigarette behind the school and keeps going", -0.1, "smoking", out)
         if not self.vapes and 13 <= y < 25 and p.online.has_phone and r.random() < 0.003 * (0.4 + risky):
             self.vapes = True
             self._say(p, "starts vaping and can't stop reaching for it", -0.1, "vaping", out)
-        if (self.smoker or self.vapes) and y >= 20 and r.random() < 0.006 * (0.4 + s["conscientiousness"] + s["children"]):
-            quit_what = "smoking" if self.smoker else "vaping"
-            self.smoker = self.vapes = False
-            self._say(p, f"finally quits {quit_what}, on the fifth try", 0.7, "quit", out)
+        if self.smoker and y >= 18:
+            self.tries = getattr(self, "tries", 0) + (r.random() < _monthly(_by_age(TRIES, y)))
+            if r.random() < _monthly(_by_age(QUIT, y)) * (0.5 + s["conscientiousness"]) * (1 + 0.3 * (s["children"] > 0.5)):
+                self.smoker, self.quit_at = False, y
+                self._say(p, f"quits smoking, on try number {max(1, self.tries)}", 0.7, "quit", out)
+        elif self.ever_smoked and not self.smoker and y >= 18 \
+                and r.random() < _monthly(_by_age(RELAPSE, y - getattr(self, "quit_at", y))) * (0.6 + stress):
+            self.smoker = True
+            off = y - self.quit_at
+            self._say(p, f"starts smoking again after {f'{off:.0f} years' if off >= 1.5 else 'a few months'} off",
+                      -0.5, "relapse", out)
+        if self.vapes and y >= 20 and r.random() < 0.006 * (0.4 + s["conscientiousness"] + s["children"]):
+            self.vapes = False
+            self._say(p, "finally quits vaping, on the fifth try", 0.7, "quit", out)
         # --- cannabis, gambling, opioids ---------------------------------------------------------------------------
         if 14 <= y < 40 and self.cannabis == 0 and r.random() < 0.003 * (0.3 + risky) * (1 - 0.5 * F["cultural_strictness"]):
             self.cannabis = 0.2
