@@ -250,3 +250,14 @@ def test_rounds_52_53_work_care_and_phones_follow_the_country():
         p.online.step(p, F)
         delays += not p.online.has_phone
     assert delays > 10                                   # 41% online: most years he waits
+
+
+def test_rounds_56_57_pensions_and_living_with_family():
+    from vegalife.seasons import MOMENTS
+    from vegalife.society import S
+    soc = Society(fx.sample(1), 1, "Nordic countries")
+    soc.s = S("thin", 1.0, welfare=0.2, tight=0.9, arranged=0.8)
+    thin, close = soc.pension(), soc.coresidence()
+    soc.s = S("thick", 1.0, welfare=0.95, tight=0.3)
+    assert thin < 1.0 < soc.pension() and close > soc.coresidence()
+    assert any(m.key == "with_family" for m in MOMENTS)
