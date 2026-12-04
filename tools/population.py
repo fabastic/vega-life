@@ -79,6 +79,10 @@ TARGETS = {
                           "adults identify as LGBTQ+ (Gallup 2025)"),
     "transgender_na": (0.003, 0.02, "share of North American lives at 30 who identify as transgender or non-binary",
                        "0.8% of US adults (Williams Institute 2025)"),
+    # Round 16.1: hardships.SUICIDE is set to the US rate, so this is tuned.
+    "death_suicide": (0.008, 0.03, "share of deaths", "1.6% of US deaths in 2024: 48,824 of 3,072,666 (NCHS FastStats)"),
+    "suicide_male_share": (0.7, 0.9, "share of suicides that are men", "80%: 38,977 of 48,824 in 2024 (NCHS Data Brief "
+                           "572)"),
     "life_expectancy_gap": (4.0, 7.0, "years, women minus men", "5.4 years in the US in 2022 (NCHS Data Brief 492)"),
     # Held out until round 9.2 set quitting and relapse from published rates (hardships.QUIT, RELAPSE).
     "current_smoker_adult": (0.08, 0.16, "share of adult years (yearly sample) smoking now", "11.6% of US adults "
@@ -229,6 +233,9 @@ def rates(rows: list, tw: dict) -> tuple:
                                     and r.get("lgbtq30") is not None], "lgbtq30")[0],
         "transgender_na": share([r for r in rows if r.get("region") == "North America"
                                  and r.get("trans30") is not None], "trans30")[0],
+        "death_suicide": cause("suicide"),
+        "suicide_male_share": share([r for r in dead if r["cause"] == "suicide"], "male")[0] if any(
+            r["cause"] == "suicide" for r in dead) else 0.8,
         "life_expectancy_gap": st.mean([r["years"] for r in rows if not r.get("male")] or [0])
         - st.mean([r["years"] for r in rows if r.get("male")] or [0]),
         "current_smoker_adult": sum(r["smoke"][0] for r in rows) / max(1, sum(r["smoke"][1] for r in rows)),
