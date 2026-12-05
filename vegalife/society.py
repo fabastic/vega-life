@@ -319,7 +319,8 @@ class Society:
                 self._count(key)
                 out.append({"text": text, "valence": val, "arousal": 0.5 + 0.4 * abs(val), "who": [],
                             "key": "society", "deltas": d})
-                if key in ("flood", "violence_near") and r.random() < 0.04 * (0.6 + p.s["neuroticism"]):
+                # Hearing gunfire streets away is not direct exposure (DSM-5 criterion A); being flooded out is.
+                if key == "flood" and r.random() < 0.04 * (0.6 + p.s["neuroticism"]):
                     p.mind.begin("PTSD", p.age)           # round 72: a minority are left with PTSD (judgement)
         return out
 
