@@ -208,7 +208,7 @@ class MentalHealth:
             s["peer_risk"] = clip(s["peer_risk"] + 0.03 * (self.diagnosed["ADHD"] is None))
         # --- episodes --------------------------------------------------------------------------------------------
         trauma = 0.6 * any(l.month == m and l.sudden and l.weight > 0.7 and l.kind == "death" for l in p.family.losses) \
-            + 0.5 * any("hits the neighbourhood" in e for e in p.events) + 0.15 * any("is bullied" in e for e in p.events)
+            + 0.5 * any(e.startswith(("a flood hits", "a storm hits")) for e in p.events)             + 0.15 * any("is bullied" in e for e in p.events)   # heat and smoke are not PTSD-grade trauma (DSM-5 A)
         unemployed = 19 <= y < 66 and s["employed"] < 0.5 and s["schooling"] < 0.5
         online = getattr(p, "online", None)
         compare = online.comparison if online else 0.0
