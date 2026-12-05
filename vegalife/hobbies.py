@@ -85,6 +85,7 @@ class Hobbies:
             h["skill"] = clip(h["skill"] + 0.006 * (1 - h["skill"]) * (0.5 + s["conscientiousness"]))
             if h["skill"] > 0.6 and not h["milestone"]:
                 h["milestone"] = True
+                p.apply({"identity_crisis": -0.03}, fades=True)      # world.note only records deltas
                 out.append(self._ev(HOBBIES[name][2], 0.7, {"identity_crisis": -0.03}))
         live = [n for n, v in self.active.items() if not v["paused"]]
         if live:                                                         # time that is his own eases the load
