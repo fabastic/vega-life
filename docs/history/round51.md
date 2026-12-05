@@ -190,4 +190,11 @@ Built, not run. All of these change his life and need the population check:
 finds more likely, reported by phenomenon. It reads and scores only. BLiMP's data is not in the repo; put its
 `.jsonl` files in a folder and pass the folder. A test checks the scorer on a tiny model trained on one sentence.
 
+**The full suite, and PTSD (2026-12-05):** 297 passed and 1 failed. `test_rates_match_surveys` found PTSD in 15 of
+60 lives against a ceiling of 20%. A bisect showed drift, not one cause: 9 at `e5369a9`, then 11, 13 and 15 as
+unrelated changes shifted later random draws. Two triggers were not PTSD-grade trauma under DSM-5 criterion A, and
+now are not triggers: heat waves and wildfire smoke, and hearing gunfire streets away. Floods, storms, assault and
+war still are. Now 11 of 60 on the test seeds and 21 of 120 overall, still well above the US 6.8%; see the run book.
+A hobby milestone's effect on identity was recorded but never applied; that is fixed too.
+
 **Grandparenting as a role (C8):** he looks after the grandchildren regularly, more where families live together. It eases loneliness and counts toward generativity. On 30 lives, 64 such moments across 12 grandparents.

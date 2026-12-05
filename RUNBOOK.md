@@ -74,6 +74,10 @@ These are the first places to look when a rate fails:
 
 - **Cannabis ever tried, held out:** 34% against Gallup's 50% of US adults. The sample covers all regions.
 - **Life expectancy by society:** some societies will still miss. Mortality by society is a uniform multiplier plus child deaths, and the region effects in `world.py` overlap with it.
+- **PTSD over a life is too common:** about 17.5% of 120 lives (seeds 200-319) against 6.8% in the US (Kessler et
+  al. 2005). The triggers left are real traumas (assault, mugging, being flooded out, war) at conditional rates near
+  the literature, so the excess is more likely in how often those traumas happen. `test_rates_match_surveys` allows
+  up to 20% and passes at 18%.
 - **Resilience reads about 90% "resilient":** mood in the model recovers fast. This is a finding about the model, not a target.
 
 ## 5. Resuming an existing life
