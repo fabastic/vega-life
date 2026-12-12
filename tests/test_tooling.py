@@ -168,3 +168,20 @@ def test_rounds_94_to_96_cross_society_regions_blocks():
     lives = [{"arms": {"control": {"mean": {"x": 0.0}}, "arm": {"mean": {"x": 1.0 + 0.1 * i}}}} for i in range(15)]
     b = arena.block_spread(lives, "control", "arm", "x", 5)
     assert b["same_sign"] and len(b["means"]) == 5
+
+
+def test_feature_dictionary_fits_inside_measure_no_grad(tmp_path):
+    """measure() runs under torch.no_grad() and calls _dictionary at each decade from 10; the fit must still learn
+    (it crashed at age ~15 with 'element 0 of tensors does not require grad')."""
+    import types
+    import torch
+    from vegalife.psyche import SCHEMAS
+    from vegalife.trainer import Life
+    g = torch.Generator().manual_seed(0)
+    probe = types.SimpleNamespace(x=[torch.randn(8, generator=g) for _ in range(70)],
+                                  y=[[float(v) for v in torch.rand(len(SCHEMAS), generator=g)] for _ in range(70)])
+    fake = types.SimpleNamespace(p=types.SimpleNamespace(years=10.0), schema_probe=probe, features_done=set(),
+                                 probe_events=[], dir=tmp_path)
+    with torch.no_grad():
+        Life._dictionary(fake)
+    assert 10 in fake.features_done and "10" in json.loads((tmp_path / "features.json").read_text())
