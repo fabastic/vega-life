@@ -752,7 +752,8 @@ class Life:
         if decade < 10 or decade in self.features_done or len(xs) < 60:
             return
         X = torch.stack(xs).float()
-        sae = train(X, min(4 * X.shape[1], 2048), l1=1e-3, steps=800)
+        with torch.enable_grad():                      # called from measure(), which runs under no_grad
+            sae = train(X, min(4 * X.shape[1], 2048), l1=1e-3, steps=800)
         Y = list(zip(*self.schema_probe.y))
         found = match(sae, X, {k: list(Y[i]) for i, k in enumerate(SCHEMAS)})
         # Round 81: name each matched feature by the events of the months it fires most.
